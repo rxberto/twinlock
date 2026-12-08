@@ -67,6 +67,12 @@ build-backend = "hatchling.build"
 # The built interface (make web) is ignored by git but ships in the wheel.
 artifacts = ["src/twinlock/ui/**"]
 
+[tool.hatch.build.targets.sdist]
+# Only the package: a wheel built from this archive must be the same as one
+# built from the repository, interface included.
+only-include = ["src/twinlock"]
+artifacts = ["src/twinlock/ui/**"]
+
 [tool.ruff]
 line-length = 100
 target-version = "py312"
