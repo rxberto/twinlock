@@ -14,6 +14,17 @@ export type Link = components["schemas"]["Link"];
 export type Priority = components["schemas"]["Priority"];
 export type Change = components["schemas"]["Change"];
 export type State = "pq" | "classical" | "unknown";
+export type Simulation = components["schemas"]["Simulation"];
+export type SimCase = components["schemas"]["Case"];
+export type Result = "works" | "slower" | "breaks" | "unknown";
+export const PRESETS = ["hybrid", "hybrid-mldsa44", "hybrid-mldsa65", "hybrid-mldsa87-full"] as const;
+export type Preset = (typeof PRESETS)[number];
+
+export interface WhatIf {
+  change: Preset;
+  clientCert: boolean;
+  splitHellosDropped: boolean;
+}
 
 export interface Twin {
   summary: Summary;
@@ -78,6 +89,24 @@ export async function loadTwin(): Promise<Twin | null> {
     get<Change[]>(`/api/v1/changes?since=${since}&until=${at}`),
   ]);
   return { summary, services, links, priorities, changes };
+}
+
+/** What a change of cryptography does to every link (modelled by the simulator). */
+export async function loadSimulation(w: WhatIf, at: string | null): Promise<Simulation> {
+  if (DEMO) {
+    return get<Simulation>(`./demo/simulate-${w.change}-${+w.clientCert}-${+w.splitHellosDropped}.json`);
+  }
+  const q = new URLSearchParams({
+    change: w.change,
+    client_cert: String(w.clientCert),
+    split_hellos_dropped: String(w.splitHellosDropped),
+  });
+  if (at) q.set("at", at);
+  return get<Simulation>(`/api/v1/simulate?${q.toString()}`);
+}
+
+export function asResult(s: string): Result {
+  return s === "works" || s === "slower" || s === "breaks" ? s : "unknown";
 }
 
 export const reportUrl = (format: "html" | "md"): string =>

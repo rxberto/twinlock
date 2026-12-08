@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { State } from "./data";
+import type { Result, State } from "./data";
 import type { Texts } from "./i18n";
 import { LockShape } from "./Lock";
 import type { Band, Group, Plan } from "./plan";
@@ -26,12 +26,17 @@ export function MapView({
   groupLabel,
   selectedGroup,
   onSelectGroup,
+  marks,
+  markLabel,
 }: {
   plan: Plan;
   t: Texts;
   groupLabel: (g: Group) => string;
   selectedGroup: string | null;
   onSelectGroup: (id: string | null) => void;
+  /** What a simulated change does to each group (the "what if" page). */
+  marks?: Map<string, Result> | undefined;
+  markLabel?: (r: Result) => string;
 }) {
   const [hover, setHover] = useState<{ group?: string; service?: string } | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -183,6 +188,8 @@ export function MapView({
               const y = groupY.get(g.id) ?? 0;
               const label = groupLabel(g);
               const selected = selectedGroup === g.id;
+              const mark = marks?.get(g.id);
+              const markText = mark && markLabel ? markLabel(mark) : "";
               return (
                 <g
                   key={g.id}
@@ -191,7 +198,8 @@ export function MapView({
                   role="button"
                   tabIndex={0}
                   aria-pressed={selected}
-                  aria-label={`${label} ${t.machines(g.machines)} · ${t.connections(g.connections)}`}
+                  aria-label={`${label} ${t.machines(g.machines)} · ${t.connections(g.connections)}${markText ? ` · ${markText}` : ""}`}
+                  data-mark={mark}
                   onClick={() => onSelectGroup(selected ? null : g.id)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" || e.key === " ") {
@@ -213,6 +221,11 @@ export function MapView({
                       {t.machines(g.machines)} · {t.connections(g.connections)}
                     </tspan>
                   </text>
+                  {mark && (
+                    <text x={GROUP_W - 12} y={48} textAnchor="end" className={`mark mark-${mark}`}>
+                      {{ works: "✓", slower: "◷", breaks: "✕", unknown: "?" }[mark]} {markText}
+                    </text>
+                  )}
                 </g>
               );
             })}

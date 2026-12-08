@@ -19,6 +19,7 @@ from fastapi.testclient import TestClient
 from twinlock import bench
 from twinlock.adapters.api import create_app
 from twinlock.adapters.store.twin_db import Twin
+from twinlock.core.simulate import PRESETS
 from twinlock.core.twin import parse_aliases
 
 FILES = {
@@ -49,6 +50,16 @@ def write(out: Path) -> None:
         (out / "changes.json").write_text(
             json.dumps(changes.json(), indent=1, sort_keys=True) + "\n", "utf-8"
         )
+        for change in PRESETS:  # what the "what if" page asks for, every combination
+            for cert in (0, 1):
+                for split in (0, 1):
+                    params = {"change": change, "client_cert": str(bool(cert)).lower(),
+                              "split_hellos_dropped": str(bool(split)).lower()}  # fmt: skip
+                    sim = client.get("/api/v1/simulate", params=params).raise_for_status()
+                    (out / f"simulate-{change}-{cert}-{split}.json").write_text(
+                        json.dumps(sim.json(), separators=(",", ":"), sort_keys=True) + "\n",
+                        "utf-8",
+                    )
         report = client.get("/api/v1/report").raise_for_status()
         (out / "report.html").write_text(report.text, "utf-8")
         markdown = client.get("/api/v1/report", params={"format": "md"}).raise_for_status()

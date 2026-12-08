@@ -278,3 +278,32 @@ function syntheticTwin(serviceCount: number, linkCount: number) {
     changes: [],
   };
 }
+
+test("what if I change it: the counts, the breaking links and every input's origin", async ({ page }) => {
+  // The expected counts come from the API's own answer for the example bank.
+  const sim = demo("simulate-hybrid-mldsa87-full-1-0") as {
+    counts: Record<string, number>;
+    cases: { profile: string; result: string }[];
+  };
+  const c = { works: 0, slower: 0, breaks: 0, unknown: 0, ...sim.counts };
+  const total = c.works + c.slower + c.breaks + c.unknown;
+  expect(c.breaks).toBeGreaterThan(0);
+
+  await page.goto("./");
+  await page.getByRole("link", { name: "¿Y si lo cambio?" }).first().click();
+  await expect(page.getByTestId("whatif-headline")).toContainText("se rompen");
+  await page.getByTestId("whatif-change").selectOption("hybrid-mldsa87-full");
+  await page.getByLabel("Los equipos también enseñan su certificado").check();
+  await expect(page.getByTestId("whatif-headline")).toHaveText(
+    `De ${total} conexiones: ${c.works} siguen bien, ${c.slower} van más lentas, ${c.breaks} se rompen y ${c.unknown} no se sabe`,
+  );
+  await expect(page.getByTestId("whatif-origin")).toContainText("Tiempos calculados por el simulador");
+  // The cash machines on narrowband satellite: marked on the map, with a symbol and a word.
+  await expect(page.locator('[data-mark="breaks"]').first()).toContainText("Se rompe");
+  const row = page.locator('tr[data-result="breaks"]').first();
+  await expect(row).toContainText("satélite para máquinas");
+  await row.getByText("Datos usados").click();
+  await expect(row).toContainText("medido");
+  await expect(row).toContainText("supuesto");
+  expect(await axeProblems(page)).toEqual([]);
+});

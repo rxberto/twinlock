@@ -8,13 +8,15 @@ import { OpenCapture } from "./OpenCapture";
 import { applyFilter, buildPlan, type Group } from "./plan";
 import { Report } from "./Report";
 import { Sheet } from "./Sheet";
+import { WhatIf } from "./WhatIf";
 
 type Route =
   | { page: "map" }
   | { page: "connections" }
   | { page: "service"; id: string }
   | { page: "open" }
-  | { page: "report" };
+  | { page: "report" }
+  | { page: "whatif" };
 
 function parseRoute(hash: string): Route {
   const path = hash.replace(/^#/, "");
@@ -28,6 +30,7 @@ function parseRoute(hash: string): Route {
   if (path === "/connections") return { page: "connections" };
   if (path === "/open") return { page: "open" };
   if (path === "/report") return { page: "report" };
+  if (path === "/whatif") return { page: "whatif" };
   return { page: "map" };
 }
 
@@ -110,6 +113,7 @@ export function App() {
   const nav: [Route["page"], string, string][] = [
     ["map", "#/", t.navMap],
     ["connections", "#/connections", t.navConnections],
+    ["whatif", "#/whatif", t.navWhatIf],
     ["open", "#/open", t.navOpen],
     ["report", "#/report", t.navReport],
   ];
@@ -141,6 +145,8 @@ export function App() {
     content = <Sheet id={route.id} twin={twin} plan={plan} t={t} lang={lang} groupLabel={groupLabel} />;
   } else if (route.page === "report") {
     content = <Report t={t} />;
+  } else if (route.page === "whatif") {
+    content = <WhatIf twin={twin} plan={plan} t={t} lang={lang} groupLabel={groupLabel} />;
   } else {
     const toolbar = (
       <Toolbar
@@ -330,6 +336,9 @@ function Toolbar({
         <span>{t.search}</span>
         <input type="search" value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
       </label>
+      <a className="button whatif-link" href="#/whatif">
+        {t.navWhatIf}
+      </a>
     </form>
   );
 }
