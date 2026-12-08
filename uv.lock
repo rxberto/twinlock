@@ -1714,10 +1714,12 @@ api = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "anthropic" },
     { name = "cyclonedx-python-lib", extra = ["json-validation"] },
     { name = "fastapi" },
     { name = "httpx2" },
     { name = "hypothesis" },
+    { name = "mcp" },
     { name = "mypy" },
     { name = "pytest" },
     { name = "ruff" },
@@ -1741,10 +1743,12 @@ provides-extras = ["api", "agent"]
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "anthropic", specifier = ">=2.18,<3" },
     { name = "cyclonedx-python-lib", extras = ["json-validation"], specifier = ">=11.14,<12" },
     { name = "fastapi", specifier = ">=0.120" },
     { name = "httpx2", specifier = ">=0.1" },
     { name = "hypothesis", specifier = ">=6.140" },
+    { name = "mcp", specifier = ">=2.3,<3" },
     { name = "mypy", specifier = ">=2.4" },
     { name = "pytest", specifier = ">=9.2" },
     { name = "ruff", specifier = ">=0.17" },
