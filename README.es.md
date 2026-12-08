@@ -117,7 +117,7 @@ macOS y Linux. El chat con IA y el servidor MCP necesitan `pip install 'twinlock
 | 0.6.0 | Simulador | **En revisión** |
 | 0.7.0 | Satélites y cuántica | **En revisión** |
 | 0.8.0 | Aprendizaje y agente | **En revisión** |
-| 1.0.0 | Lanzamiento | **En curso** |
+| 1.0.0 | Lanzamiento | **En revisión** |
 <!-- status:end -->
 
 ## Colaborar

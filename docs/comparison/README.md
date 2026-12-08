@@ -16,7 +16,7 @@ A comparison you can run again with one command (`make compare`, needs Docker). 
 
 | Tool | Right, complete | Right, cut | Said post-quantum when it was not |
 |---|---|---|---|
-| Twinlock 0.8.0 | 45 of 45 | 46 of 46 | 0 |
+| Twinlock 1.0.0 | 45 of 45 | 46 of 46 | 0 |
 | Zeek 9.0.2 | 41 of 45 | 46 of 46 | 0 |
 | tshark 4.4.19 | 37 of 45 | 46 of 46 | 1 |
 

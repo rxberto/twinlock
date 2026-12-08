@@ -117,7 +117,7 @@ Only use it on networks you own or have written permission to analyse.
 | 0.6.0 | Simulator | **In review** |
 | 0.7.0 | Satellites and quantum | **In review** |
 | 0.8.0 | Learning and agent | **In review** |
-| 1.0.0 | Launch | **In progress** |
+| 1.0.0 | Launch | **In review** |
 <!-- status:end -->
 
 ## Contributing

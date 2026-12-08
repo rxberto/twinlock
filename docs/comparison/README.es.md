@@ -16,7 +16,7 @@ Una comparación que puedes repetir con una orden (`make compare`, necesita Dock
 
 | Herramienta | Aciertos, completas | Aciertos, cortadas | Dijo postcuántica sin serlo |
 |---|---|---|---|
-| Twinlock 0.8.0 | 45 de 45 | 46 de 46 | 0 |
+| Twinlock 1.0.0 | 45 de 45 | 46 de 46 | 0 |
 | Zeek 9.0.2 | 41 de 45 | 46 de 46 | 0 |
 | tshark 4.4.19 | 37 de 45 | 46 de 46 | 1 |
 

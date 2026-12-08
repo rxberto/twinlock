@@ -6,13 +6,13 @@ Written by `make compare` (scripts/compare.py). Do not edit by hand.
 
 | Tool | Right, complete | Right, cut | Said post-quantum when it was not | Gave a verdict where none can be given | Said unknown when it could know |
 |---|---|---|---|---|---|
-| Twinlock 0.8.0 | 45 of 45 | 46 of 46 | 0 | 0 | 0 |
+| Twinlock 1.0.0 | 45 of 45 | 46 of 46 | 0 | 0 | 0 |
 | Zeek 9.0.2 | 41 of 45 | 46 of 46 | 0 | 0 | 4 |
 | tshark 4.4.19 | 37 of 45 | 46 of 46 | 1 | 1 | 6 |
 
 Per capture (expected states, then each tool's):
 
-| Capture | Expected | Twinlock 0.8.0 | Zeek 9.0.2 | tshark 4.4.19 |
+| Capture | Expected | Twinlock 1.0.0 | Zeek 9.0.2 | tshark 4.4.19 |
 |---|---|---|---|---|
 | `capture_truncated` | unknown | unknown | unknown | unknown |
 | `link_ipv6` | pq | pq | pq | pq |
