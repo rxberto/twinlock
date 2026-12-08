@@ -12,7 +12,7 @@ Estados posibles: pendiente, en curso, en revisión, hecha.
 | 6 | Simulador | Simulator | hecha | 0.6.0 |
 | 7 | Satélites y cuántica | Satellites and quantum | hecha | 0.7.0 |
 | 8 | Aprendizaje y agente | Learning and agent | hecha | 0.8.0 |
-| 9 | Lanzamiento | Launch | en revisión | 1.0.0 |
+| 9 | Lanzamiento | Launch | hecha | 1.0.0 |
 
 ## Avisos para la próxima sesión
 
@@ -27,11 +27,7 @@ Estados posibles: pendiente, en curso, en revisión, hecha.
 - GitHub Pages activado el 8 dic 2026 desde la rama `gh-pages`; descripción, web, temas y Discussions del repo puestos.
 - Roberto: volver a ejecutar `scripts/configure_github.sh` para que la regla de `main` exija también las comprobaciones nuevas (`interface (browser tests)` y `analyze (javascript-typescript)`).
 
-- **Parada obligatoria de la fase 9: publicar es cosa de Roberto.** Nada se ha publicado en PyPI ni se ha creado la versión 1.0.0. Cuando estén fusionados los PR #7 a #10, en este orden:
-  1. Una vez: el "pending publisher" en PyPI y el entorno `pypi` en GitHub, con Roberto como revisor obligatorio (`docs/deploy.md`, "Before the first PyPI release").
-  2. Volver a ejecutar `scripts/configure_github.sh`: permite las acciones nuevas de la publicación (pypa, sigstore, docker) y exige las comprobaciones nuevas (`dependency audit`, `readme commands`). Sin esto, el flujo de publicación no arranca.
-  3. Actions > Release > Run workflow (prueba sin publicar) y, si sale verde, `gh release create v1.0.0 --target main --title "v1.0.0: Launch" --notes-file <notas del CHANGELOG>`.
-  4. Hacer pública la imagen en ghcr.io (la primera vez sale privada; `docs/deploy.md`, paso 4). Desde un ordenador limpio: `uvx twinlock demo` y `docker run --rm ghcr.io/rxberto/twinlock --version`. Después, los borradores de `docs/launch/` (Show HN, LinkedIn, cinco issues).
+- **1.0.0 publicada el 8 dic 2026**: en PyPI (Trusted Publishing, aprobada por Roberto), en ghcr.io (pública) y en GitHub con firmas de Sigstore, SBOM y CBOM. Comprobado desde cero: `uvx twinlock demo` (201 máquinas, 3 s) y `gh attestation verify` del wheel y de la imagen. Quedan los borradores de `docs/launch/` (Show HN, LinkedIn, cinco issues) y subir la imagen social a mano.
 - **OpenSSF Scorecard: 6,5 el 8 dic 2026; el criterio pide 7.** No se puede llegar desde aquí. Sube sola al fusionar y publicar: "Packaging" (hay flujo de publicación), "Signed-Releases" (la 1.0 lleva firmas de Sigstore) y "Fuzzing" puede contar el fuzzer semanal. Depende de Roberto: "Branch-Protection" (`scripts/configure_github.sh`), "Code-Review" (que los cambios entren por PR revisados) y, si quiere, la insignia de buenas prácticas de OpenSSF (bestpractices.dev, un formulario). Mirar la puntuación una semana después de publicar.
 
 ## Para después
