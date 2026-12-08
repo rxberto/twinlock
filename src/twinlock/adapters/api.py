@@ -383,6 +383,7 @@ def create_app(
             thresholds=[
                 _number("slower_when", link_profiles.slower_when),
                 _number("breaks_when", link_profiles.breaks_when),
+                _number("model_margin", link_profiles.model_margin),
             ],
             cases=[
                 Case(

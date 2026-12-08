@@ -16,7 +16,7 @@ All notable changes to Twinlock are documented here. The format follows [Keep a 
 
 ### Changed
 
-- The alias file accepts the link profiles `wifi`, `adsl`, `leo`, `geo` and `iot_satellite`; the priority weights give each an exposure. A plain `satellite` is simulated as geostationary, the slower kind.
+- The alias file accepts the link profiles `wifi`, `adsl`, `leo`, `geo` and `iot_satellite`; the priority weights give each an exposure. A plain `satellite` is simulated both as geostationary and as narrowband satellite; if the answers differ, it is "not known".
 - In the example bank, half the cash machines by satellite use a narrowband satellite link.
 - Dependabot no longer proposes TypeScript 7 until the tool that writes the interface's API types accepts it.
 

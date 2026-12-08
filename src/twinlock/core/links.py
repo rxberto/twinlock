@@ -97,14 +97,15 @@ loss = [0.01, "assumed"]
 mtu = [1500, "assumed", "no source found"]
 
 # Which simulator profile a link profile of the twin (alias file) stands for.
-# "satellite" without saying which: the slowest kind, to stay on the safe side.
+# "satellite" without saying which: both kinds are tried; if they disagree, the
+# answer is "not known" until the alias file says which (slowest kind last).
 [twin]
 lan = "lan"
 fibre = "fibre"
 internet = "internet"
 4g = "4g"
 5g = "5g"
-satellite = "geo"
+satellite = ["geo", "iot_satellite"]
 wifi = "wifi"
 adsl = "adsl"
 leo = "leo"
@@ -119,6 +120,7 @@ atm = [10, "assumed", "payment terminals give up early"]
 [verdict]
 slower_when = [1.5, "assumed", "50% more time than today, at the median"]
 breaks_when = [0.05, "assumed", "fails in 5% of attempts or more"]
+model_margin = [0.15, "measured", "largest exam error 14.3%, docs/simulator/calibration.md"]
 """
 
 ORIGINS = ("measured", "modelled", "assumed")
@@ -161,15 +163,21 @@ class Profile:
 @dataclass(frozen=True, slots=True)
 class Links:
     profiles: dict[str, Profile]
-    twin: dict[str, str]
+    twin: dict[str, list[str]]
     timeout_s: dict[str, Value]
     slower_when: Value
     breaks_when: Value
+    model_margin: Value
+
+    def for_twin_all(self, profile: str) -> list[Profile]:
+        """The simulator profiles a twin link profile may stand for (empty: not known)."""
+        names = self.twin.get(profile, [profile])
+        return [self.profiles[n] for n in names if n in self.profiles]
 
     def for_twin(self, profile: str) -> Profile | None:
-        """The simulator profile for a twin link profile; None when it is not known."""
-        name = self.twin.get(profile, profile)
-        return self.profiles.get(name)
+        """The one simulator profile for a twin link profile; None when not known or ambiguous."""
+        found = self.for_twin_all(profile)
+        return found[0] if len(found) == 1 else None
 
     def timeout(self, kind: str | None) -> Value:
         return self.timeout_s.get(kind or "", self.timeout_s["default"])
@@ -222,12 +230,18 @@ def parse_links(text: str) -> Links:
         if values["mtu"].value < 576:
             raise LinksError(f"{where}.mtu: at least 576 bytes (RFC 791)")
         profiles[name] = Profile(name, str(table.get("description", name)), **values)
-    twin = data.get("twin", {})
-    if not isinstance(twin, dict) or not all(isinstance(v, str) for v in twin.values()):
-        raise LinksError("[twin]: each entry names a profile")
-    for key, target in twin.items():
-        if target not in profiles:
-            raise LinksError(f"[twin].{key}: no profile called {target}")
+    raw_twin = data.get("twin", {})
+    if not isinstance(raw_twin, dict):
+        raise LinksError("[twin]: each entry names a profile or a list of profiles")
+    twin: dict[str, list[str]] = {}
+    for key, target in raw_twin.items():
+        names = [target] if isinstance(target, str) else target
+        if not isinstance(names, list) or not names or not all(isinstance(n, str) for n in names):
+            raise LinksError(f"[twin].{key}: name a profile or a list of profiles")
+        for name in names:
+            if name not in profiles:
+                raise LinksError(f"[twin].{key}: no profile called {name}")
+        twin[key] = names
     timeouts = {
         k: _value(v, f"timeout_s.{k}", positive=True) for k, v in data.get("timeout_s", {}).items()
     }
@@ -237,9 +251,10 @@ def parse_links(text: str) -> Links:
     try:
         slower = _value(verdict["slower_when"], "verdict.slower_when", positive=True)
         breaks = _value(verdict["breaks_when"], "verdict.breaks_when", positive=True)
+        margin = _value(verdict["model_margin"], "verdict.model_margin")
     except KeyError as err:
         raise LinksError(f"[verdict] needs {err.args[0]}") from None
-    return Links(profiles, dict(twin), timeouts, slower, breaks)
+    return Links(profiles, twin, timeouts, slower, breaks, margin)
 
 
 def default_links() -> Links:

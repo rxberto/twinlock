@@ -199,6 +199,9 @@ CAUSES = {
     "quic_mtu": "the link cannot carry the 1,200-byte packets QUIC needs",
     "amplification": "the QUIC server must wait for the client before sending its certificates",
     "profile_unknown": "the kind of link is not known, so neither is the answer",
+    "profile_ambiguous": "a satellite link of unsaid kind: the answer differs between "
+    "geostationary and narrowband satellite; say which in the alias file",
+    "already_fails": "it already fails today, and still fails after the change",
     "not_modelled": "the simulator does not model this protocol yet",
 }
 
@@ -299,16 +302,19 @@ def _tcp(profile: Profile, f: Flights, seed: int, trials: int) -> tuple[list[flo
     return times, base_rtts, lossy
 
 
-def _udp(profile: Profile, f: Flights, seed: int, trials: int) -> tuple[list[float], int, bool]:
+def _udp(
+    profile: Profile, f: Flights, seed: int, trials: int, quic: bool = True
+) -> tuple[list[float], int, bool]:
+    """QUIC, or DTLS 1.3 with quic=False (no 1,200-byte minimum, no amplification limit)."""
     rtt = profile.rtt_ms.value / 1000
     loss = profile.loss.value
     size = int(profile.mtu.value) - UDP_HEADERS
     up, down = profile.up_mbps.value, profile.down_mbps.value
-    hello = max(f.client_hello, QUIC_MIN_DATAGRAM)
+    hello = max(f.client_hello, QUIC_MIN_DATAGRAM) if quic else f.client_hello
     first = _segments(hello, size)
     server = _segments(f.server, size)
-    # Before the client answers, the server may send three times what it got.
-    waits = max(0, math.ceil(f.server / (QUIC_AMPLIFICATION * first * size)) - 1)
+    # Before the client answers, a QUIC server may send three times what it got.
+    waits = max(0, math.ceil(f.server / (QUIC_AMPLIFICATION * first * size)) - 1) if quic else 0
     client = _segments(f.client, size)
     base_rtts = 2 + waits
     times: list[float] = []
@@ -349,14 +355,23 @@ def simulate(
     seed: int = 0,
     trials: int = TRIALS,
 ) -> Outcome:
-    """One link, one change: time, bytes, failures and the main cause."""
+    """One link, one change: time, bytes, failures and the main cause.
+
+    transport is tcp (TLS 1.3), quic (also "udp") or dtls (DTLS 1.3).
+    """
+    if transport == "udp":
+        transport = "quic"
+    if transport not in {"tcp", "quic", "dtls"}:
+        raise ValueError("transport must be tcp, quic or dtls")
     f = flights(change)
-    if transport == "udp" and profile.mtu.value - UDP_HEADERS < QUIC_MIN_DATAGRAM:
+    if transport == "quic" and profile.mtu.value - UDP_HEADERS < QUIC_MIN_DATAGRAM:
         return Outcome(math.inf, math.inf, 1.0, f.up, f.down, 0, "quic_mtu")
     if split_hello_dropped and f.client_hello > profile.mtu.value - HEADERS:
         return Outcome(math.inf, math.inf, 1.0, f.up, f.down, 0, "split_hello")
-    run = _udp if transport == "udp" else _tcp
-    times, rtts, lossy = run(profile, f, seed, trials)
+    if transport == "tcp":
+        times, rtts, lossy = _tcp(profile, f, seed, trials)
+    else:
+        times, rtts, lossy = _udp(profile, f, seed, trials, quic=transport == "quic")
     failed = sum(1 for t in times if t > timeout_s)
     failure = failed / len(times)
     median = _percentile(times, 0.5)
@@ -392,8 +407,10 @@ def compare(
     if profile is None:
         return Verdict("unknown", "profile_unknown", None, None)
     timeout = links.timeout(kind)
+    # The model reads up to this much short of the lab: leave that room before the timeout.
+    margin = links.model_margin
     kwargs = {
-        "timeout_s": timeout.value,
+        "timeout_s": timeout.value / (1 + margin.value),
         "transport": transport,
         "split_hello_dropped": split_hello_dropped,
         "seed": seed,
@@ -408,14 +425,16 @@ def compare(
         "loss": profile.loss,
         "mtu": profile.mtu,
         "timeout_s": timeout,
+        "model_margin": margin,
     }
-    worse_failure = after.failure - today.failure
     if after.cause in {"quic_mtu", "split_hello"}:
         return Verdict("breaks", after.cause, today, after, detail)
-    if after.failure >= links.breaks_when.value and worse_failure > 0:
-        cause = "timeout" if after.median_ms / 1000 > timeout.value else "losses"
-        if after.failure >= 0.5:
-            cause = "timeout"
+    if after.failure >= links.breaks_when.value:
+        # It does not work after the change, whether or not it worked before.
+        if today.failure >= links.breaks_when.value:
+            return Verdict("breaks", "already_fails", today, after, detail)
+        limit = timeout.value / (1 + margin.value)
+        cause = "timeout" if after.failure >= 0.5 or after.median_ms / 1000 > limit else "losses"
         return Verdict("breaks", cause, today, after, detail)
     ratio = after.median_ms / today.median_ms if today.median_ms > 0 else 1.0
     cause = _cause(today, after, transport)
@@ -426,7 +445,7 @@ def compare(
 
 def _cause(today: Outcome, after: Outcome, transport: str) -> str:
     if after.round_trips > today.round_trips:
-        return "amplification" if transport == "udp" else "round_trip"
+        return "amplification" if transport in {"udp", "quic"} else "round_trip"
     if after.p95_ms > today.p95_ms * 1.5 and after.median_ms < today.median_ms * 1.2:
         return "losses"
     if after.median_ms > today.median_ms * 1.05:
@@ -435,7 +454,7 @@ def _cause(today: Outcome, after: Outcome, transport: str) -> str:
 
 
 # Protocols the model knows: TLS 1.3 over TCP, QUIC and DTLS over UDP.
-MODELLED = {("tls", "tcp"): "tcp", ("quic", "udp"): "udp", ("dtls", "udp"): "udp"}
+MODELLED = {("tls", "tcp"): "tcp", ("quic", "udp"): "quic", ("dtls", "udp"): "dtls"}
 
 
 @dataclass(frozen=True, slots=True)
@@ -475,11 +494,13 @@ def what_if(
                 cache[key] = Verdict("unknown", "not_modelled", None, None)
             else:
                 timeout_kind = kind if kind in links.timeout_s else None
-                cache[key] = compare(
-                    links, links.for_twin(twin_profile), change, kind=timeout_kind,
-                    transport=transport, split_hello_dropped=split_hello_dropped,
-                    seed=seed, trials=trials,
-                )  # fmt: skip
+                options: list[Profile | None] = list(links.for_twin_all(twin_profile)) or [None]
+                verdicts = [
+                    compare(links, p, change, kind=timeout_kind, transport=transport,
+                            split_hello_dropped=split_hello_dropped, seed=seed, trials=trials)
+                    for p in options
+                ]  # fmt: skip
+                cache[key] = _agree(verdicts)
         out.append(
             LinkVerdict(
                 snapshot.machines.get(client, client),
@@ -492,6 +513,13 @@ def what_if(
             )
         )
     return out
+
+
+def _agree(verdicts: list[Verdict]) -> Verdict:
+    """One verdict from several possible kinds of link: the same answer, or not known."""
+    if len({v.result for v in verdicts}) == 1:
+        return verdicts[-1]  # the last kind listed is the slowest
+    return Verdict("unknown", "profile_ambiguous", None, None)
 
 
 @dataclass(frozen=True, slots=True)

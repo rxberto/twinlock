@@ -8,7 +8,7 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from twinlock.core.links import LinksError, default_links, parse_links
+from twinlock.core.links import DEFAULT_LINKS, LinksError, default_links, parse_links
 from twinlock.core.simulate import PRESETS, TODAY, Change, compare, flights, simulate
 
 LINKS = default_links()
@@ -34,9 +34,39 @@ def test_the_profiles_the_phase_asks_for_are_there() -> None:
         assert name in LINKS.profiles
 
 
-def test_satellite_without_more_detail_is_taken_as_the_slowest_kind() -> None:
-    assert LINKS.for_twin("satellite") is LINKS.profiles["geo"]
+def test_satellite_without_more_detail_tries_both_kinds() -> None:
+    both = LINKS.for_twin_all("satellite")
+    assert [p.name for p in both] == ["geo", "iot_satellite"]
+    assert LINKS.for_twin("satellite") is None  # ambiguous: no single profile
     assert LINKS.for_twin("unknown") is None
+
+
+def test_a_link_that_already_fails_today_still_breaks() -> None:
+    impatient = parse_links(DEFAULT_LINKS.replace('atm = [10, "assumed"', 'atm = [1, "assumed"'))
+    v = compare(impatient, impatient.profiles["iot_satellite"], PRESETS["hybrid"], kind="atm")
+    assert v.result == "breaks"
+    assert v.cause == "already_fails"
+
+
+def test_dtls_is_not_held_to_quic_rules() -> None:
+    small = link(30, 10, 10, 0, mtu=1000)
+    assert simulate(small, TODAY, transport="quic").cause == "quic_mtu"
+    dtls = simulate(small, TODAY, transport="dtls")
+    assert dtls.failure == 0
+    assert dtls.round_trips == 2
+
+
+def test_the_timeout_keeps_a_margin_for_the_models_error() -> None:
+    # Modelled at about 9.6 s for a cash machine that waits 10 s: within the model's
+    # 15% error of the limit, so it is not called safe.
+    p = LINKS.profiles["iot_satellite"].with_values(up_mbps=0.03, loss=0)
+    change = Change("x25519mlkem768", "ml-dsa-87", "full", True)
+    assert 9 < simulate(p, change, timeout_s=60).median_ms / 1000 < 10
+    v = compare(LINKS, p, change, kind="atm")
+    assert v.result == "breaks"
+    assert v.detail["model_margin"].origin == "measured"
+    no_margin = parse_links(DEFAULT_LINKS.replace("model_margin = [0.15", "model_margin = [0"))
+    assert compare(no_margin, p, change, kind="atm").result != "breaks"
 
 
 @pytest.mark.parametrize(

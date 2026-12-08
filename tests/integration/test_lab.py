@@ -31,7 +31,12 @@ def _modelled(run: dict) -> float:  # type: ignore[type-arg]
 
 
 def _exam(lab: dict) -> list[dict]:  # type: ignore[type-arg]
-    return [r for r in lab["runs"] if r["set"] == "exam" and r["median_ms"] and not r["failures"]]
+    """Every exam run; any failed connection fails the test (nothing is left out quietly)."""
+    runs = [r for r in lab["runs"] if r["set"] == "exam"]
+    for r in runs:
+        assert r["failures"] == 0, f"{r['profile']} {r['change']}: {r['failures']} failed"
+        assert r["median_ms"], f"{r['profile']} {r['change']}: no measurement"
+    return runs
 
 
 def test_the_recorded_exam_is_within_15_percent() -> None:
@@ -41,6 +46,7 @@ def test_the_recorded_exam_is_within_15_percent() -> None:
     changes = {r["change"] for r in exam}
     assert len(profiles) >= 8, "the exam needs at least 8 link profiles"
     assert len(changes) >= 4, "the exam needs at least 4 changes"
+    assert len(exam) == len(profiles) * len(changes), "every profile with every change"
     for run in exam:
         error = abs(_modelled(run) - run["median_ms"]) / run["median_ms"]
         assert error <= LIMIT, f"{run['profile']} {run['change']}: {error:.1%}"
@@ -82,6 +88,8 @@ def test_the_live_lab_agrees_with_the_model(profile: str, tmp_path: Path) -> Non
         capture_output=True, text=True, check=False, timeout=900,
     )  # fmt: skip
     assert done.returncode == 0, done.stderr
-    for run in _exam(json.loads(out.read_text(encoding="utf-8"))):
+    runs = _exam(json.loads(out.read_text(encoding="utf-8")))
+    assert len(runs) == 4, "one run per change of the exam"
+    for run in runs:
         error = abs(_modelled(run) - run["median_ms"]) / run["median_ms"]
         assert error <= LIMIT, f"{run['profile']} {run['change']}: {error:.1%}"

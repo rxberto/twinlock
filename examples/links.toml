@@ -84,14 +84,15 @@ loss = [0.01, "assumed"]
 mtu = [1500, "assumed", "no source found"]
 
 # Which simulator profile a link profile of the twin (alias file) stands for.
-# "satellite" without saying which: the slowest kind, to stay on the safe side.
+# "satellite" without saying which: both kinds are tried; if they disagree, the
+# answer is "not known" until the alias file says which (slowest kind last).
 [twin]
 lan = "lan"
 fibre = "fibre"
 internet = "internet"
 4g = "4g"
 5g = "5g"
-satellite = "geo"
+satellite = ["geo", "iot_satellite"]
 wifi = "wifi"
 adsl = "adsl"
 leo = "leo"
@@ -106,3 +107,4 @@ atm = [10, "assumed", "payment terminals give up early"]
 [verdict]
 slower_when = [1.5, "assumed", "50% more time than today, at the median"]
 breaks_when = [0.05, "assumed", "fails in 5% of attempts or more"]
+model_margin = [0.15, "measured", "largest exam error 14.3%, docs/simulator/calibration.md"]

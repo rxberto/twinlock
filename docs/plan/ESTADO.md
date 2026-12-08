@@ -38,7 +38,7 @@ Estados posibles: pendiente, en curso, en revisión, hecha.
 - Roberto: elegir un correo de contacto para el código de conducta (ahora apunta a su perfil de GitHub).
 - Dependabot no actualiza la versión de uv fijada en `ci.yml` (`version: "0.11.32"`): subirla a mano de vez en cuando.
 - QUIC: leer las alertas de CONNECTION_CLOSE en paquetes Initial (para `failed`), el tamaño del ClientHello en datagramas, y decidir los papeles cuando falta el primer Initial del cliente (ahora el cliente puede salir como servidor, con veredicto `unknown`).
-- Simulador: corregir el sesgo en enlaces cortos (el modelo da un 10-14 % menos que el laboratorio por debajo de 50 ms; quizá el ACK retrasado de Linux), modelar SSH, y medir el coste de CPU de ML-DSA cuando Go lo tenga (decisiones 50, 54 y 55).
+- Simulador: corregir el sesgo en enlaces cortos (el modelo da un 10-14 % menos que el laboratorio por debajo de 50 ms; quizá el ACK retrasado de Linux), modelar SSH, comprobar QUIC y DTLS en el laboratorio, usar la pista `large_hello` del sensor para los saludos partidos, y medir el coste de CPU de ML-DSA cuando Go lo tenga (decisiones 50, 54 y 55).
 - Gemelo: mensajes de `twinlock twin` en español (hoy en inglés), y deducir el perfil de enlace del tráfico (latencia, MTU) en vez de solo del archivo de alias (fase 6).
 - Gemelo: `twinlock twin forget` para borrar de verdad lo que ya no existe (hoy lo inactivo se queda con su historia) y una opción para borrar avistamientos anteriores a una fecha.
 - Gemelo: aplicar un archivo de alias nuevo a un gemelo ya hecho (hoy se aplica al importar; hay que importar de nuevo en otro archivo).

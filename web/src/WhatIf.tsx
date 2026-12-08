@@ -79,6 +79,9 @@ const WORDS: Record<Lang, Words> = {
       quic_mtu: "El enlace no lleva los paquetes de 1.200 bytes que necesita QUIC.",
       amplification: "El servidor QUIC tiene que esperar al cliente antes de mandar sus certificados.",
       profile_unknown: "No se sabe qué tipo de enlace es, así que tampoco el resultado.",
+      profile_ambiguous:
+        "Un satélite sin decir de qué tipo: el resultado cambia entre geoestacionario y de banda estrecha. Dilo en el archivo de alias.",
+      already_fails: "Ya falla hoy, y sigue fallando después del cambio.",
       not_modelled: "El simulador aún no sabe calcular este protocolo.",
     },
     never: "no llega",
@@ -92,6 +95,7 @@ const WORDS: Record<Lang, Words> = {
       loss: "Paquetes perdidos",
       mtu: "Tamaño máximo de paquete (bytes)",
       timeout_s: "Espera máxima del equipo (s)",
+      model_margin: "Margen por el error del modelo",
     },
   },
   en: {
@@ -128,6 +132,9 @@ const WORDS: Record<Lang, Words> = {
       quic_mtu: "The link cannot carry the 1,200-byte packets QUIC needs.",
       amplification: "The QUIC server must wait for the client before sending its certificates.",
       profile_unknown: "The kind of link is not known, so neither is the result.",
+      profile_ambiguous:
+        "A satellite link of unsaid kind: the result differs between geostationary and narrowband satellite. Say which in the alias file.",
+      already_fails: "It already fails today, and still fails after the change.",
       not_modelled: "The simulator cannot work out this protocol yet.",
     },
     never: "never",
@@ -141,6 +148,7 @@ const WORDS: Record<Lang, Words> = {
       loss: "Packets lost",
       mtu: "Largest packet (bytes)",
       timeout_s: "How long the machine waits (s)",
+      model_margin: "Room left for the model's error",
     },
   },
 };
