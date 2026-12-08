@@ -36,6 +36,8 @@ def cases() -> list[dict[str, Any]]:
     out = []
     for path in sorted([*FIXTURES.glob("*.json"), *EXAMPLES.glob("*.json")]):
         case = json.loads(path.read_text(encoding="utf-8"))
+        if case.get("kind") == "probe":
+            continue  # examples/probe.json: a probe file, not a capture
         case["name"] = path.stem
         case["path"] = path.parent / case["capture"]
         out.append(case)

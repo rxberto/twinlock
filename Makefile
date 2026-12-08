@@ -2,7 +2,7 @@
 # Every target is quiet when things go well and prints the tool output when they do not.
 
 .SILENT:
-.PHONY: help setup check fix test-all demo
+.PHONY: help setup check fix test-all demo report
 
 UV := $(shell command -v uv 2>/dev/null || echo $(HOME)/.local/bin/uv)
 RUN := $(UV) run --locked --quiet
@@ -15,6 +15,7 @@ help:
 	echo "make fix       fix style and formatting"
 	echo "make test-all  every test, slow ones included"
 	echo "make demo      scan the example capture of a small office"
+	echo "make report    write the example report (Spanish) to informe-ejemplo.html"
 
 setup:
 	if [ ! -x "$(UV)" ]; then \
@@ -43,3 +44,6 @@ test-all: check
 
 demo:
 	$(RUN) twinlock scan examples/office.pcapng
+
+report:
+	$(RUN) twinlock report examples/office.pcapng examples/probe.json -o informe-ejemplo.html

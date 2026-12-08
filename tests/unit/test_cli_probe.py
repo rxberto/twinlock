@@ -53,7 +53,7 @@ def test_dry_run_lists_without_sending(tmp_path: Path, capsys: pytest.CaptureFix
     assert "192.0.2.2:8443" in out
     assert "192.0.2.0:" not in out
     assert "192.0.2.3:" not in out
-    assert "4 endpoint(s), 4 connections each" in out
+    assert "4 endpoint(s), 4 connections each" in " ".join(out.split())
 
 
 def test_missing_file(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:

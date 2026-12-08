@@ -4,6 +4,19 @@ All notable changes to Twinlock are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-08
+
+### Added
+
+- `twinlock probe --targets FILE` asks the servers you list which TLS versions they accept, whether they choose a post-quantum key exchange (and whether they accept one offered alone), and what their certificate chain uses (algorithm, key size, expiry). It sends ClientHellos with no key, so Twinlock still implements no cryptography.
+- Safety brakes for probes: no targets file, no probe; networks larger than /24 are refused; at most one connection per second per target; `--only` must name a listed host; `--dry-run` shows the plan and sends nothing.
+- Each target is asked twice by default (`--repeat`), so a load balancer that answers differently shows up as `classical` / `mixed` with every answer kept.
+- `twinlock report SOURCES` writes a Spanish report (self-contained HTML or Markdown): a one-page summary with the five most urgent services, then a card per service with the fields of the Spanish post-quantum roadmap. What Twinlock cannot know is left "por completar", and the report says it certifies nothing.
+- `twinlock cbom SOURCES` exports a CycloneDX 1.6 cryptographic bill of materials, validated against the official schema in the tests.
+- Captures and probe files are joined into one inventory without duplicates; key exchange and certificate are shown as two separate axes.
+- Versioned schema for probe files (`docs/schema/probe-v1.json`); hand-edited files with unknown values are refused.
+- A test searches every file Twinlock writes for key material from its sources.
+
 ## [0.2.0] - 2026-12-08
 
 ### Added
@@ -27,6 +40,7 @@ All notable changes to Twinlock are documented here. The format follows [Keep a 
 - README in English and Spanish, each with a plain-words explanation and a detailed one.
 - Contributing guide, security policy with private reporting, code of conduct, issue templates and citation file.
 
-[Unreleased]: https://github.com/rxberto/twinlock/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/rxberto/twinlock/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/rxberto/twinlock/releases/tag/v0.3.0
 [0.2.0]: https://github.com/rxberto/twinlock/releases/tag/v0.2.0
 [0.1.0]: https://github.com/rxberto/twinlock/releases/tag/v0.1.0

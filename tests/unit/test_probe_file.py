@@ -8,6 +8,7 @@ from typing import Any
 import jsonschema
 import pytest
 from support.probes import intranet_probe
+from support.scenarios import EXAMPLES
 
 from twinlock.adapters.probe.output import ProbeFileError, from_json, to_json
 from twinlock.core.probe import ProbeResult
@@ -58,3 +59,10 @@ def test_hand_edited_files_are_refused(
 def test_not_a_probe_file(text: str) -> None:
     with pytest.raises(ProbeFileError):
         from_json(text)
+
+
+def test_the_example_probe_file_is_current() -> None:
+    """examples/probe.json is hand-made (synthetic), and still loads."""
+    text = (EXAMPLES / "probe.json").read_text(encoding="utf-8")
+    assert json.loads(text)["endpoints"] == json.loads(to_json([intranet_probe()]))["endpoints"]
+    jsonschema.Draft202012Validator(SCHEMA).validate(json.loads(text))

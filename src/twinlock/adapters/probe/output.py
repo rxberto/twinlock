@@ -5,6 +5,7 @@ else that comes from the network.
 """
 
 import json
+import textwrap
 from dataclasses import asdict
 
 from twinlock import __version__
@@ -60,10 +61,13 @@ def table(results: list[ProbeResult]) -> str:
 def dry_run(endpoints: list[Endpoint], steps: list[Step]) -> str:
     rounds = -(-len(endpoints) // MAX_WORKERS)  # endpoints go in parallel, MAX_WORKERS at a time
     seconds = rounds * len(steps)  # one connection per second per endpoint
-    lines = [
+    intro = (
         f"Dry run: nothing will be sent. Twinlock would contact {len(endpoints)} "
         f"endpoint(s), {len(steps)} connections each, at most one per second per endpoint "
-        f"(about {seconds} s, {MAX_WORKERS} endpoints at a time).",
+        f"(about {seconds} s, {MAX_WORKERS} endpoints at a time)."
+    )
+    lines = [
+        *textwrap.wrap(intro, 78),
         "",
         *(f"  {safe(e.host)}:{e.port}" + (f" (name {safe(e.sni)})" if e.sni else "")
           for e in endpoints),
