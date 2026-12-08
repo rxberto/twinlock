@@ -105,7 +105,7 @@ macOS y Linux. El chat con IA y el servidor MCP necesitan `pip install 'twinlock
 ## Estado
 
 <!-- status:start -->
-**5 de 9 fases hechas.**
+**8 de 9 fases hechas.**
 
 | Versión | Fase | Estado |
 |---|---|---|
@@ -114,9 +114,9 @@ macOS y Linux. El chat con IA y el servidor MCP necesitan `pip install 'twinlock
 | 0.3.0 | Inventario | **Hecha** |
 | 0.4.0 | Gemelo | **Hecha** |
 | 0.5.0 | Interfaz | **Hecha** |
-| 0.6.0 | Simulador | **En revisión** |
-| 0.7.0 | Satélites y cuántica | **En revisión** |
-| 0.8.0 | Aprendizaje y agente | **En revisión** |
+| 0.6.0 | Simulador | **Hecha** |
+| 0.7.0 | Satélites y cuántica | **Hecha** |
+| 0.8.0 | Aprendizaje y agente | **Hecha** |
 | 1.0.0 | Lanzamiento | **En revisión** |
 <!-- status:end -->
 

@@ -9,9 +9,9 @@ Estados posibles: pendiente, en curso, en revisión, hecha.
 | 3 | Inventario | Inventory | hecha | 0.3.0 |
 | 4 | Gemelo | Twin | hecha | 0.4.0 |
 | 5 | Interfaz | Interface | hecha | 0.5.0 |
-| 6 | Simulador | Simulator | en revisión | 0.6.0 |
-| 7 | Satélites y cuántica | Satellites and quantum | en revisión | 0.7.0 |
-| 8 | Aprendizaje y agente | Learning and agent | en revisión | 0.8.0 |
+| 6 | Simulador | Simulator | hecha | 0.6.0 |
+| 7 | Satélites y cuántica | Satellites and quantum | hecha | 0.7.0 |
+| 8 | Aprendizaje y agente | Learning and agent | hecha | 0.8.0 |
 | 9 | Lanzamiento | Launch | en revisión | 1.0.0 |
 
 ## Avisos para la próxima sesión
@@ -43,7 +43,7 @@ Estados posibles: pendiente, en curso, en revisión, hecha.
 - Chat: guardar conversaciones entre arranques (hoy viven en memoria y se pierden al cerrar).
 - Aprendizaje: con más perfiles de laboratorio (sobre todo enlaces largos), repetir `scripts/learning.py`; hoy el modelo lineal empeora a la fórmula en geo y en satélite de banda estrecha.
 
-- Roberto: en el PR #8, CodeQL avisa de dos "datos privados en claro" en `src/twinlock/quantum_cli.py` (alertas 11 y 12). Son falsas alarmas: la orden imprime, en tu propia terminal, la distancia a un satélite geoestacionario calculada a partir del sitio que tú pusiste en tu archivo de alias, y nada sale del equipo. Para cerrarlas: Security → Code scanning → cada alerta → Dismiss → "False positive". Claude Code no tiene permiso para hacerlo.
+- Roberto: en el PR #8 (ya en `main`), CodeQL avisa de dos "datos privados en claro" en `src/twinlock/quantum_cli.py` (alertas 11 y 12). Son falsas alarmas: la orden imprime, en tu propia terminal, la distancia a un satélite geoestacionario calculada a partir del sitio que tú pusiste en tu archivo de alias, y nada sale del equipo. Para cerrarlas: Security → Code scanning → cada alerta → Dismiss → "False positive". Claude Code no tiene permiso para hacerlo.
 
 - Roberto: contrastar los campos del informe con la versión vigente de la hoja de ruta del CCN y la guía CCN-TEC 009 (desde la nube ccn.cni.es no responde; decisión 29).
 - Informe en inglés (`--lang en`): ahora solo hay español.
