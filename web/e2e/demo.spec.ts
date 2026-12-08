@@ -343,3 +343,17 @@ test("the demo has no chat, and says why", async ({ page }) => {
   await expect(page.getByTestId("chat-off")).toContainText("solo funciona en tu equipo");
   expect(await axeProblems(page)).toEqual([]);
 });
+
+test("a shared link to the demo shows a title, a description and a picture", async ({ page, request }) => {
+  await page.goto("./");
+  const content = (selector: string) => page.locator(selector).getAttribute("content");
+  expect(await content('meta[property="og:title"]')).toContain("Twinlock");
+  expect(await content('meta[property="og:description"]')).toContain("post-quantum");
+  expect(await content('meta[name="twitter:card"]')).toBe("summary_large_image");
+  const image = await content('meta[property="og:image"]');
+  expect(image).toBe("https://rxberto.github.io/twinlock/social-preview.png");
+  // The same picture is part of this build (the test fetches it here, not from GitHub).
+  const local = await request.get("./social-preview.png");
+  expect(local.ok()).toBe(true);
+  expect(local.headers()["content-type"]).toContain("image/png");
+});

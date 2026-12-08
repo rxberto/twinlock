@@ -182,3 +182,8 @@ test("the chat shows what leaves the machine, and answers only as text", async (
   await expect(page.locator(".chat-sent").first()).toContainText("Is machine_1 safe?");
   expect(await axeProblems(page)).toEqual([]);
 });
+
+test("twinlock ui has no link-preview tags: it is not a public page", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator('meta[property^="og:"]')).toHaveCount(0);
+});
