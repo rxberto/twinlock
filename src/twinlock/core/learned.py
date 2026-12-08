@@ -16,6 +16,11 @@ class LearnedError(ValueError):
     pass
 
 
+# The lab and the formula agree within tens of percent; a correction beyond ten
+# times either way cannot come from a real fit, so it is "not known".
+MAX_LOG_FACTOR = math.log(10)
+
+
 @dataclass(frozen=True, slots=True)
 class Correction:
     mean: tuple[float, ...]
@@ -43,10 +48,14 @@ class Correction:
             raise LearnedError(f"the model file is not as expected: {err}") from None
         if not len(c.mean) == len(c.scale) == len(c.coef) == 6 or 0 in c.scale:
             raise LearnedError("the model must have six features")
+        numbers = (*c.mean, *c.scale, *c.coef, c.intercept, *c.rtt_ms, *c.loss)
+        if not all(math.isfinite(n) for n in (*numbers, c.validation_mean_error)):
+            raise LearnedError("every number of the model must be finite")
         return c
 
     def factor(self, profile: Profile, bytes_up: int, bytes_down: int) -> float | None:
-        """lab ÷ formula for this link, or None outside the links it was trained on."""
+        """lab ÷ formula for this link, or None outside the links it was trained on
+        or when the answer is beyond anything a real fit gives."""
         rtt, loss = profile.rtt_ms.value, profile.loss.value
         if not (self.rtt_ms[0] <= rtt <= self.rtt_ms[1] and self.loss[0] <= loss <= self.loss[1]):
             return None
@@ -59,4 +68,6 @@ class Correction:
         z = self.intercept + sum(
             c * (v - m) / s for c, v, m, s in zip(self.coef, x, self.mean, self.scale, strict=True)
         )
+        if not abs(z) <= MAX_LOG_FACTOR:  # also catches nan
+            return None
         return math.exp(z)
