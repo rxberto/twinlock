@@ -117,6 +117,25 @@ Elige un cambio (el intercambio de claves híbrido, certificados ML-DSA, una cad
 
 El modelo se comprobó contra un laboratorio de conexiones TLS reales (Go, X25519MLKEM768) por enlaces emulados: en 8 tipos de enlace y 4 cambios, sus tiempos medianos quedan a menos del 15 % de los del laboratorio ([la tabla](docs/simulator/calibration.md), en inglés).
 
+### Satélites, hora a hora
+
+```bash
+uv run twinlock satellite --aliases examples/aliases.toml --change hybrid-mldsa65
+```
+
+Un satélite de órbita baja solo pasa por encima unos minutos cada vez, así que una conexión solo puede empezar mientras hay uno a la vista y tiene que acabar antes de que se esconda. Dile al archivo de alias dónde está una red y qué satélites usa, y Twinlock calcula, hora a hora, si sus equipos siguen conectando después del cambio, por qué, y el arreglo más barato (cadena más corta, reanudar sesiones, comprimir certificados, dejar la conexión abierta). Usa datos de órbita guardados con Twinlock, así que funciona sin conexión, y avisa cuando esos datos son demasiado viejos para fiarse. Para un satélite geoestacionario da la distancia y la ida y vuelta que impone solo esa distancia.
+
+<p align="center"><img src="docs/assets/ui-satellite.jpg" alt="La página Satélites: un satélite geoestacionario a 38.088,7 km con 508,2 ms de ida y vuelta solo por la distancia; los cajeros remotos por ORBCOMM, con órbitas de hace 1,3 días y 60 s de espera; 23 horas funcionan y 1 no; una tira de 24 horas y una tabla con, para cada hora, la parte de la hora en que una conexión nueva llega hoy y después, y por qué (un satélite se ve hasta 11 minutos y el saludo tarda unos 35 s; a la 01:00 no pasa ningún satélite)" width="760"></p>
+
+### Riesgo cuántico y claves cuánticas
+
+```bash
+uv run twinlock quantum risk      # qué datos seguirían siendo secretos cuando un ordenador cuántico pueda leerlos
+uv run twinlock quantum qkd       # cuánta clave da cada enlace de una red de claves cuánticas
+```
+
+La criptografía postcuántica y la distribución cuántica de claves son cosas distintas; [esta página](docs/quantum.md) (en inglés) explica las dos sin tecnicismos, y por qué las agencias de seguridad recomiendan la primera. `quantum risk` aplica la desigualdad de Mosca a los tipos de datos que pongas, frente a escenarios publicados con su fuente: Twinlock no adivina ninguna fecha. `quantum qkd` da cuánta clave hace cada enlace de una red metropolitana inventada, con un modelo que reproduce una curva publicada, y `quantum keyserver` arranca en tu equipo un servidor de claves simulado con la interfaz ETSI GS QKD 014, para probar aplicaciones.
+
 ## Instalación
 
 Necesitas `git`, `make` y `curl` en macOS o Linux. Si no tienes [uv](https://docs.astral.sh/uv/), `make setup` lo instala en `~/.local/bin` (su instalador puede añadir esa carpeta al perfil de tu terminal; abre después una terminal nueva). uv trae el Python adecuado (3.12 o posterior) y deja las dependencias en la carpeta `.venv` del proyecto.
@@ -174,7 +193,9 @@ Una conexión solo es `pq` o `classical` cuando se ha visto la respuesta del ser
 
 **Simulador (0.6, disponible).** `twinlock simulate`, `GET /api/v1/simulate` y la página "¿Y si lo cambio?" comparan la conexión de hoy (X25519, ECDSA P-256) con un cambio, para cada enlace del gemelo. El modelo es una fórmula, no un simulador de paquetes: viajes de ida y vuelta de TCP y TLS, arranque lento con una ventana inicial de 10 segmentos (RFC 6928), el tiempo de poner los bytes en el enlace, pérdidas con los temporizadores de RFC 6298, los de QUIC y DTLS (RFC 9002, RFC 9147), los datagramas de 1.200 bytes y el límite antiamplificación de QUIC, saludos partidos en dos que algo en medio tira, y cuánto espera cada tipo de equipo, dejando margen para el error del propio modelo (15 %) antes de dar un enlace por bueno. Un enlace que ya falla hoy sale como que se rompe. Hace 400 intentos con semilla por caso: la misma semilla da el mismo resultado, y pruebas de propiedades comprueban que más pérdidas o menos velocidad nunca dan uno mejor. Los enlaces que se comportan igual se calculan una vez, así que el banco de 200 máquinas tarda mucho menos de un segundo. Los diez perfiles de enlace (de Ethernet a satélite de banda estrecha) citan sus fuentes en [`examples/links.toml`](examples/links.toml); todas las tasas de pérdidas son supuestos, y lo dicen. Un laboratorio ([`tools/lab`](tools/lab)) hace conexiones TLS reales con Go entre dos contenedores a través de netem de Linux; los tamaños de ML-DSA se emulan rellenando los certificados, porque Go aún no tiene ML-DSA. En los 8 perfiles × 4 cambios, que nunca se usaron para ajustar el modelo, el mayor error de la mediana es del 14,3 % (media 9,2 %); un trabajo del CI repite el laboratorio con dos perfiles (ADSL y GEO) en cada cambio del código. En el laboratorio solo se comprueba TLS sobre TCP; las partes de QUIC y DTLS del modelo, todavía no. Más: [el simulador](docs/simulator/README.md) (en inglés).
 
-**Lo siguiente.** Lo propio de satélites y redes cuánticas (0.7); un plan de migración explicado (0.8).
+**Satélites y cuántica (0.7, disponible).** `twinlock satellite`, `GET /api/v1/satellite` y la página "Satélites" toman cada red del archivo de alias que dice dónde está. Un enlace geoestacionario recibe su distancia y su ida y vuelta sobre el elipsoide WGS84 (de Madrid a 30° O: 38.088 km y 508 ms, comprobado contra un cálculo a mano en las pruebas). Un enlace de órbita baja recibe sus pasos a partir de elementos orbitales públicos propagados con SGP4 (el paquete `sgp4`, con licencia MIT, código de referencia de Vallado; las pruebas recorren sus vectores oficiales de verificación con menos de un metro de error), cada 20 segundos del día, y el tiempo de saludo del simulador para la ida y vuelta de ese momento. Una conexión llega si acaba antes de que el equipo se canse y antes de que el satélite se esconda. Cada hora local funciona, funciona a ratos, se rompe o no tiene satélite, con su porqué; los arreglos se prueban del más barato al más caro. Los elementos de ORBCOMM se guardan con su fecha (descargados una vez de CelesTrak; no se descarga nada al usarlo) y se avisa cuando tienen más de 14 días. `twinlock quantum risk` aplica la desigualdad de Mosca por tipo de dato frente a tres escenarios publicados (Mosca 2015, Global Risk Institute 2025). `twinlock quantum qkd` modela BB84 con estados señuelo por fibra como Ma, Qi, Zhao y Lo (2005), y reproduce su número medio de fotones óptimo (0,48) y su distancia máxima (142 km), y la clave por satélite a partir de las medidas de Micius (Liao y otros, 2017). `twinlock quantum keyserver` sirve en 127.0.0.1 la interfaz de entrega de claves ETSI GS QKD 014 con claves aleatorias en memoria, solo para pruebas. Más: [satélites](docs/simulator/satellites.md) y [postcuántica y cuántica](docs/quantum.md), en inglés.
+
+**Lo siguiente.** Un plan de migración explicado (0.8).
 
 Por qué importa el tamaño: una firma ML-DSA-65 ocupa 3.309 bytes ([FIPS 204](https://doi.org/10.6028/NIST.FIPS.204), tabla 2) y una clave pública ML-KEM-768, 1.184 bytes ([FIPS 203](https://doi.org/10.6028/NIST.FIPS.203), tabla 3). La firma ECDSA P-256 y la clave pública X25519 a las que sustituyen ocupan unos 72 y 32 bytes.
 
@@ -189,6 +210,8 @@ Por qué importa el tamaño: una firma ML-DSA-65 ocupa 3.309 bytes ([FIPS 204](h
 - Un saludo QUIC que falla sale como "sin respuesta" (su alerta viaja en una trama que Twinlock aún no lee), y la pista del tamaño de paquete solo cubre TLS sobre TCP.
 - Los pesos del gemelo son supuestos, no medidas; cámbialos para que encajen con tu organización. Los perfiles de enlace (fibra, 4G, satélite) salen de las redes que declares, no del tráfico.
 - Los tiempos del simulador son calculados, y suelen quedarse un 10-14 % por debajo de los del laboratorio en enlaces de menos de 50 ms. No cuenta el tiempo de CPU de ML-DSA ni ML-KEM, y aún no modela SSH (dice "no se sabe").
+- Las horas de los satélites no tienen en cuenta el tiempo, el desvanecimiento de la señal cerca del horizonte, el cambio de un satélite a otro ni la mensajería de "guardar y reenviar" que suelen usar las constelaciones de banda estrecha. Las órbitas guardadas caducan en días: trae las tuyas con `--elements`.
+- El modelo de claves cuánticas y el servidor de claves sirven para planificar y probar; ninguno es un aparato cuántico ni un almacén de claves seguro.
 - No rompe cifrados ni lee lo que llevan las conexiones, no envía datos a ningún sitio, no cambia tu red y no certifica el cumplimiento de ninguna norma.
 
 Úsalo solo en redes tuyas o con permiso por escrito para analizarlas.

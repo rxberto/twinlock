@@ -117,6 +117,25 @@ Pick a change (the hybrid key exchange, ML-DSA certificates, a long chain, clien
 
 The model was checked against a lab of real TLS connections (Go, X25519MLKEM768) through emulated links: across 8 link profiles and 4 changes, its median times are within 15% of the lab's ([the table](docs/simulator/calibration.md)).
 
+### Satellites, hour by hour
+
+```bash
+uv run twinlock satellite --aliases examples/aliases.toml --change hybrid-mldsa65
+```
+
+A low-orbit satellite is only overhead for a few minutes at a time, so a connection can only start while one is in view and must finish before it sets. Tell the alias file where a network is and which satellites it uses, and Twinlock works out, hour by hour, whether its machines still connect after the change, why, and the cheapest fix (a shorter chain, session resumption, certificate compression, keeping the connection open). It uses orbital data stored with Twinlock, so it works offline, and it warns when that data is too old to trust. For a geostationary satellite it gives the distance and the round trip that distance alone sets.
+
+<p align="center"><img src="docs/assets/ui-satellite.jpg" alt="The Satellites page: a geostationary satellite 38,088.7 km away with a 508.2 ms round trip from the distance alone; the remote cash machines on ORBCOMM, with orbits 1.3 days old and a 60 s wait; 23 hours work and 1 does not; a strip of 24 hours and a table giving, for each hour, the share of the hour a new connection gets through today and after, and why (a satellite stays in view up to 11 minutes and the handshake takes about 35 s; at 01:00 no satellite passes)" width="760"></p>
+
+### Quantum risk and quantum keys
+
+```bash
+uv run twinlock quantum risk      # which data would still be secret when a quantum computer could read it
+uv run twinlock quantum qkd       # how much key each link of a quantum key network makes
+```
+
+Post-quantum cryptography and quantum key distribution are different things; [this page](docs/quantum.md) explains both in plain words, and why security agencies recommend the first. `quantum risk` applies Mosca's inequality to the kinds of data you list, against published scenarios with their sources: Twinlock predicts no date. `quantum qkd` gives the key rate of each link of a made-up metropolitan network, with a model that reproduces a published curve, and `quantum keyserver` runs a simulated key server with the ETSI GS QKD 014 interface on your machine, to try applications.
+
 ## Install
 
 You need `git`, `make` and `curl` on macOS or Linux. `make setup` installs [uv](https://docs.astral.sh/uv/) in `~/.local/bin` if you do not have it (its installer may add that folder to your shell profile; open a new terminal afterwards). uv brings the right Python (3.12 or newer) and puts the dependencies in the project's `.venv` folder.
@@ -174,7 +193,9 @@ A connection is only `pq` or `classical` once the server's answer has been seen:
 
 **Simulator (0.6, available).** `twinlock simulate`, `GET /api/v1/simulate` and the interface's "What if I change it?" page compare today's connection (X25519, ECDSA P-256) with a change, for every link of the twin. The model is a formula, not a packet simulator: TCP and TLS round trips, slow start with an initial window of 10 segments (RFC 6928), the time to put the bytes on the link, losses with the retransmission timers of RFC 6298, the QUIC and DTLS probe timers (RFC 9002, RFC 9147), QUIC's 1,200-byte datagrams and anti-amplification limit, ClientHellos split in two that a middlebox drops, and how long each kind of machine waits, with room for the model's own error (15%) before calling a link safe. A link that already fails today still shows as breaking. It runs 400 seeded attempts per case: the same seed gives the same result, and property tests check that more loss or less speed never gives a better one. Links that behave alike are worked out once, so the 200-machine bank takes well under a second. The ten link profiles (Ethernet to narrowband satellite) cite their sources in [`examples/links.toml`](examples/links.toml); every loss rate is an assumption, said as such. A lab ([`tools/lab`](tools/lab)) makes real Go TLS connections between two containers through Linux netem; ML-DSA sizes are emulated by padding certificates, since Go has no ML-DSA yet. On the 8 shipped profiles × 4 changes, never used to tune the model, the largest error of the median is 14.3% (mean 9.2%); a CI job runs the lab again on two profiles (ADSL and GEO) for every change to the code. Only TLS over TCP is checked in the lab; the QUIC and DTLS parts of the model are not yet. More: [the simulator](docs/simulator/README.md).
 
-**Next.** Satellite and quantum-network specifics (0.7); a migration plan with explanations (0.8).
+**Satellites and quantum (0.7, available).** `twinlock satellite`, `GET /api/v1/satellite` and the interface's "Satellites" page take each network of the alias file that gives a place. A geostationary link gets its distance and round trip on the WGS84 ellipsoid (from Madrid to 30° W: 38,088 km and 508 ms, checked against a hand calculation in the tests). A low-orbit link gets its passes from public two-line elements propagated with SGP4 (the MIT-licensed `sgp4` package, Vallado's reference code; the tests run its official verification vectors to within a metre), every 20 seconds of the day, and the simulator's handshake time for the round trip at that moment. A connection gets through if it ends before the machine gives up and before the satellite sets. Each local hour works, works partly, breaks or has no satellite, with its reason; remedies are tried cheapest first. ORBCOMM's elements are stored with their date (downloaded once from CelesTrak; nothing is fetched at run time) and flagged when more than 14 days old. `twinlock quantum risk` applies Mosca's inequality per kind of data against three published scenarios (Mosca 2015, Global Risk Institute 2025). `twinlock quantum qkd` models decoy-state BB84 over fibre as in Ma, Qi, Zhao and Lo (2005), reproducing their optimal mean photon number (0.48) and maximum distance (142 km), and satellite key from the Micius measurements (Liao et al. 2017). `twinlock quantum keyserver` serves the ETSI GS QKD 014 key-delivery interface on 127.0.0.1 with random in-memory keys, for testing only. More: [satellites](docs/simulator/satellites.md), [post-quantum and quantum](docs/quantum.md).
+
+**Next.** A migration plan with explanations (0.8).
 
 Why size matters: an ML-DSA-65 signature is 3,309 bytes ([FIPS 204](https://doi.org/10.6028/NIST.FIPS.204), table 2) and an ML-KEM-768 public key 1,184 bytes ([FIPS 203](https://doi.org/10.6028/NIST.FIPS.203), table 3). The ECDSA P-256 signature and X25519 public key they replace are about 72 and 32 bytes.
 
@@ -188,6 +209,8 @@ Why size matters: an ML-DSA-65 signature is 3,309 bytes ([FIPS 204](https://doi.
 - A QUIC handshake that fails shows as "no answer" (its alert travels in a frame Twinlock does not read yet), and the packet-size hint covers TLS over TCP only.
 - The twin's weights are assumptions, not measurements; change them to fit your organisation. Link profiles (fibre, 4G, satellite) come from the networks you declare, not from the traffic.
 - The simulator's times are modelled, typically 10–14% shorter than the lab's on links under 50 ms. It does not count the CPU time of ML-DSA or ML-KEM, and does not model SSH yet (it says "not known").
+- Satellite hours ignore weather, fading at low elevation, handover between satellites and the store-and-forward messaging narrowband constellations often use. Stored orbits go out of date within days: bring your own with `--elements`.
+- The QKD model and key server are for planning and testing; neither is a quantum device or a secure key store.
 - The interface's words are in Spanish and English; the report it shows is in Spanish. The public demo cannot read captures (use `twinlock ui` on your machine for that).
 - It does not break encryption or read what connections carry, send data anywhere, change your network, or certify compliance with any standard.
 

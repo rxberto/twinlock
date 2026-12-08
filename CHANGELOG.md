@@ -4,6 +4,23 @@ All notable changes to Twinlock are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-08
+
+### Added
+
+- `twinlock satellite`, `GET /api/v1/satellite` and a "Satellites" page in the interface and the public demo: for every network of the alias file that says where it is (`latitude`, `longitude`, `timezone`) and which satellites it uses, the day hour by hour. A low-orbit link (`orbits`) gets the satellites in view, whether a connection gets through today and after the change, why, and the cheapest remedy (short chain, session resumption, certificate compression, keeping the connection open). A geostationary link (`geo_longitude`) gets its distance and round trip.
+- Orbits with SGP4 (the `sgp4` package, MIT), checked against Vallado's official test vectors. ORBCOMM's orbital elements are stored with Twinlock, with their date and a warning when they are more than 14 days old; `--elements` takes your own. Nothing is downloaded.
+- An `orbcomm` link profile with its published rates (2,400 bit/s up, 4,800 bit/s down), and `timeout_s` on a network of the alias file: how long its machines wait.
+- The simulator's changes can add session resumption or certificate compression.
+- `twinlock quantum risk`: Mosca's inequality for each kind of data, against published scenarios with their sources (`examples/quantum.toml`).
+- `twinlock quantum qkd`: key rate of each link of a quantum key distribution network, decoy-state BB84 over fibre as in Ma, Qi, Zhao and Lo (2005) and satellite key as measured by Micius; a made-up metropolitan example in `examples/qkd-metro.toml`.
+- `twinlock quantum keyserver`: a simulated key server with the ETSI GS QKD 014 interface on 127.0.0.1, for testing applications.
+- `docs/quantum.md`: post-quantum versus quantum, in plain words, with the security agencies' reservations about QKD.
+
+### Changed
+
+- The example bank's and `examples/aliases.toml`'s cash machines by satellite say where they are, so `twinlock satellite` has something to show.
+
 ## [0.6.0] - 2026-12-08
 
 ### Added
@@ -86,7 +103,8 @@ All notable changes to Twinlock are documented here. The format follows [Keep a 
 - README in English and Spanish, each with a plain-words explanation and a detailed one.
 - Contributing guide, security policy with private reporting, code of conduct, issue templates and citation file.
 
-[Unreleased]: https://github.com/rxberto/twinlock/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/rxberto/twinlock/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/rxberto/twinlock/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/rxberto/twinlock/releases/tag/v0.6.0
 [0.5.0]: https://github.com/rxberto/twinlock/releases/tag/v0.5.0
 [0.4.0]: https://github.com/rxberto/twinlock/releases/tag/v0.4.0

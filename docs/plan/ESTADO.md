@@ -47,3 +47,6 @@ Estados posibles: pendiente, en curso, en revisión, hecha.
 - Interfaz: el informe que enseña está solo en español; la ficha muestra la cuenta de la prioridad en inglés (viene de la API). Traducir cuando exista el informe en inglés.
 - Interfaz: en el móvil el mapa se ve en pequeño y se desplaza de lado; un mapa propio para pantallas estrechas sería mejor.
 - Interfaz: la lista de quién usa un servicio enseña direcciones; con el archivo de alias enseñaría nombres.
+- Satélites: atenuación de la señal cerca del horizonte, mensajería de guardar y reenviar (sin TCP), cambio de satélite en mitad de una conexión, y un botón para refrescar los elementos orbitales de CelesTrak respetando su límite (hoy se pasan a mano con `--elements`; decisión 58).
+- Cuántica: una página en la interfaz para el riesgo de Mosca y la red de claves cuánticas (hoy solo en la línea de órdenes), y unir el riesgo de Mosca con `secrecy_years` de las máquinas del archivo de alias.
+- Servidor de claves simulado: el estándar ETSI GS QKD 014 pide TLS mutuo; aquí es HTTP en 127.0.0.1 y el servidor se elige por la ruta (decisión 59).

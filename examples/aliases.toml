@@ -50,3 +50,19 @@ cidr = "203.0.113.96/27"
 name = "cash machines on satellite"
 profile = "satellite"
 kind = "atm"
+# Where they are and which satellite they use: for `twinlock satellite`.
+latitude = 40.4168
+longitude = -3.7038
+timezone = "Europe/Madrid"
+geo_longitude = -30.0  # a geostationary satellite at 30 degrees west
+
+[[network]]
+cidr = "203.0.113.128/27"
+name = "remote cash machines on a low-orbit satellite"
+profile = "iot_satellite"
+kind = "atm"
+latitude = 40.4168
+longitude = -3.7038
+timezone = "Europe/Madrid"
+orbits = "orbcomm"  # stored ORBCOMM orbits, see src/twinlock/data/orbits
+timeout_s = 60  # set long: at 2,400 bit/s a handshake already takes seconds
