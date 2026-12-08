@@ -37,7 +37,7 @@ It contacts only the hosts in your list, refuses networks larger than a /24 (IPv
 
 ## Can a hostile capture, file or server name attack us?
 
-That is what most of the tests are about. Names from the network are written by strangers, so they are only ever shown as text and escaped (terminal, HTML, Markdown, the interface), and the AI only sees pseudonyms of them. The reader has bounded buffers and no recursion on input. Before 1.0, a fuzzer fed every way in (captures, probe files, every configuration file, the parsers, the local API) with broken inputs for an hour, and runs for 30 minutes every week; it found three crashes, all fixed, each with a test so it cannot come back. A 1 GB capture of nothing but handshakes (244,422 connections) was read in 18 seconds with 213 MB of memory on an Apple M5; the test allows 10 minutes and 1 GB.
+That is what most of the tests are about. Names from the network are written by strangers, so they are only ever shown as text and escaped (terminal, HTML, Markdown, the interface), and the AI only sees pseudonyms of them. The reader has bounded buffers and no recursion on input. Before 1.0, a fuzzer fed every way in (captures, probe files, every configuration file, the parsers, the local API) with broken inputs for an hour, and runs for 30 minutes every week; it found three crashes, all fixed, each with a test so it cannot come back; a last hour then found nothing in 788,000 inputs ([the record](fuzzing.md)). A 1 GB capture of nothing but handshakes (244,422 connections) was read in 18 seconds with 213 MB of memory on an Apple M5; the test allows 10 minutes and 1 GB.
 
 Check it: [the threat model](threat-model.md) maps each threat to its defence and its test; `scripts/fuzz.py`.
 
