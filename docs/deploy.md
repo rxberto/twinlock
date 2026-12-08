@@ -26,7 +26,7 @@ git log --format='%an <%ae>%n%cn <%ce>%n%B' origin/main..HEAD | grep -iE 'claude
 ## From change to `main`
 
 1. Each phase is built on its branch `fase-N-nombre` and ends in a single pull request.
-2. CI must be green on Ubuntu and macOS (`make setup && make test-all`), plus the README status check and CodeQL.
+2. CI must be green on Ubuntu and macOS (`make setup && make test-python`), the interface job (`make web-test`), plus the README status check and CodeQL.
 3. An independent reviewer (a separate Claude Code agent that did not write the code) checks the branch against the phase's acceptance criteria.
 4. Roberto merges the pull request once CI is green and the reviewer finds nothing blocking. Claude Code does not wait for the merge: the next phase starts from the previous phase's branch and its pull request also targets `main`, so after one merge the next one shows only its own phase. Merge them in order. A ruleset on `main` requires a pull request and green CI, with zero approvals (GitHub does not let you approve your own pull request).
 

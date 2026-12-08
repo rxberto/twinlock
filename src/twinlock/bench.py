@@ -67,11 +67,12 @@ names = ["atm-switch.example"]
 kind = "atm"
 """
 
-PQ_TLS = ("pq", "ok", "X25519MLKEM768", "TLS 1.3")
+PQ_TLS: "Verdict" = ("pq", "ok", "X25519MLKEM768", "TLS 1.3")
 SERVER_REFUSES = ("classical", "server", "x25519", "TLS 1.3")
 CLIENT_DOES_NOT_ASK = ("classical", "client", "secp256r1", "TLS 1.3")
 TLS12 = ("classical", "old_protocol", "x25519", "TLS 1.2")
 PQ_SSH = ("pq", "ok", "mlkem768x25519-sha256", "SSH 2.0")
+FAILS = ("unknown", "failed", None, "TLS 1.3")  # the server answers with an alert
 
 # name, address, protocol, port, verdict
 HEAD_OFFICE = [
@@ -88,7 +89,7 @@ PROVIDERS = [
     (f"{name}.example", f"203.0.113.{200 + n}", "tls", 443, verdict)
     for n, (name, verdict) in enumerate([
         ("tax-office", TLS12), ("card-network", SERVER_REFUSES), ("cloud-backup", PQ_TLS),
-        ("market-data", SERVER_REFUSES), ("sms-gateway", SERVER_REFUSES), ("mail-relay", PQ_TLS),
+        ("market-data", SERVER_REFUSES), ("sms-gateway", FAILS), ("mail-relay", PQ_TLS),
         ("id-check", SERVER_REFUSES), ("payments", PQ_TLS), ("insurer", TLS12),
         ("auditor", SERVER_REFUSES),
     ])
@@ -137,7 +138,10 @@ def _links(rng: random.Random) -> list[tuple[str, int]]:
     return pairs
 
 
-def _servers(month: int) -> list[tuple[str, str, str, int, tuple[str, str, str, str]]]:
+Verdict = tuple[str, str, str | None, str]  # state, reason, group, version
+
+
+def _servers(month: int) -> list[tuple[str, str, str, int, Verdict]]:
     office = list(HEAD_OFFICE)
     if month >= 2:
         office[1] = ("mail.example", "198.51.100.11", "tls", 993, PQ_TLS)

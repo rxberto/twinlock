@@ -85,14 +85,41 @@
             "title": "Client",
             "type": "string"
           },
+          "client_key": {
+            "title": "Client Key",
+            "type": "string"
+          },
+          "client_kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Kind"
+          },
+          "profile": {
+            "title": "Profile",
+            "type": "string"
+          },
           "service": {
             "title": "Service",
+            "type": "string"
+          },
+          "service_id": {
+            "title": "Service Id",
             "type": "string"
           }
         },
         "required": [
           "client",
-          "service"
+          "service",
+          "client_key",
+          "client_kind",
+          "service_id",
+          "profile"
         ],
         "title": "Link",
         "type": "object"
@@ -218,12 +245,20 @@
             ],
             "title": "Certificate"
           },
+          "clients": {
+            "title": "Clients",
+            "type": "integer"
+          },
           "groups": {
             "items": {
               "type": "string"
             },
             "title": "Groups",
             "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
           },
           "machine": {
             "title": "Machine",
@@ -237,9 +272,23 @@
             "title": "Port",
             "type": "integer"
           },
+          "profiles": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Profiles",
+            "type": "array"
+          },
           "protocol": {
             "title": "Protocol",
             "type": "string"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
           },
           "state": {
             "title": "State",
@@ -258,6 +307,7 @@
           }
         },
         "required": [
+          "id",
           "machine",
           "machine_key",
           "port",
@@ -266,7 +316,10 @@
           "state",
           "versions",
           "groups",
-          "certificate"
+          "certificate",
+          "reasons",
+          "profiles",
+          "clients"
         ],
         "title": "Service",
         "type": "object"
@@ -394,7 +447,7 @@
   "info": {
     "description": "Read-only API of the local twin. Listens on 127.0.0.1 only.",
     "title": "Twinlock twin",
-    "version": "0.4.0"
+    "version": "0.5.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -693,6 +746,81 @@
           }
         },
         "summary": "Priorities"
+      }
+    },
+    "/api/v1/report": {
+      "get": {
+        "operationId": "report_api_v1_report_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "html",
+              "pattern": "^(html|md)$",
+              "title": "Format",
+              "type": "string"
+            }
+          },
+          {
+            "description": "look at the twin as on this moment",
+            "in": "query",
+            "name": "at",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "look at the twin as on this moment",
+              "title": "At"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Report"
+      }
+    },
+    "/api/v1/scan": {
+      "post": {
+        "description": "Read a capture the user dropped on the page. Nothing is kept.",
+        "operationId": "scan_capture_api_v1_scan_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Scan Capture"
       }
     },
     "/api/v1/services": {

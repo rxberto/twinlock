@@ -1,0 +1,48 @@
+name: Demo
+
+# Builds the public demo (the example bank, no server) and publishes it on the
+# gh-pages branch, which GitHub Pages serves. Only from main.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: demo
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: build and publish the demo
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # to push the gh-pages branch, nothing else
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.11.32"
+          python-version: "3.12"
+      - name: Node from the runner (no setup-node, see DECISIONES 42)
+        run: node --version && npm --version
+      - name: make web-demo
+        run: make setup && make web-demo
+      - name: Publish web/dist-demo to gh-pages
+        env:
+          TOKEN: ${{ github.token }}
+        working-directory: web/dist-demo
+        run: |
+          touch .nojekyll
+          git init -q -b gh-pages
+          git add -A
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -q -m "demo: build of ${GITHUB_SHA}"
+          git push -q --force "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages

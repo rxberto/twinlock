@@ -47,8 +47,35 @@ jobs:
         if: matrix.os == 'ubuntu-latest'
         working-directory: tools/testservers
         run: go version
-      - name: make setup && make test-all
-        run: make setup && make test-all
+      - name: make setup && make test-python
+        run: make setup && make test-python
+
+  web:
+    name: interface (browser tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.11.32"
+          python-version: "3.12"
+      - name: Node from the runner (no setup-node, see DECISIONES 42)
+        run: node --version && npm --version
+      - name: make setup
+        run: make setup
+      - name: TypeScript types match the API schema
+        run: |
+          npm --prefix web ci --no-audit --no-fund
+          npm --prefix web run types
+          git diff --exit-code -- web/src/api-types.ts
+      - name: Chromium for Playwright
+        working-directory: web
+        run: npx playwright install --with-deps chromium
+      - name: make web-test
+        run: make web-test
 
   repo-status:
     name: repo status

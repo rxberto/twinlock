@@ -39,3 +39,11 @@ informe-ejemplo.html
 *.db
 *.db-journal
 *.db-wal
+
+# The interface: dependencies and builds (make web, make web-demo)
+node_modules/
+/src/twinlock/ui/
+/web/dist-demo/
+/web/demo-public/
+/web/test-results/
+/web/playwright-report/

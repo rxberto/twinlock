@@ -8,12 +8,18 @@ Read-only, and only for this machine:
   (DNS rebinding);
 - it allows no cross-origin requests: no CORS headers, and any request that
   says it comes from another origin is refused;
-- it only answers GET.
+- it only answers GET, except /api/v1/scan, which reads a capture the user
+  drops on the page: that POST needs a custom header (which a page from
+  another origin cannot send without a CORS preflight, never granted), is
+  limited in size, and nothing it reads is kept;
+- with `static`, it also serves the built interface (web/) from this machine,
+  under a Content-Security-Policy that allows nothing from elsewhere.
 
 The contract is docs/schema/twin-api.json (OpenAPI); a test keeps it in step.
 """
 
 import json
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Annotated, Any
@@ -31,6 +37,16 @@ SECURITY_HEADERS = {
     "Referrer-Policy": "no-referrer",
     "X-Content-Type-Options": "nosniff",
 }
+# The interface: its own scripts, styles and data only. Nothing from elsewhere.
+UI_CSP = (
+    "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
+    "connect-src 'self'; frame-src 'self'; manifest-src 'self'; base-uri 'none'; "
+    "form-action 'none'; frame-ancestors 'none'"
+)
+# The report has its styles inline and no scripts; the interface shows it in a frame.
+REPORT_CSP = "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'self'"
+SCAN_HEADER = "X-Twinlock-Request"
+MAX_CAPTURE = 100 * 1024 * 1024
 
 
 class APIMissingError(RuntimeError):
@@ -42,13 +58,20 @@ def create_app(
     aliases: Aliases | None = None,
     weights: Weights | None = None,
     port: int | None = None,
+    static: Path | None = None,
+    scanner: Callable[[Path], str] | None = None,
 ) -> Any:
-    """The app. With a port, only pages served from that port count as this origin."""
+    """The app. With a port, only pages served from that port count as this origin.
+
+    `scanner` reads a capture file and returns its scan JSON; without it there is
+    no /api/v1/scan (the pipeline is given by the command, not imported here).
+    """
     try:
         from fastapi import FastAPI, HTTPException, Query, Request
-        from fastapi.responses import JSONResponse
+        from fastapi.responses import JSONResponse, Response
         from pydantic import BaseModel
         from starlette.middleware.trustedhost import TrustedHostMiddleware
+        from starlette.staticfiles import StaticFiles
     except ImportError as err:
         raise APIMissingError(
             "the local API needs: uv sync --extra api (or pip install twinlock[api])"
@@ -80,6 +103,7 @@ def create_app(
         active: bool
 
     class Service(BaseModel):
+        id: str  # stable: machine key, port, transport and protocol
         machine: str
         machine_key: str
         port: int
@@ -89,10 +113,17 @@ def create_app(
         versions: list[str]
         groups: list[str]
         certificate: str | None
+        reasons: list[str]
+        profiles: list[str]
+        clients: int
 
     class Link(BaseModel):
         client: str
         service: str
+        client_key: str
+        client_kind: str | None
+        service_id: str
+        profile: str
 
     class Dependent(BaseModel):
         machine: str
@@ -131,10 +162,16 @@ def create_app(
         origin = request.headers.get("origin")
         if origin is not None and not _local_origin(origin, port):
             return JSONResponse({"detail": "cross-origin requests are not allowed"}, 403)
-        if request.method != "GET":
+        scan = request.url.path == "/api/v1/scan"
+        if request.method != ("POST" if scan else "GET"):
             return JSONResponse({"detail": "the twin API is read-only"}, 405)
+        if scan and request.headers.get(SCAN_HEADER) != "scan":
+            return JSONResponse({"detail": f"{SCAN_HEADER}: scan is required"}, 403)
         response = await call_next(request)
-        response.headers.update(SECURITY_HEADERS)
+        for name, value in SECURITY_HEADERS.items():
+            response.headers.setdefault(name, value)
+        if not request.url.path.startswith("/api/"):
+            response.headers["Content-Security-Policy"] = UI_CSP
         return response
 
     def open_twin() -> Twin:
@@ -193,21 +230,45 @@ def create_app(
     def services(at: At = None) -> list[Service]:
         with open_twin() as twin:
             snap = twin.snapshot(moment(twin, at), forget)
+        clients: dict[tuple[str, int, str, str], int] = {}
+        for _, key in snap.links:
+            clients[key] = clients.get(key, 0) + 1
         return [
             Service(
-                machine=v.machine, machine_key=v.machine_key, port=v.port, transport=v.transport,
-                protocol=v.protocol, state=v.state, versions=list(v.versions),
-                groups=list(v.groups), certificate=v.certificate,
+                id=service_id(key),
+                machine=v.machine,
+                machine_key=v.machine_key,
+                port=v.port,
+                transport=v.transport,
+                protocol=v.protocol,
+                state=v.state,
+                versions=list(v.versions),
+                groups=list(v.groups),
+                certificate=v.certificate,
+                reasons=list(v.reasons),
+                profiles=list(v.profiles),
+                clients=clients.get(key, 0),
             )
-            for v in sorted(snap.services.values(), key=lambda v: v.name)
-        ]  # fmt: skip
+            for key, v in sorted(snap.services.items(), key=lambda kv: kv[1].name)
+        ]
 
     @app.get("/api/v1/links")
     def links(at: At = None) -> list[Link]:
         with open_twin() as twin:
             snap = twin.snapshot(moment(twin, at), forget)
+            kinds = twin.kinds()
         return sorted(
-            (Link(client=snap.machines[c], service=snap.services[s].name) for c, s in snap.links),
+            (
+                Link(
+                    client=snap.machines[c],
+                    service=snap.services[s].name,
+                    client_key=c,
+                    client_kind=kinds.get(c),
+                    service_id=service_id(s),
+                    profile=snap.profiles.get((c, s), "unknown"),
+                )
+                for c, s in snap.links
+            ),
             key=lambda link: (link.client, link.service),
         )
 
@@ -244,7 +305,70 @@ def create_app(
             for s in scores if s.total > 0
         ][:top]  # fmt: skip
 
+    @app.get("/api/v1/report")
+    def report(
+        fmt: Annotated[str, Query(alias="format", pattern="^(html|md)$")] = "html",
+        at: At = None,
+    ) -> Response:
+        from twinlock.adapters import inventory_report
+
+        with open_twin() as twin:
+            when = moment(twin, at)
+            built = inventory_report.build(twin.inventory(when, forget), now=when)
+        if fmt == "md":
+            return Response(
+                inventory_report.to_markdown(built),
+                media_type="text/markdown; charset=utf-8",
+                headers={"Content-Disposition": 'attachment; filename="informe-twinlock.md"'},
+            )
+        return Response(
+            inventory_report.to_html(built),
+            media_type="text/html; charset=utf-8",
+            headers={"Content-Security-Policy": REPORT_CSP},
+        )
+
+    @app.post("/api/v1/scan")
+    async def scan_capture(request: Request) -> Response:
+        """Read a capture the user dropped on the page. Nothing is kept."""
+        import shutil
+        import tempfile
+
+        from starlette.concurrency import run_in_threadpool
+
+        from twinlock.adapters.capture.files import CaptureError
+
+        if scanner is None:
+            raise HTTPException(404, "reading captures is only available in twinlock ui")
+        folder = Path(tempfile.mkdtemp(prefix="twinlock-"))  # readable by its owner only
+        path = folder / "capture"
+        try:
+            size = 0
+            with path.open("wb") as out:
+                async for chunk in request.stream():
+                    size += len(chunk)
+                    if size > MAX_CAPTURE:
+                        raise HTTPException(413, "the capture is larger than 100 MB")
+                    out.write(chunk)
+            if size == 0:
+                raise HTTPException(422, "the file is empty")
+            try:
+                text = await run_in_threadpool(scanner, path)
+            except CaptureError as err:
+                raise HTTPException(422, f"not a capture Twinlock can read: {err}") from err
+            return Response(text, media_type="application/json")
+        finally:
+            shutil.rmtree(folder, ignore_errors=True)
+
+    if static is not None:
+        app.mount("/", StaticFiles(directory=static, html=True), name="interface")
+
     return app
+
+
+def service_id(key: tuple[str, int, str, str]) -> str:
+    """A service's stable id: machine key, port, transport and protocol."""
+    machine, port, transport, protocol = key
+    return f"{machine}|{port}/{transport}/{protocol}"
 
 
 def _local_origin(origin: str, port: int | None = None) -> bool:
@@ -260,16 +384,31 @@ def _local_origin(origin: str, port: int | None = None) -> bool:
     return False
 
 
-def serve(db: Path, aliases: Aliases, weights: Weights, port: int) -> None:
-    app = create_app(db, aliases, weights, port)  # explains what to install if FastAPI is missing
+def serve(
+    db: Path,
+    aliases: Aliases,
+    weights: Weights,
+    port: int,
+    static: Path | None = None,
+    browser: bool = False,
+    scanner: Callable[[Path], str] | None = None,
+) -> None:
+    app = create_app(
+        db, aliases, weights, port, static, scanner
+    )  # explains what to install if missing
     try:
         import uvicorn
     except ImportError as err:
         raise APIMissingError(
             "the local API needs: uv sync --extra api (or pip install twinlock[api])"
         ) from err
+    url = f"http://{HOST}:{port}/" if static else f"http://{HOST}:{port}/api/v1/summary"
+    print(f"Twinlock on {url} (Ctrl-C to stop). Nothing leaves this machine.")
+    if browser:
+        import threading
+        import webbrowser
 
-    print(f"Twin API on http://{HOST}:{port}/api/v1/summary (Ctrl-C to stop)")
+        threading.Timer(1.0, webbrowser.open, (url,)).start()
     uvicorn.run(
         app, host=HOST, port=port, log_level="warning", server_header=False, proxy_headers=False
     )

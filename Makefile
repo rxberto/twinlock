@@ -2,7 +2,7 @@
 # Every target is quiet when things go well and prints the tool output when they do not.
 
 .SILENT:
-.PHONY: help setup check fix test-all demo report twin
+.PHONY: help setup check fix test-all test-python demo report twin web web-demo web-test screenshots ui
 
 UV := $(shell command -v uv 2>/dev/null || echo $(HOME)/.local/bin/uv)
 RUN := $(UV) run --locked --quiet
@@ -13,10 +13,15 @@ help:
 	echo "make setup     install everything (uv, Python, dependencies)"
 	echo "make check     style, types and fast tests"
 	echo "make fix       fix style and formatting"
-	echo "make test-all  every test, slow ones included"
+	echo "make test-all  every test, slow and browser ones included"
 	echo "make demo      scan the example capture of a small office"
 	echo "make report    write the example report (Spanish) to informe-ejemplo.html"
 	echo "make twin      build the example bank in bank.db and show what changed in a month"
+	echo "make web       build the interface that 'twinlock ui' serves (needs Node 22+)"
+	echo "make ui        build the example bank and open it in the interface"
+	echo "make web-demo  build the public demo (example bank, no server) in web/dist-demo"
+	echo "make web-test  browser tests of the interface (Playwright, Chromium)"
+	echo "make screenshots  the README pictures of the interface, light and dark"
 
 setup:
 	if [ ! -x "$(UV)" ]; then \
@@ -39,7 +44,10 @@ fix:
 	$(RUN) ruff format --quiet .
 	$(RUN) ruff check --fix --quiet .
 
-test-all: check
+test-all: test-python web-test
+
+# Everything but the browser: what CI runs on Ubuntu and macOS (the web job runs web-test).
+test-python: check
 	$(call QUIET,$(RUN) pytest -q --tb=short,pytest (all))
 	$(call QUIET,python3 scripts/repo_status.py --check,repo_status)
 
@@ -53,3 +61,25 @@ twin:
 	rm -f bank.db
 	$(RUN) twinlock twin bench --db bank.db >/dev/null
 	$(RUN) twinlock twin changes --db bank.db --from 2026-10-31 --to 2026-11-30
+
+# The interface. npm ci installs exactly what web/package-lock.json pins.
+WEB_DEPS := web/node_modules/.package-lock.json
+
+$(WEB_DEPS): web/package.json web/package-lock.json
+	$(call QUIET,npm --prefix web ci --no-audit --no-fund,npm ci)
+
+web: $(WEB_DEPS)
+	$(call QUIET,npm --prefix web run build,web build)
+
+web-demo: $(WEB_DEPS)
+	$(call QUIET,$(RUN) python scripts/web_demo_data.py web/demo-public/demo,demo data)
+	$(call QUIET,npm --prefix web run build:demo,web demo build)
+
+web-test: web web-demo
+	cd web && npx playwright test --trace off --reporter=dot
+
+screenshots: web-demo
+	cd web && TWINLOCK_SCREENSHOTS=1 npx playwright test --trace off
+
+ui: web twin
+	$(RUN) twinlock ui --db bank.db

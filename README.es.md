@@ -10,7 +10,7 @@
   <a href="https://scorecard.dev/viewer/?uri=github.com/rxberto/twinlock"><img alt="OpenSSF Scorecard" src="https://api.scorecard.dev/projects/github.com/rxberto/twinlock/badge"></a>
   <a href="LICENSE"><img alt="Licencia: Apache 2.0" src="https://img.shields.io/badge/licencia-Apache%202.0-blue"></a>
   <img alt="Python 3.12+" src="https://img.shields.io/badge/python-3.12%2B-blue">
-  <img alt="Versión 0.3" src="https://img.shields.io/badge/versi%C3%B3n-0.3-orange">
+  <img alt="Versión 0.5" src="https://img.shields.io/badge/versi%C3%B3n-0.5-orange">
 </p>
 
 <p align="center"><a href="README.md">English</a> · <b>Español</b></p>
@@ -18,7 +18,7 @@
 **Twinlock hace una copia digital de tu red y te dice qué conexiones se romperán al pasar a criptografía postcuántica, antes de hacer el cambio.**
 
 > [!NOTE]
-> Versión 0.4: Twinlock lee una captura de red y te dice, conexión a conexión, si el intercambio de claves ya es postcuántico y quién lo está frenando; pregunta a los servidores que tú le digas por sus certificados; lo junta todo en un informe en español y en un inventario estándar (CBOM); y ahora recuerda la red en un gemelo en tu ordenador, para decirte qué cambió, qué depende de qué y qué cambiar primero. El mapa y el simulador vienen después: mira la [tabla de estado](#estado).
+> Versión 0.5: Twinlock lee una captura de red y te dice, conexión a conexión, si el intercambio de claves ya es postcuántico y quién lo está frenando; pregunta a los servidores que tú le digas por sus certificados; lo junta todo en un informe en español y en un inventario estándar (CBOM); recuerda la red en un gemelo en tu ordenador, para decirte qué cambió, qué depende de qué y qué cambiar primero; y ahora te lo enseña como un mapa en el navegador. **[Prueba la demo](https://rxberto.github.io/twinlock/)** (un banco de ejemplo, sin instalar nada). El simulador viene después: mira la [tabla de estado](#estado).
 
 ## Pruébalo
 
@@ -77,6 +77,31 @@ uv run twinlock twin priorities                                 # qué cambiar p
 
 Cada prioridad enseña su cuenta, y cada número de esa cuenta es un peso que puedes cambiar en un archivo. Lo que no se ve en 30 días deja de contar, y vuelve con su historia si reaparece. Por ahora los mensajes de `twinlock twin` están en inglés.
 
+### Verlo en un mapa
+
+**[Abre la demo](https://rxberto.github.io/twinlock/)**: un banco de ejemplo de 201 máquinas, en tu navegador, sin instalar nada. O en tu ordenador:
+
+```bash
+make ui          # crea el banco de ejemplo y lo abre en el navegador (necesita Node 22 o posterior)
+uv run twinlock ui --db twin.db      # tu propio gemelo
+```
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/ui-map-dark.jpg">
+    <img src="docs/assets/ui-map-light.jpg" alt="El mapa del banco de ejemplo: el titular dice que de 505 conexiones, 202 necesitan candado nuevo; a la izquierda, grupos de equipos y cajeros por tipo de enlace; a la derecha, cada servicio con un candado abierto, cerrado o con interrogación, unidos por bandas tan anchas como sus conexiones" width="800">
+  </picture>
+</p>
+
+El titular da la respuesta primero. A la izquierda, quién se conecta, agrupado por tipo de enlace; a la derecha, cada servicio con su candado: cerrado (postcuántico), abierto (clásico) o con interrogación (no se sabe), del más urgente al que ya está bien. Pulsa un servicio y lees, en lenguaje llano, qué pasa, quién lo frena y qué hacer; el detalle técnico está a un clic. También puedes soltar una captura en la página para mirarla, y ver o descargar el informe. Habla español o inglés, según tu navegador, y se puede usar solo con el teclado y en el móvil, donde la lista va antes que el mapa.
+
+<p align="center">
+  <img src="docs/assets/ui-sheet.jpg" alt="La ficha de atm-switch.example: candado antiguo; el servidor no acepta el nuevo; lo usan 40 cajeros por 4G y 17 por satélite; prioridad 12,5" width="520">
+  <img src="docs/assets/ui-phone.jpg" alt="El mismo mapa en un móvil: el titular, los filtros y la lista de servicios con sus candados" width="200">
+</p>
+
+Nada sale de tu ordenador: la interfaz se sirve desde 127.0.0.1, no carga nada de internet y una captura que sueltes se lee y se olvida.
+
 ## Instalación
 
 Necesitas `git`, `make` y `curl` en macOS o Linux. Si no tienes [uv](https://docs.astral.sh/uv/), `make setup` lo instala en `~/.local/bin` (su instalador puede añadir esa carpeta al perfil de tu terminal; abre después una terminal nueva). uv trae el Python adecuado (3.12 o posterior) y deja las dependencias en la carpeta `.venv` del proyecto.
@@ -88,7 +113,7 @@ make setup
 make demo
 ```
 
-Aún no hay paquete en PyPI.
+Para el mapa (`make ui`, `make web`) también necesitas [Node.js](https://nodejs.org) 22 o posterior, solo para construir la interfaz una vez. Aún no hay paquete en PyPI.
 
 ## Explicado fácil
 
@@ -97,7 +122,7 @@ Todo lo que haces en internet va protegido por candados hechos de matemáticas. 
 - **Nadie sabe dónde están todos los candados.** Una red grande tiene miles de conexiones, y cada una elige su candado al empezar.
 - **Los candados nuevos son mucho más grandes.** En una fibra rápida no se nota. En un enlace por satélite o en un cajero antiguo, el candado grande puede no caber, y la conexión no llega a empezar.
 
-Twinlock escucha cómo empiezan tus conexiones, pregunta a los servidores que le digas cómo son sus candados y guarda una copia de tu red en tu propio ordenador que recuerda qué cambió y te dice qué cambiar primero (hoy). Lo siguiente: probar los candados nuevos en la copia y decirte qué se rompería. La copia nunca toca la red de verdad; lo único que la toca es la sonda opcional, y solo en los servidores de tu lista.
+Twinlock escucha cómo empiezan tus conexiones, pregunta a los servidores que le digas cómo son sus candados y guarda una copia de tu red en tu propio ordenador que recuerda qué cambió, te dice qué cambiar primero y te lo dibuja como un mapa (hoy). Lo siguiente: probar los candados nuevos en la copia y decirte qué se rompería. La copia nunca toca la red de verdad; lo único que la toca es la sonda opcional, y solo en los servidores de tu lista.
 
 ## Explicado en detalle
 
@@ -128,15 +153,18 @@ Una conexión solo es `pq` o `classical` cuando se ha visto la respuesta del ser
 
 `twinlock report` y `twinlock cbom` juntan capturas y sondas en un inventario, un servicio por dirección y puerto aunque lo hayan visto varias fuentes. El CBOM es CycloneDX 1.6, validado contra el esquema oficial en las pruebas; lo que el formato no sabe decir (qué se negoció, de dónde sale cada dato) va en propiedades `twinlock:`. Cada dato dice su origen: `medido` (visto) o `asumido` (una regla, como el orden de urgencia o el nivel NIST de un algoritmo). Una prueba busca en cada archivo que genera Twinlock cualquier trozo de las claves, aleatorios y certificados de las fuentes, en bruto, en hex y en base64. Esquemas: [escaneo](docs/schema/scan-v1.json) y [sonda](docs/schema/probe-v1.json).
 
-**Gemelo (0.4, disponible).** `twinlock twin` guarda cada avistamiento (un saludo o una respuesta de la sonda, con su fecha y su fuente) en un archivo SQLite, y calcula a partir de ellos las máquinas, los servicios, los enlaces y su estado en cualquier día, así que importar dos veces el mismo archivo no cambia nada. Una máquina es su dirección salvo que un [archivo de alias](examples/aliases.toml) diga otra cosa; las direcciones con muchas máquinas detrás (NAT) se declaran, y Twinlock nunca funde esas máquinas. La prioridad es `estado x exposición x (años que los datos deben seguir secretos + años que lleva el cambio)`, según la idea de la desigualdad de Mosca, con cada peso [en un archivo](examples/weights.toml) y marcado como supuesto. `twinlock twin serve` arranca una API de solo lectura para el mapa de la próxima versión: escucha solo en 127.0.0.1 y rechaza cabeceras `Host` y `Origin` ajenas ([contrato](docs/schema/twin-api.json)). Las pruebas comprueban que el banco de ejemplo da exactamente sus once cambios conocidos, que cada pregunta responde en menos de 200 ms con 10.000 enlaces vistos diez veces cada uno y que un gemelo hecho con cualquier versión anterior se abre sin perder datos. Más: [el gemelo](docs/architecture/twin.md) (en inglés).
+**Gemelo (0.4, disponible).** `twinlock twin` guarda cada avistamiento (un saludo o una respuesta de la sonda, con su fecha y su fuente) en un archivo SQLite, y calcula a partir de ellos las máquinas, los servicios, los enlaces y su estado en cualquier día, así que importar dos veces el mismo archivo no cambia nada. Una máquina es su dirección salvo que un [archivo de alias](examples/aliases.toml) diga otra cosa; las direcciones con muchas máquinas detrás (NAT) se declaran, y Twinlock nunca funde esas máquinas. La prioridad es `estado x exposición x (años que los datos deben seguir secretos + años que lleva el cambio)`, según la idea de la desigualdad de Mosca, con cada peso [en un archivo](examples/weights.toml) y marcado como supuesto. `twinlock twin serve` arranca una API de solo lectura: escucha solo en 127.0.0.1 y rechaza cabeceras `Host` y `Origin` ajenas ([contrato](docs/schema/twin-api.json)). Las pruebas comprueban que el banco de ejemplo da exactamente sus once cambios conocidos, que cada pregunta responde en menos de 200 ms con 10.000 enlaces vistos diez veces cada uno y que un gemelo hecho con cualquier versión anterior se abre sin perder datos. Más: [el gemelo](docs/architecture/twin.md) (en inglés).
 
-**Lo siguiente.** Un mapa en el navegador (0.5); un simulador de saludos postcuánticos por fibra, 4G y satélite (0.6–0.7); un plan de migración explicado (0.8).
+**Interfaz (0.5, disponible).** `twinlock ui` sirve una interfaz hecha con React (TypeScript estricto, construida con Vite y dentro del paquete) y la API del gemelo desde la misma dirección 127.0.0.1. El mapa es un plano por capas, elegido frente a un grafo de nodos porque se lee de arriba abajo sin mover nada y sigue siendo legible con 500 servicios ([las dos direcciones y por qué](docs/design/README.md), en inglés). Los candados se distinguen por la forma, no solo por el color. Sus tipos se generan desde el contrato de la API, y una política de seguridad de contenido estricta prohíbe scripts en línea y cualquier cosa de otro sitio. Los nombres que vienen de la red (servidores, certificados) solo se enseñan como texto; el informe se ve en un marco aislado. Lo único que la página puede enviar es una captura que sueltes (`POST /api/v1/scan`, que pide una cabecera propia y este origen, como mucho 100 MB, se lee en una carpeta temporal privada y se borra). Las pruebas de navegador (Playwright, en escritorio y a 390 px) abren la demo, leen el titular, abren un servicio que hay que cambiar y descargan el informe; sueltan una captura buena y una rota; comprueban que un servidor llamado `<img src=x onerror=...>` sale como texto; no encuentran ningún problema grave con axe; usan solo el teclado; cuentan cero peticiones a cualquier otro sitio; y arrastran un mapa de 500 servicios a 20 imágenes por segundo o más. La [demo](https://rxberto.github.io/twinlock/) es la misma interfaz leyendo el banco de ejemplo de archivos estáticos.
+
+**Lo siguiente.** Un simulador de saludos postcuánticos por fibra, 4G y satélite (0.6–0.7); un plan de migración explicado (0.8).
 
 Por qué importa el tamaño: una firma ML-DSA-65 ocupa 3.309 bytes ([FIPS 204](https://doi.org/10.6028/NIST.FIPS.204), tabla 2) y una clave pública ML-KEM-768, 1.184 bytes ([FIPS 203](https://doi.org/10.6028/NIST.FIPS.203), tabla 3). La firma ECDSA P-256 y la clave pública X25519 a las que sustituyen ocupan unos 72 y 32 bytes.
 
 ## Límites
 
 - Lee capturas; todavía no captura tráfico en vivo.
+- La interfaz está en español e inglés; el informe que enseña, en español. La demo pública no lee capturas (para eso, `twinlock ui` en tu ordenador).
 - En TLS 1.3 el certificado va cifrado en la captura; las firmas se ven con `twinlock probe`, solo en los servidores de tu lista.
 - Las sondas hablan TLS sobre TCP; SSH y QUIC solo se ven en capturas. Si un servidor solo acepta un grupo postcuántico que el `ssl` de Python no ofrece, la sonda no puede leer su cadena de certificados. Con Python 3.12 solo se lee el certificado final (el informe lo dice). Si un nombre tiene varias direcciones, solo se sondea la primera.
 - El informe sigue los campos de la hoja de ruta del CCN, pero no se ha podido contrastar con la versión vigente del documento.
@@ -158,7 +186,7 @@ Por qué importa el tamaño: una firma ML-DSA-65 ocupa 3.309 bytes ([FIPS 204](h
 | 0.2.0 | Sensor | **En revisión** |
 | 0.3.0 | Inventario | **En revisión** |
 | 0.4.0 | Gemelo | **En revisión** |
-| 0.5.0 | Interfaz | Pendiente |
+| 0.5.0 | Interfaz | **En revisión** |
 | 0.6.0 | Simulador | Pendiente |
 | 0.7.0 | Satélites y cuántica | Pendiente |
 | 0.8.0 | Aprendizaje y agente | Pendiente |

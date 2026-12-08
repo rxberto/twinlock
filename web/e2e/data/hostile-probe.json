@@ -1,0 +1,43 @@
+{
+  "$schema": "https://github.com/rxberto/twinlock/blob/main/docs/schema/probe-v1.json",
+  "schema_version": 1,
+  "twinlock_version": "0.3.0",
+  "kind": "probe",
+  "generated": "2026-11-30T12:00:00+00:00",
+  "endpoints": [
+    {
+      "host": "<img src=x onerror=\"document.title='pwned'\">.example",
+      "port": 443,
+      "sni": "<img src=x onerror=\"document.title='pwned'\">.example",
+      "address": "198.51.100.250",
+      "tls13": true,
+      "tls12": true,
+      "answers": [
+        "TLS 1.3 x25519",
+        "TLS 1.3 x25519"
+      ],
+      "pq_only": null,
+      "certificates": [
+        {
+          "subject": "CN=<b>bold</b>.example",
+          "issuer": "CN=Example Internal CA",
+          "signature_algorithm": "ecdsa-with-SHA256",
+          "key_algorithm": "ecdsa",
+          "key_size": 256,
+          "not_after": "2027-06-30T00:00:00Z",
+          "expired": false,
+          "state": "classical"
+        }
+      ],
+      "state": "classical",
+      "reason": "server",
+      "group": "x25519",
+      "group_code": 29,
+      "alert": null,
+      "pq_supported": false,
+      "certificate_state": "classical",
+      "chain_complete": true,
+      "errors": []
+    }
+  ]
+}

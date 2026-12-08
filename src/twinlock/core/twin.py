@@ -306,6 +306,8 @@ class ServiceView:
     versions: tuple[str, ...]
     groups: tuple[str, ...]
     certificate: str | None  # signature algorithm of the leaf, if probed
+    reasons: tuple[str, ...] = ()  # why it has its state: server, client, old_protocol...
+    profiles: tuple[str, ...] = ()  # link profiles of its active clients
 
     @property
     def name(self) -> str:
@@ -318,6 +320,7 @@ class Snapshot:
     machines: dict[str, str]  # key -> label, active ones only
     services: dict[tuple[str, int, str, str], ServiceView]  # active ones only
     links: set[tuple[str, tuple[str, int, str, str]]]  # (client key, service key)
+    profiles: dict[tuple[str, tuple[str, int, str, str]], str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True, order=True)
