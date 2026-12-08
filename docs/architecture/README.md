@@ -8,11 +8,15 @@ flowchart LR
     F["capture<br/>pcap, pcapng, link and IP layers,<br/>TCP reassembly"]
     P["protocols<br/>TLS, SSH, QUIC Initial parsers"]
     R["report<br/>table and JSON"]
+    PR["probe<br/>hellos, limiter, certificates"]
+    O["inventory report and CBOM<br/>HTML, Markdown, CycloneDX"]
   end
   subgraph core["core: decide, never read"]
     H["handshake<br/>facts from a handshake"]
     V["verdict<br/>pq, classical or unknown, and why"]
     G["registry<br/>which algorithms resist a quantum computer"]
+    T["targets and probe rules<br/>what may be contacted, what an answer means"]
+    I["inventory<br/>one asset per service, urgency"]
   end
   F --> S["scan<br/>the pipeline"]
   P --> S
@@ -21,6 +25,10 @@ flowchart LR
   V --> H
   V --> G
   S --> R
+  PR --> T
+  S --> I
+  PR --> I
+  I --> O
 ```
 
 - **core** holds the rules. It never opens a file, a socket or a clock, so a verdict cannot depend on how bytes were read. `tests/unit/test_architecture.py` fails if a core module imports anything else.
@@ -38,6 +46,13 @@ flowchart LR
 | `src/twinlock/adapters/protocols/` | TLS records and hellos, SSH KEXINIT, QUIC Initial decryption | 0.2 |
 | `src/twinlock/adapters/report.py` | The table people read and the versioned JSON ([schema](../schema/scan-v1.json)) | 0.2 |
 | `src/twinlock/scan.py` | The pipeline | 0.2 |
+| `src/twinlock/core/targets.py` | The targets file and its brakes: what may be contacted | 0.3 |
+| `src/twinlock/core/probe.py` | What a probe answer means; certificates as data | 0.3 |
+| `src/twinlock/core/inventory.py` | Captures and probes joined into one asset per service; the urgency rule | 0.3 |
+| `src/twinlock/adapters/probe/` | ClientHellos without keys, rate limiter, sockets, certificate parsing, probe JSON ([schema](../schema/probe-v1.json)) | 0.3 |
+| `src/twinlock/adapters/inventory_report.py` | The report in Spanish, HTML and Markdown | 0.3 |
+| `src/twinlock/adapters/cbom.py` | CycloneDX 1.6 export | 0.3 |
+| `src/twinlock/sources.py` | Loads captures and probe files into one inventory | 0.3 |
 | `src/twinlock/cli.py` | `twinlock` command line | 0.1 |
 
 ## Tests
@@ -46,7 +61,7 @@ flowchart LR
 |---|---|
 | `tests/scenarios/` | Every situation as data: a capture made by real stacks (Go, `x/crypto/ssh`, `quic-go`) plus a JSON with what Twinlock must say and a sentence on why. Adding a scenario needs no test code. Also: with the server's packets removed, nothing is judged. |
 | `tests/unit/` | One piece at a time: QUIC key vectors from the RFCs, fuzzing, hand-made hostile captures, the layer rule. |
-| `tests/integration/` | The whole tool: the command line, agreement with Wireshark's `tshark`, a 100 MB capture, the built package. |
+| `tests/integration/` | The whole tool: the command line, agreement with Wireshark's `tshark`, a 100 MB capture, the built package, probes against local Go servers ([`tools/testservers`](../../tools/testservers)), the CBOM against the official schema, and a search for key material in every output. |
 
 The generator for the scenarios is in [`tools/fixtures`](../../tools/fixtures/README.md). Expected values never come from Twinlock's own reader.
 
@@ -56,7 +71,6 @@ Each piece is created in the phase that fills it, never as an empty folder:
 
 | Piece | Phase |
 |---|---|
-| Probes of listed hosts, certificate chains, CBOM export, report in Spanish | 3. Inventory |
 | The twin: a SQLite file with history and dependencies | 4. Twin |
 | A map in the browser | 5. Interface |
 | Simulator of post-quantum handshakes over different links | 6–7 |

@@ -1,0 +1,16 @@
+# Hosts Twinlock may probe. Nothing else is ever contacted.
+# Only list servers you own or have written permission to test.
+#
+#   twinlock probe --targets examples/targets.toml --dry-run
+
+[[target]]
+host = "intranet.example"          # a name: it is also sent as the server name (SNI)
+ports = [443]
+
+[[target]]
+host = "198.51.100.25"             # an address
+ports = [443, 8443]
+
+[[target]]
+network = "203.0.113.0/29"         # a small network: /24 at most
+ports = [443]

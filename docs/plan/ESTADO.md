@@ -6,7 +6,7 @@ Estados posibles: pendiente, en curso, en revisión, hecha.
 |---|---|---|---|---|
 | 1 | Cimientos | Foundations | en revisión | 0.1.0 |
 | 2 | Sensor | Sensor | en revisión | 0.2.0 |
-| 3 | Inventario | Inventory | pendiente | 0.3.0 |
+| 3 | Inventario | Inventory | en revisión | 0.3.0 |
 | 4 | Gemelo | Twin | pendiente | 0.4.0 |
 | 5 | Interfaz | Interface | pendiente | 0.5.0 |
 | 6 | Simulador | Simulator | pendiente | 0.6.0 |
@@ -23,6 +23,12 @@ Estados posibles: pendiente, en curso, en revisión, hecha.
 - Fusionar en `main` sigue bloqueado para Claude Code por el sistema de permisos (`gh pr merge` está en la lista `deny` de `.claude/settings.json` y el clasificador rechaza el equivalente por la API). Roberto fusiona los PR en orden.
 
 ## Para después
+
+- Roberto: contrastar los campos del informe con la versión vigente de la hoja de ruta del CCN y la guía CCN-TEC 009 (desde la nube ccn.cni.es no responde; decisión 29).
+- Informe en inglés (`--lang en`): ahora solo hay español.
+- Sondas para SSH (algoritmos del servidor) y QUIC; hoy solo TLS sobre TCP.
+- Sondear todas las direcciones de un nombre (balanceo por DNS); hoy solo la primera.
+- Cambiar el Go de los ejecutores por `actions/setup-go` fijado por SHA cuando se pueda consultar ese repositorio (decisión 31).
 
 - Roberto: elegir un correo de contacto para el código de conducta (ahora apunta a su perfil de GitHub).
 - Dependabot no actualiza la versión de uv fijada en `ci.yml` (`version: "0.11.32"`): subirla a mano de vez en cuando.

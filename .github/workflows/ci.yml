@@ -25,6 +25,11 @@ jobs:
     env:
       # tshark gives a second opinion on every TLS fixture; Ubuntu must run it.
       TWINLOCK_REQUIRE_TSHARK: ${{ matrix.os == 'ubuntu-latest' && '1' || '0' }}
+      # The probe is tested against local Go servers with a known configuration.
+      # The Ubuntu runner ships a Go; it downloads the version go.mod asks for and
+      # checks it against Go's checksum database (GOTOOLCHAIN=auto). macOS has none.
+      TWINLOCK_REQUIRE_GO: ${{ matrix.os == 'ubuntu-latest' && '1' || '' }}
+      GOTOOLCHAIN: auto
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -38,6 +43,10 @@ jobs:
         run: |
           sudo apt-get update -q
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends tshark
+      - name: Go for the probe test servers (Ubuntu)
+        if: matrix.os == 'ubuntu-latest'
+        working-directory: tools/testservers
+        run: go version
       - name: make setup && make test-all
         run: make setup && make test-all
 

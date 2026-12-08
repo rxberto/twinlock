@@ -10,7 +10,7 @@
   <a href="https://scorecard.dev/viewer/?uri=github.com/rxberto/twinlock"><img alt="OpenSSF Scorecard" src="https://api.scorecard.dev/projects/github.com/rxberto/twinlock/badge"></a>
   <a href="LICENSE"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-blue"></a>
   <img alt="Python 3.12+" src="https://img.shields.io/badge/python-3.12%2B-blue">
-  <img alt="Version 0.2" src="https://img.shields.io/badge/version-0.2-orange">
+  <img alt="Version 0.3" src="https://img.shields.io/badge/version-0.3-orange">
 </p>
 
 <p align="center"><b>English</b> · <a href="README.es.md">Español</a></p>
@@ -18,7 +18,7 @@
 **Twinlock builds a digital twin of your network and tells you which connections will break when you switch to post-quantum cryptography, before you switch.**
 
 > [!NOTE]
-> Version 0.2: Twinlock reads a network capture and tells you, connection by connection, whether the key exchange is already post-quantum and who is holding it back. The twin and the simulator come next: see the [status table](#status).
+> Version 0.3: Twinlock reads a network capture and tells you, connection by connection, whether the key exchange is already post-quantum and who is holding it back; asks the servers you list about their certificates; and puts it all in a report (in Spanish) and a standard inventory (CBOM). The twin and the simulator come next: see the [status table](#status).
 
 ## Try it
 
@@ -34,6 +34,29 @@ The example is a synthetic small office. The intranet already uses post-quantum 
 sudo tcpdump -i en0 -w ~/Desktop/my-network.pcap 'tcp port 443 or tcp port 22 or udp port 443'
 uv run twinlock scan ~/Desktop/my-network.pcap          # add --json for programs
 ```
+
+### A report to show
+
+```bash
+make report      # or: uv run twinlock report examples/office.pcapng examples/probe.json -o report.html
+```
+
+<p align="center"><img src="docs/assets/report-es.png" alt="First page of the example report, in Spanish: 8 services, 5 to change, 2 already post-quantum, and the five most urgent connections with what to do about each" width="700"></p>
+
+One HTML file (or Markdown with `-o report.md`) that opens in any browser, reads well on a phone and prints cleanly. The first page is for whoever decides; then comes one card per service with the fields of the Spanish post-quantum roadmap (CCN). What Twinlock cannot know, such as what the data is worth, is left "por completar" (to be completed). It certifies nothing, and says so. The report is in Spanish only for now. For a standard inventory: `uv run twinlock cbom ... -o cbom.json`.
+
+### Ask your servers
+
+What a capture cannot show (TLS 1.3 certificates travel encrypted) can be asked. List the servers that are yours in a file, like [`examples/targets.toml`](examples/targets.toml), and first look at what it would do:
+
+```bash
+uv run twinlock probe --targets my-servers.toml --dry-run
+uv run twinlock probe --targets my-servers.toml --json > probes.json
+```
+
+<p align="center"><img src="docs/assets/probe-dry-run.svg" alt="twinlock probe --dry-run: the hosts it would contact and the five steps with each, without sending anything" width="700"></p>
+
+Without a list it contacts nobody, it refuses networks larger than /24, and it goes slowly: at most one connection per second to each server.
 
 ## Install
 
@@ -55,7 +78,7 @@ Everything you do online is protected by locks made of maths. Future quantum com
 - **Nobody knows where all the locks are.** A big network has thousands of connections, and each one picks its lock when it starts.
 - **The new locks are much bigger.** On a fast fibre line nobody notices. On a satellite link or an old cash machine, the bigger lock may not fit through, and the connection never starts.
 
-Twinlock listens to how your connections start (today), makes a copy of your network on your own computer, tries the new locks on the copy, and tells you what would break and what to change first (coming next). Your real network is never touched.
+Twinlock listens to how your connections start and asks the servers you name what their locks are like (today), makes a copy of your network on your own computer, tries the new locks on the copy, and tells you what would break and what to change first (coming next). The copy never touches your real network; the only thing that does is the optional probe, and only on the servers you list.
 
 ## In detail
 
@@ -82,14 +105,20 @@ When the cause is likely, Twinlock adds a hint: `pq_only` (the client offered no
 
 A connection is only `pq` or `classical` once the server's answer has been seen: the tests remove every packet the server sent from every capture (and then the SYN as well) and check that nothing is judged. Each situation is a [scenario](tests/scenarios/data): a capture made by real stacks (Go's `crypto/tls`, `x/crypto/ssh`, `quic-go`) with the expected answer next to it, cross-checked with Wireshark's `tshark`. A 100 MB capture of complete handshakes is read in under two seconds with about 30 MB of memory; the test allows up to 60 s and 300 MB (`make test-all`). How the code is organised: [architecture](docs/architecture/README.md); what could go wrong and what stops it: [threat model](docs/security/threat-model.md); where every number and code comes from: [sources](docs/research/sources.md).
 
-**Next.** Inventory with optional probes of hosts you list and a CBOM export (0.3); the twin in a SQLite file with history (0.4); a browser map (0.5); a simulator of post-quantum handshakes over fibre, 4G and satellite links (0.6–0.7); a migration plan with explanations (0.8).
+**Inventory (0.3, available).** `twinlock probe` only asks the hosts on your list. To implement no cryptography, it sends a ClientHello that names groups without sending any key: the server answers with a HelloRetryRequest that reveals which one it prefers. With each server it tries the full offer (twice, in case a load balancer answers differently; if it does, the result is `classical` + `mixed`), a post-quantum-only offer, TLS 1.2, and the certificate chain (signature algorithm, key type and size, expiry). Key exchange and certificate are two separate axes and are shown apart: today the usual case is a post-quantum key exchange with a classical signature. The answers were checked against local Go servers with a known configuration, including one that hangs and one with an expired certificate.
+
+`twinlock report` and `twinlock cbom` join captures and probes into one inventory, one service per address and port however many sources saw it. The CBOM is CycloneDX 1.6, validated against the official schema in the tests; what the format cannot say (what was negotiated, where each value comes from) goes in `twinlock:` properties. Every value states its origin: `measured` (seen) or `assumed` (a rule, such as the urgency order or an algorithm's NIST level). A test searches every file Twinlock writes for any piece of the keys, randoms and certificates in its sources, raw, as hex and as base64. Schemas: [scan](docs/schema/scan-v1.json) and [probe](docs/schema/probe-v1.json).
+
+**Next.** The twin in a SQLite file with history (0.4); a browser map (0.5); a simulator of post-quantum handshakes over fibre, 4G and satellite links (0.6–0.7); a migration plan with explanations (0.8).
 
 Why size matters: an ML-DSA-65 signature is 3,309 bytes ([FIPS 204](https://doi.org/10.6028/NIST.FIPS.204), table 2) and an ML-KEM-768 public key 1,184 bytes ([FIPS 203](https://doi.org/10.6028/NIST.FIPS.203), table 3). The ECDSA P-256 signature and X25519 public key they replace are about 72 and 32 bytes.
 
 ## Limits
 
 - It reads captures; it does not capture live traffic yet.
-- In TLS 1.3 the certificate is encrypted, so signatures are not seen; that needs the probes of version 0.3.
+- In TLS 1.3 the certificate is encrypted in a capture; signatures are seen with `twinlock probe`, only on the servers you list.
+- Probes speak TLS over TCP; SSH and QUIC are only seen in captures. If a server only accepts a post-quantum group that Python's `ssl` does not offer, the probe cannot read its certificate chain. With Python 3.12 only the leaf certificate is read (the report says so). A name that resolves to several addresses is probed at the first one only.
+- The report follows the fields of the Spanish roadmap, but they could not be checked against the current version of the document.
 - With Encrypted Client Hello the visible name is a cover; Twinlock marks it `(ECH)`.
 - A QUIC handshake that fails shows as "no answer" (its alert travels in a frame Twinlock does not read yet), and the packet-size hint covers TLS over TCP only.
 - It does not break encryption or read what connections carry, send data anywhere, change your network, or certify compliance with any standard.
@@ -105,7 +134,7 @@ Only use it on networks you own or have written permission to analyse.
 |---|---|---|
 | 0.1.0 | Foundations | **In review** |
 | 0.2.0 | Sensor | **In review** |
-| 0.3.0 | Inventory | Planned |
+| 0.3.0 | Inventory | **In review** |
 | 0.4.0 | Twin | Planned |
 | 0.5.0 | Interface | Planned |
 | 0.6.0 | Simulator | Planned |

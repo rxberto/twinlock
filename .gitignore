@@ -34,3 +34,4 @@ playwright-report/
 # Tools
 .DS_Store
 .claude/settings.local.json
+informe-ejemplo.html

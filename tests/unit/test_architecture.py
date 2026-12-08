@@ -8,7 +8,17 @@ import ast
 from pathlib import Path
 
 SRC = Path(__file__).resolve().parents[2] / "src" / "twinlock"
-CORE_MAY_IMPORT = {"__future__", "dataclasses", "enum", "typing", "collections", "twinlock.core"}
+CORE_MAY_IMPORT = {
+    "__future__",
+    "collections",
+    "dataclasses",
+    "datetime",
+    "enum",
+    "ipaddress",
+    "tomllib",
+    "typing",
+    "twinlock.core",
+}
 
 
 def imports(path: Path) -> set[str]:

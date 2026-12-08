@@ -156,3 +156,78 @@ ALERTS = {
 
 def alert_name(code: int) -> str:
     return ALERTS.get(code, f"alert_{code}")
+
+
+# Certificate algorithms, by OID. Signatures: RFC 5758, RFC 4055, RFC 8410,
+# FIPS 204 (ML-DSA) and FIPS 205 (SLH-DSA) with the OIDs NIST registered in
+# its Computer Security Objects Register. Anything else is unknown.
+_ML_DSA = {f"2.16.840.1.101.3.4.3.{17 + i}": f"ML-DSA-{n}" for i, n in enumerate((44, 65, 87))}
+_SLH_DSA = {
+    f"2.16.840.1.101.3.4.3.{20 + i}": f"SLH-DSA-{name}"
+    for i, name in enumerate(
+        f"{h}-{bits}{speed}"
+        for h in ("SHA2", "SHAKE")
+        for bits in (128, 192, 256)
+        for speed in "sf"
+    )
+}
+SIGNATURE_ALGORITHMS: dict[str, tuple[str, Kind]] = {
+    "1.2.840.113549.1.1.5": ("sha1WithRSAEncryption", Kind.CLASSICAL),
+    "1.2.840.113549.1.1.11": ("sha256WithRSAEncryption", Kind.CLASSICAL),
+    "1.2.840.113549.1.1.12": ("sha384WithRSAEncryption", Kind.CLASSICAL),
+    "1.2.840.113549.1.1.13": ("sha512WithRSAEncryption", Kind.CLASSICAL),
+    "1.2.840.113549.1.1.10": ("rsassa-pss", Kind.CLASSICAL),
+    "1.2.840.10045.4.1": ("ecdsa-with-SHA1", Kind.CLASSICAL),
+    "1.2.840.10045.4.3.2": ("ecdsa-with-SHA256", Kind.CLASSICAL),
+    "1.2.840.10045.4.3.3": ("ecdsa-with-SHA384", Kind.CLASSICAL),
+    "1.2.840.10045.4.3.4": ("ecdsa-with-SHA512", Kind.CLASSICAL),
+    "1.3.101.112": ("Ed25519", Kind.CLASSICAL),
+    "1.3.101.113": ("Ed448", Kind.CLASSICAL),
+    **{oid: (name, Kind.PQ) for oid, name in {**_ML_DSA, **_SLH_DSA}.items()},
+}
+PUBLIC_KEY_ALGORITHMS: dict[str, tuple[str, Kind]] = {
+    "1.2.840.113549.1.1.1": ("rsa", Kind.CLASSICAL),
+    "1.2.840.113549.1.1.10": ("rsa-pss", Kind.CLASSICAL),
+    "1.2.840.10045.2.1": ("ecdsa", Kind.CLASSICAL),
+    "1.3.101.112": ("ed25519", Kind.CLASSICAL),
+    "1.3.101.113": ("ed448", Kind.CLASSICAL),
+    **{oid: (name.lower(), Kind.PQ) for oid, name in {**_ML_DSA, **_SLH_DSA}.items()},
+}
+
+
+def signature_algorithm(oid: str) -> tuple[str, Kind | None]:
+    """Name and kind of a signature algorithm OID; unknown OIDs keep their number."""
+    name, kind = SIGNATURE_ALGORITHMS.get(oid, (oid, None))
+    return name, kind
+
+
+def public_key_algorithm(oid: str) -> tuple[str, Kind | None]:
+    name, kind = PUBLIC_KEY_ALGORITHMS.get(oid, (oid, None))
+    return name, kind
+
+
+# NIST post-quantum security category of each algorithm (0 = broken by a
+# quantum computer). ML-KEM: FIPS 203, section 8; ML-DSA: FIPS 204, section 4;
+# SLH-DSA: FIPS 205, section 11. A hybrid takes the category of its ML-KEM part.
+def quantum_level(name: str) -> int | None:
+    lowered = name.lower()
+    for marker, level in (
+        ("mlkem512", 1), ("mlkem768", 3), ("mlkem1024", 5),
+        ("ml-dsa-44", 2), ("ml-dsa-65", 3), ("ml-dsa-87", 5),
+        ("slh-dsa-sha2-128", 1), ("slh-dsa-shake-128", 1),
+        ("slh-dsa-sha2-192", 3), ("slh-dsa-shake-192", 3),
+        ("slh-dsa-sha2-256", 5), ("slh-dsa-shake-256", 5),
+    ):  # fmt: skip
+        if marker in lowered:
+            return level
+    group = next((g for g in TLS_GROUPS.values() if g.name == name), None)
+    if group is not None and group.kind is Kind.CLASSICAL:
+        return 0
+    if SIGNATURE_ALGORITHMS_BY_NAME.get(name) is Kind.CLASSICAL:
+        return 0
+    if ssh_kex_kind(name) is Kind.CLASSICAL:
+        return 0
+    return None
+
+
+SIGNATURE_ALGORITHMS_BY_NAME = {name: kind for name, kind in SIGNATURE_ALGORITHMS.values()}
