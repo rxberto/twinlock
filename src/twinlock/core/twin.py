@@ -124,7 +124,12 @@ class Aliases:
         return best
 
 
-PROFILES = ("lan", "fibre", "internet", "4g", "5g", "satellite", "unknown")
+# Link profiles, from the least to the most exposed: a link takes the most
+# exposed of its two ends. "satellite" is a satellite link of unsaid kind.
+PROFILES = (
+    "lan", "wifi", "fibre", "adsl", "internet", "4g", "5g",
+    "leo", "satellite", "geo", "iot_satellite", "unknown",
+)  # fmt: skip
 _ALIAS_KEYS = {"machine", "network", "shared"}
 _MACHINE_KEYS = {"name", "addresses", "names", "kind", "secrecy_years"}
 _NETWORK_KEYS = {"cidr", "name", "profile", "kind"}

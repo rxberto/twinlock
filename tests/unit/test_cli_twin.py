@@ -49,7 +49,9 @@ def test_weights_change_the_order(
     capsys: pytest.CaptureFixture[str], bank: str, tmp_path: Path
 ) -> None:
     weights = tmp_path / "weights.toml"
-    weights.write_text("[exposure]\nsatellite = 0.1\n4g = 0.1\n", encoding="utf-8")
+    weights.write_text(
+        "[exposure]\nsatellite = 0.1\niot_satellite = 0.1\n4g = 0.1\n", encoding="utf-8"
+    )
     _, out, _ = run(capsys, "twin", "priorities", "--db", bank, "--weights", str(weights))
     assert " 1. atm-switch.example" not in out
     assert str(weights) in out

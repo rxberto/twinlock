@@ -37,9 +37,15 @@ profile = "4g"
 kind = "atm"
 
 [[network]]
-cidr = "203.0.113.64/26"
+cidr = "203.0.113.64/28"
 name = "cash machines by satellite"
 profile = "satellite"
+kind = "atm"
+
+[[network]]
+cidr = "203.0.113.80/28"
+name = "remote cash machines on narrowband satellite"
+profile = "iot_satellite"
 kind = "atm"
 
 [[network]]

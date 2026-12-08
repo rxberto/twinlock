@@ -42,7 +42,10 @@ export interface Plan {
 }
 
 // From the least to the most exposed: the order a reader expects, top to bottom.
-const PROFILE_ORDER = ["lan", "fibre", "5g", "4g", "satellite", "internet", "unknown"];
+const PROFILE_ORDER = [
+  "lan", "wifi", "fibre", "adsl", "5g", "4g", "leo", "satellite", "geo", "iot_satellite", "internet",
+  "unknown",
+];
 const STATE_ORDER: Record<State, number> = { classical: 0, unknown: 1, pq: 2 };
 
 export const serviceName = (s: Service): string =>
