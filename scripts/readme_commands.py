@@ -40,6 +40,7 @@ DOCS = [
     ROOT / "docs/guide/first-5-minutes.es.md",
 ]
 STARTS = ("twinlock", "uvx ", "uv ", "pip ", "docker ", "git ", "sudo ", "make ", "tcpdump ")
+LIMIT_S = 300
 CAPTURES = ("my-network.pcap", "mi-red.pcap")
 TARGETS = ("my-servers.toml", "mis-servidores.toml")
 
@@ -95,14 +96,21 @@ class Reader:
             self.sh(f"{sys.executable} -m venv {self.venv}")
         self.sh(f"{self.venv}/bin/pip install -q '{self.wheel}{extra}'")
 
+    def uvx_demo(self) -> None:
+        """`uvx twinlock demo`, through uvx itself, from this commit's wheel."""
+        uvx = shutil.which("uvx")
+        if uvx is None:
+            raise RuntimeError("uvx is not installed")
+        self.serve("demo", want_machines=True, program=[uvx, "--from", str(self.wheel), "twinlock"])
+
     def demo(self) -> None:
-        self.install()  # `uvx` installs, then runs
+        self.install()
         self.serve("demo", want_machines=True)
 
-    def serve(self, args: str, want_machines: bool) -> None:
+    def serve(self, args: str, want_machines: bool, program: list[str] | None = None) -> None:
         """Start the interface without a browser, read the summary, stop it."""
         self.port += 1
-        cmd = [str(self.venv / "bin/twinlock"), *args.split(), "--no-browser"]
+        cmd = [*(program or [str(self.venv / "bin/twinlock")]), *args.split(), "--no-browser"]
         cmd += ["--port", str(self.port)]
         proc = subprocess.Popen(cmd, cwd=self.home, env=self.env(), stdout=subprocess.PIPE,
                                 stderr=subprocess.STDOUT, text=True)  # fmt: skip
@@ -148,7 +156,12 @@ RULES: list[Rule] = [
         lambda r, c: r.install("[agent]"),
     ),
     (
-        r"uvx twinlock demo|twinlock demo",
+        r"uvx twinlock demo",
+        "through uvx, from this commit's wheel; the bank's summary must show machines",
+        lambda r, c: r.uvx_demo(),
+    ),
+    (
+        r"twinlock demo",
         "started without a browser; the bank's summary must show machines",
         lambda r, c: r.demo(),
     ),
@@ -222,6 +235,9 @@ def main() -> int:
             run(reader, command)
     took = time.monotonic() - start
     print(f"\n{len(seen)} commands from {len(DOCS)} documents, {took:.0f} s.")
+    if took > LIMIT_S:  # phase 9: a clean machine reaches the example map in under five minutes
+        print(f"Longer than {LIMIT_S} s: a reader following the README would wait too long.")
+        return 1
     return 0
 
 

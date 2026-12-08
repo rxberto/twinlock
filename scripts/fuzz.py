@@ -2,13 +2,14 @@
 
 Every way in is fuzzed: captures (alone, into the inventory, the report, the
 CBOM and the twin), probe files, every configuration file, the TLS and SSH
-parsers, the agent's tools and the local API. Inputs start from the examples
+parsers, the agent's tools and the local API (every GET, and damaged captures dropped
+on the page, the only write). Inputs start from the examples
 and fixtures and are broken at random: flipped bits, cut-offs, junk, numbers
 swapped for huge or odd ones, control characters, deep nesting.
 
 A finding is any exception other than the one each way in documents for bad
 input (a clean message to the user), a hang past its time limit, or an API
-answer with status 500. Findings are saved under fuzz-findings/ so they can be
+answer with status 500 or none in time. Findings are saved under fuzz-findings/ so they can be
 replayed: `python scripts/fuzz.py --replay fuzz-findings/<file>`.
 
     uv run --locked python scripts/fuzz.py --minutes 60 [--seed 1]
@@ -271,13 +272,30 @@ def _learned_seed() -> bytes:
     return (ROOT / "src" / "twinlock" / "data" / "learning" / "model.json").read_bytes()
 
 
-def api_round(rng: random.Random, client: Any, routes: list[str]) -> str | None:
-    route = rng.choice(routes)
-    params = {k: str(v) for k, v in tool_args(rng).items()}
-    with limit(20):
-        r = client.get(route, params=params)
+API_ORIGIN = "http://127.0.0.1:8765"
+
+
+def api_round(
+    rng: random.Random, client: Any, routes: list[str], captures: list[bytes]
+) -> str | None:
+    """One request: a GET with random parameters, or a damaged capture dropped on
+    the page (POST /api/v1/scan, the only write). A 5xx or a hang is a finding."""
+    try:
+        with limit(20):
+            if rng.random() < 0.3:
+                body = mutate_bytes(rng.choice(captures), rng, captures)
+                what = f"POST /api/v1/scan ({len(body)} bytes)"
+                headers = {"X-Twinlock-Request": "scan", "Origin": API_ORIGIN}
+                r = client.post("/api/v1/scan", content=body, headers=headers)
+            else:
+                route = rng.choice(routes)
+                params = {k: str(v) for k, v in tool_args(rng).items()}
+                what = f"GET {route} {params}"
+                r = client.get(route, params=params)
+    except HangError:
+        return f"{what}: no answer in 20 s"
     if r.status_code >= 500:
-        return f"{route} {params} -> {r.status_code}"
+        return f"{what} -> {r.status_code}"
     return None
 
 
@@ -320,6 +338,7 @@ def main() -> int:
     from fastapi.testclient import TestClient
 
     from twinlock.adapters import api
+    from twinlock.twin_cli import scan_to_json
 
     rng = random.Random(args.seed)  # noqa: S311 (reproducible test inputs, not secrets)
     deck = [t for t in all_targets for _ in range(t.weight)]
@@ -330,8 +349,10 @@ def main() -> int:
         db = folder / "bank.db"
         with Twin(db, parse_aliases(bench.ALIASES)) as twin:
             twin.add([*bench.generate(1), *bench.generate(2)])
-        client = TestClient(api.create_app(db, parse_aliases(bench.ALIASES)),
-                            base_url="http://127.0.0.1:8765")  # fmt: skip
+        app_under_test = api.create_app(db, parse_aliases(bench.ALIASES), port=8765,
+                                        scanner=scan_to_json)  # fmt: skip
+        client = TestClient(app_under_test, base_url=API_ORIGIN)
+        capture_seeds = next(t for t in all_targets if t.name == "capture").seeds
         app: Any = client.app
         routes = [r.path for r in app.routes if getattr(r, "methods", None) == {"GET"}
                   and r.path.startswith("/api/")]  # fmt: skip
@@ -340,9 +361,9 @@ def main() -> int:
             n += 1
             if n % 10 == 0:
                 api_tried += 1
-                with contextlib.suppress(HangError):
-                    if (bad := api_round(rng, client, routes)) is not None:
-                        api_found.append(bad)
+                if (bad := api_round(rng, client, routes, capture_seeds)) is not None:
+                    api_found.append(bad)
+                    print(f"FINDING in local API: {bad[:200]}", flush=True)
                 continue
             t = rng.choice(deck)
             seed = rng.choice(t.seeds)
@@ -358,7 +379,9 @@ def main() -> int:
     print(f"\n{args.minutes:g} minutes, seed {args.seed}:")
     for t in all_targets:
         print(f"  {t.name:18} {t.tried:8} inputs  {len(t.found)} findings")
-    print(f"  {'local API':18} {api_tried:8} requests {len(api_found)} with status 500")
+    print(
+        f"  {'local API':18} {api_tried:8} requests {len(api_found)} with status 500 or no answer"
+    )
     for bad in api_found[:10]:
         print(f"    {bad}")
     print(f"{total} findings" + (f" (saved in {FINDINGS})" if total else ""))
