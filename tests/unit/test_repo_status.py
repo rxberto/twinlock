@@ -1,5 +1,6 @@
 """scripts/repo_status.py keeps the README status table in step with docs/plan/ESTADO.md."""
 
+import re
 import shutil
 import subprocess
 import sys
@@ -71,10 +72,11 @@ def test_rewrite_follows_estado(repo_copy: Path) -> None:
 
 def test_unknown_state_is_rejected(repo_copy: Path) -> None:
     estado = repo_copy / "docs" / "plan" / "ESTADO.md"
-    estado.write_text(
-        estado.read_text(encoding="utf-8").replace("| pendiente |", "| casi |", 1),
-        encoding="utf-8",
-    )
+    text = estado.read_text(encoding="utf-8")
+    # Any phase row will do: by the last phase none is "pendiente" any more.
+    changed = re.sub(r"^(\| 9 \| [^|]+\| [^|]+\| )[^|]+\|", r"\1casi |", text, count=1, flags=re.M)
+    assert changed != text
+    estado.write_text(changed, encoding="utf-8")
     result = run(repo_copy, "--check")
     assert result.returncode != 0
     assert "estado desconocido" in result.stderr
