@@ -97,6 +97,7 @@ def network_report(
                 | {"after": [h.after for h in r.hours]}
                 for r in found
             ],
+            "remedy_needed": needed,
             "recommended": best.name if (best and needed) else None,
         }
     return out

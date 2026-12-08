@@ -64,3 +64,19 @@ def test_keys_run_out() -> None:
     a.enc_keys("SAE_B", number=8, size=1024)  # 8192 bits
     with pytest.raises(KeyServerError, match="not enough key"):
         a.enc_keys("SAE_B")
+
+
+def test_only_the_other_end_collects_a_key_and_ids_are_not_repeated() -> None:
+    a, b = _pair()
+    key = a.enc_keys("SAE_B")["keys"][0]["key_ID"]
+    with pytest.raises(KeyServerError):
+        a.dec_keys("SAE_B", [key])  # the server that gave it
+    with pytest.raises(KeyServerError, match="twice"):
+        b.dec_keys("SAE_A", [key, key])
+    assert b.dec_keys("SAE_A", [key])["keys"][0]["key_ID"] == key  # still there
+
+
+def test_a_size_of_zero_is_refused() -> None:
+    a, _ = _pair()
+    with pytest.raises(KeyServerError):
+        a.enc_keys("SAE_B", size=0)

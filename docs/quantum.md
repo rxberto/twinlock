@@ -33,7 +33,7 @@ QKD is physics, not mathematics. Two devices send single photons over a dedicate
 
 It has hard limits:
 
-- **Distance.** Photons get lost in fibre. With the system Ma, Qi, Zhao and Lo (2005) model, there is no key at all beyond about 142 km. Twinlock reproduces that curve (`twinlock quantum qkd`). Longer links need **trusted nodes** in between, which hold the keys in the clear and must be guarded like a vault.
+- **Distance.** Photons get lost in fibre. With the system Ma, Qi, Zhao and Lo (2005) model, there is no key at all beyond about 142 km. Twinlock reproduces that limit and the paper's best photon number (`twinlock quantum qkd`). Longer links need **trusted nodes** in between, which hold the keys in the clear and must be guarded like a vault.
 - **Rate.** A few kilobits per second over a metro fibre. From the Micius satellite, about 1.1 kbit/s during a night-time pass of a few minutes (Liao et al., *Nature* 549, 2017).
 - **It does not authenticate.** QKD makes keys but cannot tell who is at the other end. That still needs classical or post-quantum signatures.
 - **Dedicated hardware.** It needs its own fibres or ground stations, and the security of real devices depends on how they are built, not only on physics.

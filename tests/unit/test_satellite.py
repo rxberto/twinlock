@@ -8,13 +8,14 @@ import pytest
 
 from twinlock.adapters import orbit_files
 from twinlock.core import orbits, satellite
-from twinlock.core.links import default_links
+from twinlock.core.links import Value, default_links
 from twinlock.core.simulate import PRESETS, TODAY, Change, flights
 
 ORBITS = Path(__file__).resolve().parents[2] / "src" / "twinlock" / "data" / "orbits"
 LINKS = default_links()
 MADRID = orbits.Site(40.4168, -3.7038, 0.667)
 DAY = date(2026, 12, 8)
+REMEDY_NAMES = ["short_chain", "resumption", "compression", "keep_open"]
 
 
 @pytest.fixture(scope="module")
@@ -57,18 +58,54 @@ def test_a_handshake_longer_than_the_terminal_waits_breaks_every_hour_with_a_sat
             assert h.cause == "timeout"
 
 
+ORBCOMM = LINKS.profiles["orbcomm"]
+SIXTY = Value(60, "assumed", "declared")
+
+
+def _remedies(stored: orbits.Stored, change: Change) -> list[satellite.Remedy]:
+    return satellite.remedies(stored, MADRID, ORBCOMM, change, LINKS, kind="atm", day=DAY,
+                              timezone="Europe/Madrid", timeout=SIXTY)  # fmt: skip
+
+
 def test_the_cheapest_remedy_that_works_is_recommended(stored: orbits.Stored) -> None:
-    big = Change("x25519mlkem768", "ml-dsa-87", "full", True)
-    remedies = satellite.remedies(stored, MADRID, LINKS.profiles["iot_satellite"], big, LINKS,
-                                  kind="atm", day=DAY, timezone="Europe/Madrid")  # fmt: skip
-    names = [r.name for r in remedies]
-    assert names == sorted(names, key=lambda n: satellite.REMEDY_COST[n])  # cheapest first
-    best = satellite.recommend(remedies)
+    found = _remedies(stored, PRESETS["hybrid-mldsa65"])
+    assert [r.name for r in found] == sorted(REMEDY_NAMES, key=satellite.REMEDY_COST.__getitem__)
+    assert all(r.cost_origin == "assumed" for r in found)
+    best = satellite.recommend(found)
     assert best is not None
-    assert best.works_hours >= max(r.works_hours for r in remedies if r.name == "short_chain")
-    assert best.works_hours > 0
-    for r in remedies:
-        assert r.cost_origin == "assumed"
+    assert best.works_hours == best.hours_with_link
+    assert all(r.works_hours < r.hours_with_link for r in found if r.cost < best.cost)
+
+
+def test_resumption_needs_a_full_handshake_that_gets_through(stored: orbits.Stored) -> None:
+    # The full handshake never fits in the wait, so there is no session to resume
+    # and no connection to keep open: no remedy may be called working.
+    found = _remedies(stored, Change("x25519mlkem768", "ml-dsa-87", "full", True))
+    for r in found:
+        if r.name in satellite.NEEDS_FIRST_HANDSHAKE:
+            assert r.works_hours == 0
+            assert {h.cause for h in r.hours if h.result == "breaks"} == {"no_first_handshake"}
+    assert satellite.recommend(found) is None
+
+
+def test_an_hour_where_fewer_connections_get_through_is_not_called_working(
+    stored: orbits.Stored,
+) -> None:
+    change = PRESETS["hybrid-mldsa65"]
+    found = satellite.hours(stored, MADRID, ORBCOMM, change, LINKS, kind="atm", day=DAY,
+                            timezone="Europe/Madrid", timeout=SIXTY)  # fmt: skip
+    for h in found:
+        if h.result == "works":
+            assert h.after == h.today
+        if h.after < h.today and h.after > 0:
+            assert h.result == "partial"
+
+
+def test_old_orbits_give_not_known_hours(stored: orbits.Stored) -> None:
+    for h in satellite.hours(stored, MADRID, ORBCOMM, PRESETS["hybrid"], LINKS, kind="atm",
+                             day=date(2027, 6, 1), timezone="Europe/Madrid"):  # fmt: skip
+        assert h.result == "unknown"
+        assert h.cause == "stale_elements"
 
 
 def test_resumption_sends_no_certificates() -> None:

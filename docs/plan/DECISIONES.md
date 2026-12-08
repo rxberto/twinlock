@@ -127,4 +127,11 @@ Una entrada por decisión que no se deduzca del código: qué se decidió, por q
 - **QKD por fibra.** El modelo es el de Ma, Qi, Zhao y Lo (2005), con su tabla 1 y estados señuelo infinitos. La prueba compara con lo que publica el artículo (µ óptimo 0,48 y 0,54; 142,05 km), con medio kilómetro de margen. La clave por satélite es la medida por Micius (300.939 bits en 273 s), no un modelo.
 - **Escenarios de Mosca.** Mosca 2015 (la mitad de probabilidad en 2031) y el informe 2025 del Global Risk Institute (10 y 15 años). Son vistas publicadas, marcadas como supuestas; Twinlock no predice fechas.
 - **Servidor de claves ETSI 014.** Simula el KME en memoria, con claves aleatorias de `secrets`. Va en HTTP en 127.0.0.1 y el servidor se elige por la ruta (`/KME_A/...`), en vez de por el certificado TLS del cliente que pide el estándar. Es para probar aplicaciones, nunca para proteger nada.
+- **Tras la revisión.** El revisor encontró que reanudar sesión y mantener la conexión abierta se daban por buenos aunque el saludo completo no llegara nunca. Ahora solo cuentan si antes puede llegar un saludo completo con el cambio. Además:
+  - "funciona" exige que lleguen tantas conexiones como hoy; si llegan menos, la hora sale "a ratos";
+  - con órbitas a más de 14 días del día pedido, cada hora sale "no se sabe";
+  - el día se limita a 2000-2100;
+  - la clave por satélite de la red de ejemplo es "calculada" (la medida de Micius aplicada a un enlace inventado);
+  - el servidor de claves rechaza repetir un `key_ID`, que lo recoja el mismo servidor que lo dio, `size: 0` y las extensiones;
+  - un geoestacionario bajo el horizonte sale "sin enlace".
 - **La postura de la NSA.** `docs/quantum.md` resume su postura sin citarla entre comillas, porque su página no se pudo leer directamente (respondía 403). Las citas del NCSC y de ANSSI sí se leyeron en sus páginas.

@@ -9,10 +9,11 @@ started then would get through today and after the change:
 - no_link: no satellite in view during the hour, today or after;
 - breaks with "already_fails": a satellite is there, but even today's
   handshake does not get through;
-- works: after the change, connections get through in (almost) every minute
-  they get through today;
-- partial: only in part of the hour (the handshake no longer fits in what is
-  left of some passes);
+- works: after the change, connections get through at every moment they get
+  through today;
+- partial: at fewer moments (the handshake no longer fits in what is left of
+  some passes);
+- unknown: the stored orbits are more than 14 days from the day asked;
 - breaks: never in that hour, though they do today.
 
 The round trip follows the satellite: up to it and down to a gateway assumed
@@ -42,6 +43,7 @@ TRIALS = 60
 # that supports compression, then a change to the application. All assumed.
 REMEDY_COST = {"short_chain": 1, "resumption": 2, "compression": 3, "keep_open": 4}
 REMEDIES = tuple(REMEDY_COST)
+NEEDS_FIRST_HANDSHAKE = {"resumption", "keep_open"}
 
 
 @dataclass(frozen=True, slots=True)
@@ -129,6 +131,14 @@ def hours(
     zone = ZoneInfo(timezone)
     start = datetime.combine(day, time(0), tzinfo=zone).astimezone(UTC)
     end = start + timedelta(days=1)
+    if freshness(stored, day).stale:
+        # Old elements put the satellites in the wrong place: say nothing about the hours.
+        why = (
+            "The stored orbits are too far from this day to say where the satellites are: "
+            "not known. Use recent orbital elements."
+        )
+        return [Hour(h, 0.0, 0.0, "unknown", "stale_elements", why, 0, 0.0, None, None)
+                for h in range(24)]  # fmt: skip
     found, minutes = _sky(stored, site, start, end)
     waits = timeout or links.timeout(kind)
     limit = waits.value / (1 + links.model_margin.value)
@@ -148,7 +158,8 @@ def hours(
             if t in minutes:
                 left, rtt = minutes[t]
                 today_s = today_timer.seconds(rtt)
-                after_s = rtt / 1000 + 0.5 if keep_open else after_timer.seconds(rtt)
+                # On an open connection a request costs one round trip (modelled).
+                after_s = rtt / 1000 if keep_open else after_timer.seconds(rtt)
                 times_today.append(today_s)
                 times_after.append(after_s)
                 if today_s <= limit and today_s <= left:
@@ -182,7 +193,7 @@ def hours(
                 if timeout_hit
                 else "The new handshake does not fit in what is left of any pass in this hour."
             )
-        elif ok_after >= 0.9 * ok_today:
+        elif ok_after >= ok_today:
             result, cause = "works", "none"
             why = (
                 f"A satellite is in view for up to {longest:.0f} minutes; the handshake takes "
@@ -227,7 +238,15 @@ def remedies(
     timezone: str = "UTC",
     timeout: Value | None = None,
 ) -> list[Remedy]:
-    """Each remedy on top of the change, cheapest first."""
+    """Each remedy on top of the change, cheapest first.
+
+    Session resumption and keeping the connection open both start from one
+    full handshake with the change. If that never gets through in the day,
+    neither can help: every hour with a satellite breaks for them.
+    """
+    base = hours(stored, site, profile, change, links, kind=kind, day=day,
+                 timezone=timezone, timeout=timeout)  # fmt: skip
+    first_possible = any(h.after > 0 for h in base)
     out = []
     for name in REMEDIES:
         keep_open = name == "keep_open"
@@ -239,10 +258,20 @@ def remedies(
             variant = change
         found = hours(stored, site, profile, variant, links, kind=kind, day=day,
                       timezone=timezone, keep_open=keep_open, timeout=timeout)  # fmt: skip
+        if name in NEEDS_FIRST_HANDSHAKE and not first_possible:
+            found = [_no_first_handshake(h) for h in found]
         with_link = [h for h in found if h.result != "no_link"]
         works = sum(1 for h in with_link if h.result == "works")
         out.append(Remedy(name, REMEDY_COST[name], "assumed", works, len(with_link), found))
     return sorted(out, key=lambda r: r.cost)
+
+
+def _no_first_handshake(h: Hour) -> Hour:
+    if h.result in {"no_link", "unknown"}:
+        return h
+    return Hour(h.hour, h.today, 0.0, "breaks", "no_first_handshake",
+                "It needs one full handshake first, and with the change that never gets "
+                "through in this day.", h.passes, h.longest_minutes, h.today_s, None)  # fmt: skip
 
 
 def recommend(found: list[Remedy]) -> Remedy | None:

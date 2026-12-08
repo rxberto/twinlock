@@ -337,6 +337,10 @@
             "title": "Remedies",
             "type": "array"
           },
+          "remedy_needed": {
+            "title": "Remedy Needed",
+            "type": "boolean"
+          },
           "satellites": {
             "title": "Satellites",
             "type": "integer"
@@ -355,6 +359,7 @@
           "timeout_s",
           "hours",
           "remedies",
+          "remedy_needed",
           "recommended"
         ],
         "title": "LowOrbit",
@@ -1449,7 +1454,7 @@
             "name": "change",
             "required": false,
             "schema": {
-              "default": "hybrid-mldsa65",
+              "default": "hybrid",
               "pattern": "^(hybrid|hybrid-mldsa44|hybrid-mldsa65|hybrid-mldsa87-full)$",
               "title": "Change",
               "type": "string"

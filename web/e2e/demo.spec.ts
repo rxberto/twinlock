@@ -312,7 +312,7 @@ test("what if I change it: the counts, the breaking links and every input's orig
 
 test("satellites: hours that work, hours that do not, and why", async ({ page }) => {
   // The expected hours come from the API's own answer for the example bank.
-  const view = demo("satellite-hybrid-mldsa65-0") as {
+  const view = demo("satellite-hybrid-0") as {
     networks: { low_orbit: { hours: { result: string }[] } | null }[];
   };
   const low = view.networks.find((n) => n.low_orbit)?.low_orbit;
@@ -326,10 +326,14 @@ test("satellites: hours that work, hours that do not, and why", async ({ page })
   await expect(page.locator('tr[data-result="no_link"]').first()).toContainText("No pasa ningún satélite");
   await expect(page.locator('tr[data-result="works"]').first()).toContainText("el saludo tarda");
   await expect(page.getByText(/Satélite geoestacionario a [\d.,]+ km/)).toBeVisible();
-  // A change too big for the machine's wait: every hour with a satellite breaks, and the cheapest fix is shown.
+  // ML-DSA-65: connections that start late in a pass no longer finish; resuming sessions fixes it.
+  await page.getByTestId("satellite-change").selectOption("hybrid-mldsa65");
+  await expect(page.locator('tr[data-result="partial"]').first()).toContainText("ya no acaban a tiempo");
+  await expect(page.getByTestId("satellite-remedy")).toContainText("Recomendado");
+  // A change too big for the machine's wait: every hour with a satellite breaks, and no fix on the list helps.
   await page.getByTestId("satellite-change").selectOption("hybrid-mldsa87-full");
   await page.getByLabel("Los equipos también enseñan su certificado").check();
   await expect(page.locator('tr[data-result="breaks"]').first()).toContainText("el cajero espera 60 s");
-  await expect(page.getByTestId("satellite-remedy")).toContainText("Recomendado");
+  await expect(page.getByTestId("satellite-remedy")).toContainText("Ninguno de estos arreglos");
   expect(await axeProblems(page)).toEqual([]);
 });

@@ -11,12 +11,14 @@ from typing import Annotated
 
 from fastapi import Body, FastAPI, HTTPException, Query
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from twinlock.core.keyserver import KeyServer, KeyServerError
 
 
 class KeyRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # extensions are not supported: refuse them
+
     number: int = 1
     size: int | None = None
 
@@ -59,7 +61,7 @@ def create_app(stored_bits: int = 1_000_000) -> FastAPI:
         r = request or KeyRequest()
         try:
             s = server(kme)
-            return answer(s.enc_keys(sae, r.number, r.size or 256))
+            return answer(s.enc_keys(sae, r.number, 256 if r.size is None else r.size))
         except KeyServerError as err:
             return refuse(err)
 

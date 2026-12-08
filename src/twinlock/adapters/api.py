@@ -226,7 +226,8 @@ def create_app(
         timeout_s: Figure
         hours: list[SatHour]
         remedies: list[SatRemedy]
-        recommended: str | None
+        remedy_needed: bool  # some hour breaks or works only partly after the change
+        recommended: str | None  # None with remedy_needed: no remedy on the list helps
 
     class Geo(BaseModel):
         satellite_longitude: float
@@ -491,9 +492,7 @@ def create_app(
 
     @app.get("/api/v1/satellite")
     def satellite_view(
-        change: Annotated[
-            str, Query(pattern="^(" + "|".join(sim.PRESETS) + ")$")
-        ] = "hybrid-mldsa65",
+        change: Annotated[str, Query(pattern="^(" + "|".join(sim.PRESETS) + ")$")] = "hybrid",
         client_cert: bool = False,
         day: Annotated[str | None, Query(pattern=r"^\d{4}-\d{2}-\d{2}$")] = None,
     ) -> SatelliteView:
@@ -507,6 +506,8 @@ def create_app(
             when = date_type.fromisoformat(day) if day else datetime.now(UTC).date()
         except ValueError:
             raise HTTPException(422, "day must be a date, YYYY-MM-DD") from None
+        if not 2000 <= when.year <= 2100:
+            raise HTTPException(422, "day must be between 2000 and 2100")
         found = report(aliases, link_profiles, chosen, when)
         return SatelliteView(
             day=when.isoformat(),

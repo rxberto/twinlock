@@ -17,7 +17,7 @@ import {
 } from "./data";
 import type { Lang } from "./i18n";
 
-type HourResult = "works" | "partial" | "breaks" | "no_link";
+type HourResult = "works" | "partial" | "breaks" | "no_link" | "unknown";
 
 type Words = {
   title: string;
@@ -30,6 +30,8 @@ type Words = {
   results: Record<HourResult, string>;
   headline: (works: number, other: number) => string;
   geo: (km: string, elevation: string, ms: string) => string;
+  geoHidden: string;
+  noFix: string;
   elements: (name: string, n: number, epoch: string, days: string) => string;
   stale: string;
   waits: (s: string, origin: string) => string;
@@ -66,10 +68,12 @@ const WORDS: Record<Lang, Words> = {
     clientCert: "Los equipos también enseñan su certificado",
     day: "Día",
     demoDay: "En la demostración solo está el día en que se guardaron las órbitas.",
-    results: { works: "Funciona", partial: "A ratos", breaks: "Se rompe", no_link: "Sin satélite" },
+    results: { works: "Funciona", partial: "A ratos", breaks: "Se rompe", no_link: "Sin satélite", unknown: "No se sabe" },
     headline: (works, other) => `${works} horas funcionan y ${other} no`,
     geo: (km, elevation, ms) =>
       `Satélite geoestacionario a ${km} km, ${elevation}° sobre el horizonte. Solo por la distancia, ida y vuelta: ${ms} ms (calculado).`,
+    geoHidden: "El satélite geoestacionario queda bajo el horizonte desde aquí: no hay enlace.",
+    noFix: "Ninguno de estos arreglos lo hace funcionar: hace falta un cambio más pequeño.",
     elements: (name, n, epoch, days) =>
       `Órbitas de ${name}: ${n} satélites, datos del ${epoch} (hace ${days} días).`,
     stale: "Estos datos de órbita son viejos: los satélites ya no estarán donde dicen. Cámbialos por unos recientes.",
@@ -99,6 +103,8 @@ const WORDS: Record<Lang, Words> = {
       timeout: (h, waits) => `El saludo nuevo tarda unos ${fmt(h.after_s, "es")} s y el cajero espera ${waits} s.`,
       pass_too_short: () =>
         "El saludo nuevo es más largo: las conexiones que empiezan cuando el satélite se va ya no acaban a tiempo.",
+      stale_elements: () => "Las órbitas guardadas quedan demasiado lejos de este día para saber dónde están los satélites: no se sabe.",
+      no_first_handshake: () => "Necesita antes un saludo completo, y con el cambio ese no llega nunca en este día.",
       already_fails: (h, waits) => `Ya falla hoy: el saludo tarda unos ${fmt(h.today_s, "es")} s y el cajero espera ${waits} s.`,
     },
     loading: "Calculando…",
@@ -118,10 +124,12 @@ const WORDS: Record<Lang, Words> = {
     clientCert: "Machines also show their own certificate",
     day: "Day",
     demoDay: "The demo only has the day the orbits were stored.",
-    results: { works: "Works", partial: "Partly", breaks: "Breaks", no_link: "No satellite" },
+    results: { works: "Works", partial: "Partly", breaks: "Breaks", no_link: "No satellite", unknown: "Not known" },
     headline: (works, other) => `${works} hours work and ${other} do not`,
     geo: (km, elevation, ms) =>
       `Geostationary satellite ${km} km away, ${elevation}° above the horizon. From the distance alone, the round trip is ${ms} ms (worked out).`,
+    geoHidden: "The geostationary satellite is below the horizon from here: there is no link.",
+    noFix: "None of these fixes makes it work: a smaller change is needed.",
     elements: (name, n, epoch, days) => `Orbits of ${name}: ${n} satellites, data of ${epoch} (${days} days old).`,
     stale: "These orbital data are old: the satellites will no longer be where they say. Replace them with recent ones.",
     waits: (s, origin) => `The cash machine waits ${s} s (${origin}).`,
@@ -150,6 +158,8 @@ const WORDS: Record<Lang, Words> = {
       timeout: (h, waits) => `The new handshake takes about ${fmt(h.after_s, "en")} s and the machine waits ${waits} s.`,
       pass_too_short: () =>
         "The new handshake is longer: connections that start as the satellite sets no longer finish in time.",
+      stale_elements: () => "The stored orbits are too far from this day to say where the satellites are: not known.",
+      no_first_handshake: () => "It needs one full handshake first, and with the change that never gets through in this day.",
       already_fails: (h, waits) => `Already fails today: the handshake takes about ${fmt(h.today_s, "en")} s and the machine waits ${waits} s.`,
     },
     loading: "Working it out…",
@@ -157,7 +167,7 @@ const WORDS: Record<Lang, Words> = {
   },
 };
 
-const SYMBOL: Record<HourResult, string> = { works: "✓", partial: "◐", breaks: "✕", no_link: "–" };
+const SYMBOL: Record<HourResult, string> = { works: "✓", partial: "◐", breaks: "✕", no_link: "–", unknown: "?" };
 
 function fmt(n: number | null | undefined, lang: Lang): string {
   if (n === null || n === undefined) return "–";
@@ -165,7 +175,7 @@ function fmt(n: number | null | undefined, lang: Lang): string {
 }
 
 function asHour(s: string): HourResult {
-  return s === "works" || s === "partial" || s === "breaks" ? s : "no_link";
+  return s === "works" || s === "partial" || s === "breaks" || s === "no_link" ? s : "unknown";
 }
 
 function pct(n: number, lang: Lang): string {
@@ -238,7 +248,7 @@ function LowOrbit({ net, w, lang }: { net: SatNetwork; w: Words; lang: Lang }) {
       </div>
       <p className="subline origin">{w.share}</p>
       <h4>{w.remedies}</h4>
-      {low.recommended === null ? (
+      {!low.remedy_needed ? (
         <p data-testid="satellite-remedy">{w.noneNeeded}</p>
       ) : (
         <ol className="remedies" data-testid="satellite-remedy">
@@ -248,6 +258,7 @@ function LowOrbit({ net, w, lang }: { net: SatNetwork; w: Words; lang: Lang }) {
               {r === recommended && <span className="origin-tag origin-modelled"> {w.recommended}</span>}
             </li>
           ))}
+          {recommended === undefined && <li className="recommended">{w.noFix}</li>}
         </ol>
       )}
     </>
@@ -256,7 +267,7 @@ function LowOrbit({ net, w, lang }: { net: SatNetwork; w: Words; lang: Lang }) {
 
 export function Satellites({ lang }: { lang: Lang }) {
   const w = WORDS[lang];
-  const [change, setChange] = useState<Preset>("hybrid-mldsa65");
+  const [change, setChange] = useState<Preset>("hybrid");
   const [clientCert, setClientCert] = useState(false);
   const [day, setDay] = useState<string>(DEMO ? DEMO_DAY : new Date().toISOString().slice(0, 10));
   const [view, setView] = useState<SatelliteView | null>(null);
@@ -332,7 +343,8 @@ export function Satellites({ lang }: { lang: Lang }) {
             <h3>
               {net.network} <span className="row-detail">({net.cidr})</span>
             </h3>
-            {net.geo && (
+            {net.geo && !net.geo.visible && <p>{w.geoHidden}</p>}
+            {net.geo?.visible && (
               <p>
                 {w.geo(
                   fmt(net.geo.range_km, lang),

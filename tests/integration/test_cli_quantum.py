@@ -39,8 +39,26 @@ def test_satellite_table_warns_about_old_elements(
                  "--change", "hybrid-mldsa87-full", "--client-cert"]) == 0  # fmt: skip
     out = capsys.readouterr().out
     assert "OLD: refresh them" in out
-    assert "BREAKS" in out
+    assert "not known" in out  # old orbits: no hour is called working or broken
+    assert "BREAKS" not in out
+
+
+def test_satellite_remedies(aliases: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    day = ["satellite", "--aliases", str(aliases), "--day", "2026-12-08"]
+    assert main([*day, "--change", "hybrid-mldsa65"]) == 0
+    out = capsys.readouterr().out
+    assert "PARTIAL" in out
     assert "Cheapest remedy that helps: resumption" in out
+    # Resumption needs one full handshake first, which never gets through here.
+    assert main([*day, "--change", "hybrid-mldsa87-full", "--client-cert"]) == 0
+    out = capsys.readouterr().out
+    assert "BREAKS" in out
+    assert "No remedy on the list makes it work" in out
+
+
+def test_satellite_refuses_a_day_far_away(aliases: Path) -> None:
+    with pytest.raises(SystemExit):
+        main(["satellite", "--aliases", str(aliases), "--day", "9999-12-31"])
 
 
 def test_satellite_without_places_says_how_to_add_them(
@@ -66,7 +84,7 @@ def test_quantum_risk_and_qkd(capsys: pytest.CaptureFixture[str]) -> None:
     assert "Global Risk Institute" in out
     assert main(["quantum", "qkd", "--file", str(EXAMPLES / "qkd-metro.toml"), "--json"]) == 0
     data = json.loads(capsys.readouterr().out)
-    assert {x["bits_per_second"]["origin"] for x in data["links"]} == {"modelled", "measured"}
+    assert {x["bits_per_second"]["origin"] for x in data["links"]} == {"modelled"}
 
 
 def test_keyserver_over_http() -> None:
@@ -87,3 +105,5 @@ def test_keyserver_over_http() -> None:
     assert "message" in again.json()
     assert client.get("/KME_C/api/v1/keys/SAE_B/status").status_code == 404
     assert client.get("/KME_A/api/v1/keys/SAE_B/enc_keys?size=100").status_code == 400
+    extension = {"number": 1, "extension_mandatory": [{"x": 1}]}
+    assert client.post("/KME_A/api/v1/keys/SAE_B/enc_keys", json=extension).status_code == 422

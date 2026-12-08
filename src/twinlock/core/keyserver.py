@@ -29,15 +29,16 @@ class _Pool:
     source: Callable[[int], bytes]
     bits: int  # key still available
     capacity: int
-    given: dict[str, bytes] = field(default_factory=dict)  # key ID -> key, waiting for the peer
+    # key ID -> (the server that handed it out, the key), waiting for the other end
+    given: dict[str, tuple[str, bytes]] = field(default_factory=dict)
 
 
 @dataclass
 class KeyServer:
     kme_id: str
     sae_id: str  # the application this server serves
-    stored_bits: int = 1_000_000
-    source: Callable[[int], bytes] = field(default=lambda n: bytes(n), repr=False)
+    stored_bits: int
+    source: Callable[[int], bytes] = field(repr=False)  # random bytes; never a default
     peer_kme: str = ""
     peer_sae: str = ""
     _pool: _Pool | None = field(default=None, repr=False)
@@ -95,7 +96,7 @@ class KeyServer:
             key_id = str(uuid.uuid4())
             key = self.pool.source(size // 8)
             self.pool.bits -= size
-            self.pool.given[key_id] = key
+            self.pool.given[key_id] = (self.kme_id, key)
             keys.append({"key_ID": key_id, "key": base64.b64encode(key).decode()})
         return {"keys": keys}
 
@@ -103,12 +104,15 @@ class KeyServer:
         self._check_peer(master_sae)
         if not 1 <= len(key_ids) <= MAX_KEY_PER_REQUEST:
             raise KeyServerError(f"ask for 1 to {MAX_KEY_PER_REQUEST} key IDs")
-        missing = [k for k in key_ids if k not in self.pool.given]
-        if missing:
-            raise KeyServerError(f"unknown or already used key ID: {missing[0]}")
+        if len(set(key_ids)) != len(key_ids):
+            raise KeyServerError("the same key ID is asked for twice")
+        for k in key_ids:
+            # Only the other end may collect a key: the server that gave it never does.
+            if k not in self.pool.given or self.pool.given[k][0] == self.kme_id:
+                raise KeyServerError(f"unknown or already used key ID: {k}")
         return {
             "keys": [
-                {"key_ID": k, "key": base64.b64encode(self.pool.given.pop(k)).decode()}
+                {"key_ID": k, "key": base64.b64encode(self.pool.given.pop(k)[1]).decode()}
                 for k in key_ids
             ]
         }

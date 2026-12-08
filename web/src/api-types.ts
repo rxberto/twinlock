@@ -309,6 +309,8 @@ export interface components {
             recommended: string | null;
             /** Remedies */
             remedies: components["schemas"]["SatRemedy"][];
+            /** Remedy Needed */
+            remedy_needed: boolean;
             /** Satellites */
             satellites: number;
             timeout_s: components["schemas"]["Figure"];

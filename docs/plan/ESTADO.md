@@ -10,7 +10,7 @@ Estados posibles: pendiente, en curso, en revisión, hecha.
 | 4 | Gemelo | Twin | hecha | 0.4.0 |
 | 5 | Interfaz | Interface | hecha | 0.5.0 |
 | 6 | Simulador | Simulator | en revisión | 0.6.0 |
-| 7 | Satélites y cuántica | Satellites and quantum | en curso | 0.7.0 |
+| 7 | Satélites y cuántica | Satellites and quantum | en revisión | 0.7.0 |
 | 8 | Aprendizaje y agente | Learning and agent | pendiente | 0.8.0 |
 | 9 | Lanzamiento | Launch | pendiente | 1.0.0 |
 

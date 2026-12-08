@@ -948,7 +948,8 @@ table.connections .num {
   color: var(--classical);
   background: var(--band-classical);
 }
-.hour-no_link {
+.hour-no_link,
+.hour-unknown {
   color: var(--muted);
 }
 .satellite-network {

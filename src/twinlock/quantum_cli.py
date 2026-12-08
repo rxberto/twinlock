@@ -8,7 +8,20 @@ from pathlib import Path
 
 from twinlock.adapters.report import safe
 
-RESULT_WORDS = {"works": "works", "partial": "PARTIAL", "breaks": "BREAKS", "no_link": "no link"}
+RESULT_WORDS = {
+    "works": "works", "partial": "PARTIAL", "breaks": "BREAKS", "no_link": "no link",
+    "unknown": "not known",
+}  # fmt: skip
+
+
+def _day(text: str) -> date:
+    try:
+        day = date.fromisoformat(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError("use a date like 2026-12-08") from None
+    if not 2000 <= day.year <= 2100:
+        raise argparse.ArgumentTypeError("the day must be between 2000 and 2100")
+    return day
 
 
 def add_parsers(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
@@ -26,10 +39,10 @@ def add_parsers(commands: "argparse._SubParsersAction[argparse.ArgumentParser]")
         ),
     )
     s.add_argument("--aliases", type=Path, required=True, help="alias file with networks")
-    s.add_argument("--change", choices=sorted(PRESETS), default="hybrid-mldsa65",
-                   help="what to change (default hybrid-mldsa65)")  # fmt: skip
+    s.add_argument("--change", choices=sorted(PRESETS), default="hybrid",
+                   help="what to change (default hybrid)")  # fmt: skip
     s.add_argument("--client-cert", action="store_true", help="clients also send a certificate")
-    s.add_argument("--day", type=date.fromisoformat, help="day to look at (default today)")
+    s.add_argument("--day", type=_day, help="day to look at, 2000 to 2100 (default today)")
     s.add_argument("--elements", type=Path,
                    help="your own orbital elements (two- or three-line sets)")  # fmt: skip
     s.add_argument("--links", type=Path, help="link profiles file (see examples/links.toml)")
@@ -104,7 +117,10 @@ def _satellite(args: argparse.Namespace) -> int:
         print("")
         print(f"{safe(str(r['network']))} ({r['cidr']})")
         geo = r.get("geo")
-        if isinstance(geo, dict):
+        if isinstance(geo, dict) and not geo["visible"]:
+            print(f"  Geostationary at {geo['satellite_longitude']:g}°: below the horizon from "
+                  "here, so there is no link")  # fmt: skip
+        elif isinstance(geo, dict):
             rtt = geo["round_trip_ms"]["value"]
             print(f"  Geostationary at {geo['satellite_longitude']:g}°: {geo['range_km']:,.0f} km, "
                   f"{geo['elevation_deg']:.0f}° above the horizon; distance alone: {rtt:.0f} ms "
@@ -126,6 +142,8 @@ def _satellite(args: argparse.Namespace) -> int:
                   f"{RESULT_WORDS[h['result']]:<9} {h['why']}")  # fmt: skip
         if low["recommended"]:
             print(f"  Cheapest remedy that helps: {low['recommended'].replace('_', ' ')}")
+        elif low["remedy_needed"]:
+            print("  No remedy on the list makes it work: a smaller change is needed.")
         print("  Shares are minutes of the hour when a new connection gets through (modelled).")
     return 0
 

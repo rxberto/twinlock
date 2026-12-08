@@ -282,8 +282,9 @@ def parse_network(text: str) -> tuple[FibreSystem, list[QkdLink]]:
         elif kind == "satellite":
             seconds = _number(t, "pass_seconds", where, 1, 1000)
             links.append(QkdLink(a, b, "satellite", 0.0,
-                                 Value(SATELLITE_KEY_RATE.value, "measured",
-                                       SATELLITE_KEY_RATE.source),
+                                 Value(SATELLITE_KEY_RATE.value, "modelled",
+                                       f"Micius's measured rate applied to this link: "
+                                       f"{SATELLITE_KEY_RATE.source}"),
                                  f"only during a night-time pass: about "
                                  f"{satellite_key_bits(seconds):,.0f} bits per {seconds:.0f} s "
                                  "pass"))  # fmt: skip
