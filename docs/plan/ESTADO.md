@@ -29,6 +29,8 @@ Estados posibles: pendiente, en curso, en revisión, hecha.
 
 ## Para después
 
+- Fase 9: además de la revisión de seguridad de la fase, **recomendar a Roberto una auditoría externa** (una empresa especializada) antes de que un banco lo use en serio. Nadie puede prometer cero vulnerabilidades; una mirada de fuera es lo que da confianza a quien compra.
+- Vídeo de un minuto para quien decide (`docs/assets/twinlock-explained-es.mp4`, fuente en `docs/video/`): rehacerlo si cambian las cifras del banco de ejemplo o las pantallas de la demo; en la fase 9, valorar una versión en inglés, otra vertical para el móvil y música (necesita cuenta de HeyGen, gratuita). Sirve como base del GIF de 30 s.
 - Roberto: las 20 preguntas de evaluación del chat (`make evals`) **no se han pasado**, porque gastan dinero de tu cuenta de Anthropic (como mucho 5 $; con `EVALS_CAP=2 make evals`, 2 $). Cuando quieras: `ant auth login` (o `ANTHROPIC_API_KEY`) y `make evals`. Tiene que acertar al menos 18 de 20; escribe el coste de cada pregunta. Si falla, mira las preguntas marcadas FAIL.
 - Chat: una página del plan de migración en la interfaz (hoy, solo en la línea de órdenes y en la API).
 - Chat: guardar conversaciones entre arranques (hoy viven en memoria y se pierden al cerrar).
