@@ -89,14 +89,22 @@ class Aliases:
     networks: list[Network] = field(default_factory=list)
     shared: frozenset[str] = frozenset()  # addresses with many machines behind (NAT)
 
-    def machine_for(self, address: str, names: tuple[str, ...]) -> AliasMachine | None:
-        """An address that is not shared decides; behind a shared one, only names do."""
+    def machine_for(
+        self, address: str, names: tuple[str, ...], *, probed: bool = False
+    ) -> AliasMachine | None:
+        """An address that is not shared decides. Otherwise a name can, if it is trusted.
+
+        A name from a probe is trusted: the probe resolved it itself. A name a
+        client sent (SNI) only counts behind a shared address, or for a machine
+        the alias file gives no addresses: anyone can send any name.
+        """
         if address not in self.shared:
             for m in self.machines:
                 if address in m.addresses:
                     return m
+        trusted = probed or address in self.shared
         for m in self.machines:
-            if any(n in m.names for n in names):
+            if any(n in m.names for n in names) and (trusted or not m.addresses):
                 return m
         return None
 
@@ -215,9 +223,11 @@ class Identity:
     warning: str | None = None
 
 
-def identify(aliases: Aliases, address: str, names: tuple[str, ...] = ()) -> Identity:
-    """Which machine is behind this address (and these names)?"""
-    alias = aliases.machine_for(address, names)
+def identify(
+    aliases: Aliases, address: str, names: tuple[str, ...] = (), *, probed: bool = False
+) -> Identity:
+    """Which machine is behind this address (and these names)? See Aliases.machine_for."""
+    alias = aliases.machine_for(address, names, probed=probed)
     network = aliases.network_for(address)
     kind = network.kind if network else None
     if alias is not None:
@@ -234,13 +244,20 @@ def identify(aliases: Aliases, address: str, names: tuple[str, ...] = ()) -> Ide
     if address in aliases.shared:
         if names:
             name = sorted(names)[0]
-            return Identity(f"name:{name}", name, kind)
+            return Identity(f"name:{name}", f"{name} (name only)", kind)
         return Identity(f"shared:{address}", f"{address} (shared)", kind)
     try:
         ipaddress.ip_address(address)
     except ValueError:  # a listed name that never resolved
-        return Identity(f"name:{address}", address, kind)
-    return Identity(f"ip:{address}", sorted(names)[0] if names else address, kind)
+        return Identity(f"name:{address}", f"{address} (name only)", kind)
+    claimed = sorted({m.name for m in aliases.machines if any(n in m.names for n in names)})
+    warning = (
+        f"{address} was asked for a name of {', '.join(claimed)}, but it is not one of its "
+        "addresses; kept apart (a probe of that name would settle it)"
+        if claimed
+        else None
+    )
+    return Identity(f"ip:{address}", sorted(names)[0] if names else address, kind, warning)
 
 
 def profile_for(aliases: Aliases, client: str | None, server: str) -> str:

@@ -210,13 +210,15 @@ class Twin:
         any. They label a machine but never merge two; only a probe, which
         resolved the name itself, can.
         """
-        identity = identify(self.aliases, address, names)
+        identity = identify(self.aliases, address, names, probed=probed)
         key = identity.key
         if key.startswith("name:"):
             # A name-only sighting (a probe that did not resolve, or a shared
-            # address): if that name already belongs to one machine, it is that one.
+            # address): if a probe found that name on one machine, it is that one.
+            # Names clients sent (SNI) do not count: anyone can send any.
             rows = self.db.execute(
-                "SELECT DISTINCT machine_id FROM names WHERE name = ?", (key[5:],)
+                "SELECT DISTINCT machine_id FROM names WHERE name = ? AND probed = 1",
+                (key[5:],),
             ).fetchall()
             if len(rows) == 1:
                 return rows[0][0], identity.warning
@@ -233,7 +235,8 @@ class Twin:
                 self.db.execute(
                     "UPDATE machines SET kind = ? WHERE id = ?", (identity.kind, machine_id)
                 )
-        if key.startswith(("ip:", "alias:")):  # a shared address belongs to no one machine
+        if key.startswith(("ip:", "alias:")) and address not in self.aliases.shared:
+            # a shared address belongs to no one machine
             self.db.execute(
                 "INSERT OR IGNORE INTO addresses (address, machine_id) VALUES (?, ?)",
                 (address, machine_id),
@@ -255,10 +258,11 @@ class Twin:
                     self._absorb(f"name:{name}", machine_id)
         if key.startswith("ip:") and names:
             # Prefer a name a probe confirmed over one a client asked for.
-            (label,) = self.db.execute(
+            best = self.db.execute(
                 "SELECT name FROM names WHERE machine_id = ? ORDER BY probed DESC, name LIMIT 1",
                 (machine_id,),
             ).fetchone()
+            label = best[0] if best else address  # its only name belongs to another machine
             self.db.execute("UPDATE machines SET label = ? WHERE id = ?", (label, machine_id))
         return machine_id, identity.warning
 

@@ -230,7 +230,7 @@ def test_machines_behind_one_address_are_not_merged(tmp_path: Path) -> None:
     with Twin(tmp_path / "t.db", aliases) as twin:
         twin.add([seen("a.example"), seen("b.example")])
         labels = {m.label for m in twin.machines(at, MONTH)}
-    assert {"a.example", "b.example"} <= labels
+    assert {"a.example (name only)", "b.example (name only)"} <= labels
 
 
 def test_the_alias_file_merges_and_warns(tmp_path: Path) -> None:
@@ -373,3 +373,116 @@ def test_the_example_alias_file_fits_the_example_office(tmp_path: Path) -> None:
     assert rows["mail"].names == ("mail.example",)
     assert facts["payroll TLS 443/tcp"].secrecy_years == 25
     assert facts["partner.example TLS 443/tcp"].profiles == frozenset({"internet"})
+
+
+def test_a_client_cannot_put_a_server_into_an_alias_machine(tmp_path: Path) -> None:
+    """A classical payroll must not turn pq because a client sent its name to another address."""
+    aliases = parse_aliases(
+        '[[machine]]\nname = "payroll"\naddresses = ["198.51.100.12"]\n'
+        'names = ["payroll.example"]\n'
+    )
+    oct1, nov15 = datetime(2026, 10, 1, tzinfo=UTC), datetime(2026, 11, 15, tzinfo=UTC)
+    real = Sighting(
+        oct1,
+        "a",
+        "198.51.100.12",
+        443,
+        "tcp",
+        "tls",
+        "192.0.2.1",
+        ("payroll.example",),
+        "classical",
+        "server",
+    )
+    other = Sighting(
+        nov15,
+        "b",
+        "198.51.100.99",
+        443,
+        "tcp",
+        "tls",
+        "192.0.2.66",
+        ("payroll.example",),
+        "pq",
+        "ok",
+    )
+    with Twin(tmp_path / "t.db", aliases) as twin:
+        stats = twin.add([real, other])
+        rows = {m.key: m for m in twin.machines(datetime(2026, 11, 20, tzinfo=UTC), MONTH)}
+    assert rows["alias:payroll"].addresses == ("198.51.100.12",)
+    assert "ip:198.51.100.99" in rows
+    assert any("payroll" in w for w in stats.warnings)
+
+
+def test_import_order_does_not_change_who_is_who(tmp_path: Path) -> None:
+    at = datetime(2026, 10, 2, tzinfo=UTC)
+    captured = Sighting(
+        at, "c", "198.51.100.14", 443, "tcp", "tls", "192.0.2.15", ("files.example",), "pq", "ok"
+    )
+    unresolved = Sighting(
+        at + timedelta(hours=1),
+        "p",
+        "files.example",
+        443,
+        "tcp",
+        "tls",
+        None,
+        ("files.example",),
+        "unknown",
+        "unresolved",
+    )
+    nat = Sighting(
+        at + timedelta(hours=2),
+        "n",
+        "203.0.113.5",
+        443,
+        "tcp",
+        "tls",
+        "192.0.2.15",
+        ("files.example",),
+        "pq",
+        "ok",
+    )
+    aliases = parse_aliases('shared = ["203.0.113.5"]')
+    keys = []
+    for n, order in enumerate([[captured, unresolved, nat], [nat, unresolved, captured]]):
+        with Twin(tmp_path / f"{n}.db", aliases) as twin:
+            twin.add(order)
+            keys.append(sorted(m.key for m in twin.machines(at + timedelta(days=1), MONTH)))
+    assert keys[0] == keys[1]
+    assert "ip:198.51.100.14" in keys[0]  # a client's SNI merged nothing into it
+    assert "name:files.example" in keys[0]
+    labels = []
+    for n in range(2):
+        with Twin(tmp_path / f"{n}.db", aliases) as twin:
+            labels.append(sorted(m.label for m in twin.machines(at + timedelta(days=1), MONTH)))
+    assert labels[0] == labels[1]
+    assert len(labels[0]) == len(set(labels[0]))  # two machines never look like one
+    assert "files.example (name only)" in labels[0]
+
+
+def test_a_shared_address_belongs_to_no_machine(tmp_path: Path) -> None:
+    aliases = parse_aliases(
+        'shared = ["203.0.113.5"]\n'
+        '[[machine]]\nname = "a"\naddresses = ["203.0.113.5"]\nnames = ["a.example"]\n'
+    )
+    at = datetime(2026, 10, 2, tzinfo=UTC)
+    with Twin(tmp_path / "t.db", aliases) as twin:
+        twin.add(
+            [
+                Sighting(
+                    at,
+                    "c",
+                    "203.0.113.5",
+                    443,
+                    "tcp",
+                    "tls",
+                    "192.0.2.1",
+                    ("a.example",),
+                    "classical",
+                    "server",
+                )
+            ]
+        )
+        (row,) = [m for m in twin.machines(at, MONTH) if m.label == "a"]
+    assert row.addresses == ()

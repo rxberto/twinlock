@@ -43,7 +43,12 @@ profile = "lan"
 
 def test_identity() -> None:
     assert identify(ALIASES, "198.51.100.10").key == "alias:core"
-    assert identify(ALIASES, "198.51.100.99", ("core.example",)).key == "alias:core"
+    # A client can send any name: it only picks a machine that has addresses if a probe saw it.
+    asked = identify(ALIASES, "198.51.100.99", ("core.example",))
+    assert asked.key == "ip:198.51.100.99"
+    assert asked.warning is not None
+    assert "core" in asked.warning
+    assert identify(ALIASES, "198.51.100.99", ("core.example",), probed=True).key == "alias:core"
     assert identify(ALIASES, "198.51.100.11", ("b.example", "a.example")).label == "a.example"
     assert identify(ALIASES, "198.51.100.11").key == "ip:198.51.100.11"
     assert identify(ALIASES, "gone.example").key == "name:gone.example"

@@ -117,3 +117,11 @@ def test_the_contract_is_current() -> None:
     assert CONTRACT.read_text(encoding="utf-8") == api.contract(), (
         "regenerate with: uv run python -m twinlock.adapters.api > docs/schema/twin-api.json"
     )
+
+
+def test_with_a_port_only_that_port_is_this_origin(tmp_path: Path) -> None:
+    assert api._local_origin("http://127.0.0.1:8765", 8765)
+    assert api._local_origin("http://localhost:8765", 8765)
+    assert not api._local_origin("http://localhost:1", 8765)
+    assert not api._local_origin("http://127.0.0.1", 8765)
+    assert not api._local_origin("http://127.0.0.1:87650", 8765)

@@ -26,11 +26,11 @@ The schema changes only through numbered migrations (`src/twinlock/adapters/stor
 
 ## Who is who
 
-Without an alias file, a machine is its address. A name seen on it (the SNI of a handshake, the target of a probe) is a label, because one address can serve many names and any client can send any SNI. So only a probe, which resolved the name itself, can merge a machine first seen only by name with its address, and a machine's label prefers names a probe confirmed.
+Without an alias file, a machine is its address. A name seen on it (the SNI of a handshake, the target of a probe) is a label, because one address can serve many names and any client can send any SNI. So only a probe, which resolved the name itself, can merge a machine first seen only by name with its address, and a machine's label prefers names a probe confirmed. A machine known only by a name (behind a shared address, or a probe target that did not resolve) is shown as `name (name only)`, so it never looks like the machine at an address.
 
 The alias file ([example](../../examples/aliases.toml)) corrects that:
 
-- `[[machine]]` gathers addresses and names into one machine, gives it a kind (`atm`, `payroll`...) and, if you know it, how many years its data must stay secret.
+- `[[machine]]` gathers addresses and names into one machine (a name a client sent only counts for a machine with no addresses, or behind a shared address; otherwise Twinlock warns and keeps them apart), gives it a kind (`atm`, `payroll`...) and, if you know it, how many years its data must stay secret.
 - `[[network]]` gives a range a link profile and a kind.
 - `shared` lists addresses with many machines behind them (NAT, proxies). Behind them only names tell machines apart: every name is a different machine, Twinlock never merges them, and a machine never takes a name the alias file gives to another. Giving the same address to two machines without listing it here is an error, and an address that answers for another machine's names produces a warning.
 

@@ -88,6 +88,8 @@ MIGRATIONS: list[str] = [
     """,
     # 3: which names a probe confirmed (any client can send any SNI), and an
     # index that answers "what was seen in this window" without reading rows.
+    # Names in older twins start unconfirmed: the safe side, since unconfirmed
+    # names never merge machines. Importing the probe files again confirms them.
     """
     ALTER TABLE names ADD COLUMN probed INTEGER NOT NULL DEFAULT 0;
     CREATE INDEX observations_window

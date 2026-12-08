@@ -37,7 +37,13 @@ class APIMissingError(RuntimeError):
     pass
 
 
-def create_app(db: Path, aliases: Aliases | None = None, weights: Weights | None = None) -> Any:
+def create_app(
+    db: Path,
+    aliases: Aliases | None = None,
+    weights: Weights | None = None,
+    port: int | None = None,
+) -> Any:
+    """The app. With a port, only pages served from that port count as this origin."""
     try:
         from fastapi import FastAPI, HTTPException, Query, Request
         from fastapi.responses import JSONResponse
@@ -123,7 +129,7 @@ def create_app(db: Path, aliases: Aliases | None = None, weights: Weights | None
     @app.middleware("http")
     async def local_only(request: Request, call_next: Any) -> Any:
         origin = request.headers.get("origin")
-        if origin is not None and not _local_origin(origin):
+        if origin is not None and not _local_origin(origin, port):
             return JSONResponse({"detail": "cross-origin requests are not allowed"}, 403)
         if request.method != "GET":
             return JSONResponse({"detail": "the twin API is read-only"}, 405)
@@ -241,16 +247,21 @@ def create_app(db: Path, aliases: Aliases | None = None, weights: Weights | None
     return app
 
 
-def _local_origin(origin: str) -> bool:
+def _local_origin(origin: str, port: int | None = None) -> bool:
     for local in _LOCAL_ORIGINS:
+        if not origin.startswith(local):
+            continue
         rest = origin[len(local) :]
-        if origin.startswith(local) and (rest == "" or (rest[0] == ":" and rest[1:].isdigit())):
+        if port is not None:
+            if rest == f":{port}":
+                return True
+        elif rest == "" or (rest[0] == ":" and rest[1:].isdigit()):
             return True
     return False
 
 
 def serve(db: Path, aliases: Aliases, weights: Weights, port: int) -> None:
-    app = create_app(db, aliases, weights)  # explains what to install if FastAPI is missing
+    app = create_app(db, aliases, weights, port)  # explains what to install if FastAPI is missing
     try:
         import uvicorn
     except ImportError as err:
