@@ -203,7 +203,7 @@
       "type": "cryptographic-asset",
       "bom-ref": "alg-os-random",
       "name": "Operating system random bytes",
-      "description": "Key material of the simulated quantum key server (twinlock quantum keyserver), for tests and demonstrations only.",
+      "description": "Random bytes from the operating system: key material of the simulated quantum key server (twinlock quantum keyserver, for tests and demonstrations only) and its key identifiers; the random and session-id fields of the probe's own ClientHello (twinlock probe), which offers groups without sending a key; and the unguessable identifier of a chat conversation in the local interface.",
       "cryptoProperties": {
         "assetType": "algorithm",
         "algorithmProperties": {
@@ -221,8 +221,20 @@
           "value": "src/twinlock/adapters/keyserver_api.py"
         },
         {
+          "name": "twinlock:source",
+          "value": "src/twinlock/core/keyserver.py"
+        },
+        {
+          "name": "twinlock:source",
+          "value": "src/twinlock/adapters/probe/hello.py"
+        },
+        {
+          "name": "twinlock:source",
+          "value": "src/twinlock/adapters/api.py"
+        },
+        {
           "name": "twinlock:library",
-          "value": "Python secrets"
+          "value": "Python secrets, os.urandom and uuid.uuid4"
         }
       ]
     },
@@ -250,6 +262,29 @@
         {
           "name": "twinlock:library",
           "value": "Python ssl (OpenSSL)"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "proto-tls-client-chat",
+      "name": "TLS 1.2 and 1.3 client to Anthropic's API",
+      "description": "Only when the user turns the chat on (twinlock ask, twinlock ui --chat): pseudonymised questions and tool answers go to api.anthropic.com over HTTPS, with certificate checking by the SDK's defaults.",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.2, 1.3"
+        }
+      },
+      "properties": [
+        {
+          "name": "twinlock:source",
+          "value": "src/twinlock/adapters/chat.py"
+        },
+        {
+          "name": "twinlock:library",
+          "value": "anthropic SDK (httpx, Python ssl)"
         }
       ]
     },

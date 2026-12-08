@@ -13,8 +13,15 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 CBOM = ROOT / "docs" / "security" / "twinlock.cbom.json"
+# A cryptographic library imported (also as `import json, ssl`, `import x.y` or
+# inside a function), a library that opens TLS by itself, or random bytes from
+# the operating system by another name.
+LIBRARIES = r"(ssl|hashlib|secrets|hmac|cryptography|anthropic|httpx|requests|urllib3)"
 USES = re.compile(
-    r"^\s*(import (ssl|hashlib|secrets|hmac)\b|from (cryptography|hashlib|secrets|ssl)\b)", re.M
+    rf"^\s*import\s+(?:[\w.]+\s*,\s*)*{LIBRARIES}\b"
+    rf"|^\s*from\s+{LIBRARIES}\b"
+    r"|\bos\.urandom\(|\buuid4\(|\bSystemRandom\b|\bgetrandom\(",
+    re.M,
 )
 
 
@@ -43,3 +50,19 @@ def test_every_listed_file_still_uses_one() -> None:
         path = ROOT / name
         assert path.exists(), name
         assert USES.search(path.read_text(encoding="utf-8")), name
+
+
+@pytest.mark.parametrize(
+    "line",
+    ["import json, ssl", "    import anthropic", "from cryptography.x509 import load_der",
+     "import cryptography.hazmat", "x = os.urandom(32)", "key = uuid.uuid4().hex"],
+)  # fmt: skip
+def test_the_search_finds_every_form(line: str) -> None:
+    assert USES.search(line)
+
+
+@pytest.mark.parametrize(
+    "line", ["import json", "from twinlock.core import simulate", "rng.random()"]
+)
+def test_the_search_ignores_what_is_not_cryptography(line: str) -> None:
+    assert not USES.search(line)
