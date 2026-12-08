@@ -66,7 +66,7 @@ test("a classical service only a probe saw keeps the headline from saying all is
     return route.fulfill({ json: twin[name as keyof typeof twin] });
   });
   await page.goto("./");
-  await expect(page.getByTestId("headline")).toHaveText("De 2 conexiones, 1 necesitan candado nuevo");
+  await expect(page.getByTestId("headline")).toHaveText("De 2 conexiones, 1 necesita candado nuevo");
   await expect(page.getByText("Cuenta también 1 servicio visto solo por la sonda.")).toBeVisible();
 });
 

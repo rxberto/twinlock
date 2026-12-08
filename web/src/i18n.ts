@@ -16,12 +16,15 @@ const es = {
   demoBadge: "Demo con un banco de ejemplo",
   headline: (total: number, need: number) =>
     need === 0
-      ? `Las ${total} conexiones ya usan candado nuevo`
-      : `De ${total} conexiones, ${need} necesitan candado nuevo`,
+      ? total === 1
+        ? "La única conexión ya usa candado nuevo"
+        : `Las ${total} conexiones ya usan candado nuevo`
+      : `De ${total} ${total === 1 ? "conexión" : "conexiones"}, ${need} ${need === 1 ? "necesita" : "necesitan"} candado nuevo`,
   headlineEmpty: "Todavía no hay conexiones",
   probedOnly: (n: number) =>
     n === 1 ? "Cuenta también 1 servicio visto solo por la sonda." : `Cuenta también ${n} servicios vistos solo por la sonda.`,
   originNote: (o: string) => `Cifras ${o} en tus capturas y sondas; la prioridad es un supuesto que puedes cambiar.`,
+  originNoteDemo: (o: string) => `Cifras ${o} en los datos de ejemplo; la prioridad es un supuesto que puedes cambiar.`,
   origin: { measured: "medidas", modelled: "calculadas con un modelo", assumed: "supuestas" },
   colScoreOrigin: "Prioridad (supuesto)",
   subline: (services: number, at: string) => `${services} servicios · visto hasta el ${at}`,
@@ -134,12 +137,15 @@ const en: Texts = {
   demoBadge: "Demo with an example bank",
   headline: (total, need) =>
     need === 0
-      ? `All ${total} connections already use the new lock`
-      : `Of ${total} connections, ${need} need a new lock`,
+      ? total === 1
+        ? "The only connection already uses the new lock"
+        : `All ${total} connections already use the new lock`
+      : `Of ${total} ${total === 1 ? "connection" : "connections"}, ${need} ${need === 1 ? "needs" : "need"} a new lock`,
   headlineEmpty: "No connections yet",
   probedOnly: (n) =>
     n === 1 ? "It also counts 1 service seen only by the probe." : `It also counts ${n} services seen only by the probe.`,
   originNote: (o) => `Figures ${o} in your captures and probes; the priority is an assumption you can change.`,
+  originNoteDemo: (o) => `Figures ${o} in the example data; the priority is an assumption you can change.`,
   origin: { measured: "measured", modelled: "worked out by a model", assumed: "assumed" },
   colScoreOrigin: "Priority (assumed)",
   subline: (services, at) => `${services} services · seen until ${at}`,

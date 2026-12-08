@@ -210,7 +210,13 @@ export function App() {
           </label>
         </div>
         <h1 data-testid="headline">
-          {plan && plan.total > 0 ? t.headline(plan.total, plan.need) : t.headlineEmpty}
+          {load.kind === "loading"
+            ? t.loading
+            : load.kind === "error"
+              ? t.loadError
+              : plan && plan.total > 0
+                ? t.headline(plan.total, plan.need)
+                : t.headlineEmpty}
         </h1>
         {twin && (
           <p className="subline">
@@ -228,7 +234,9 @@ export function App() {
         )}
         {twin && twin.summary.origins.links_active && (
           <p className="subline origin" data-testid="origin">
-            {t.originNote(t.origin[twin.summary.origins.links_active] ?? twin.summary.origins.links_active)}
+            {(DEMO ? t.originNoteDemo : t.originNote)(
+              t.origin[twin.summary.origins.links_active] ?? twin.summary.origins.links_active,
+            )}
           </p>
         )}
         {plan && plan.total > 0 && <Meter plan={plan} t={t} />}
