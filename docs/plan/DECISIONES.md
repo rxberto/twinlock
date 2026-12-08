@@ -12,7 +12,7 @@ Una entrada por decisión que no se deduzca del código: qué se decidió, por q
 
 **5. Licencia Apache 2.0.** Las empresas grandes la aceptan sin pelea legal y protege frente a patentes. Se descartó AGPL porque muchas la prohíben.
 
-**6. Roberto fusiona los PR.** Es el control humano entre fases y se hace desde el móvil. Claude Code no fusiona. *Sustituida por la 14.*
+**6. Roberto fusiona los PR.** Es el control humano entre fases y se hace desde el móvil. Claude Code no fusiona. *Matizada por la 14: Claude Code ya no espera a la fusión para seguir.*
 
 **7. El agente propone y no toca nada.** Solo lectura, sin ejecutar cambios en redes ajenas. Los números los calcula el motor, no el modelo de lenguaje.
 
@@ -28,6 +28,6 @@ Una entrada por decisión que no se deduzca del código: qué se decidió, por q
 
 **13. Las fuentes de las cifras del README son las normas, no artículos.** Tamaños de ML-DSA-65 y ML-KEM-768 sacados de FIPS 204 y FIPS 203; los de ECDSA P-256 y X25519, de su codificación (DER, como máximo 72 bytes; 32 bytes).
 
-**14. Claude Code lleva los PR de principio a fin (8 de diciembre de 2026).** Roberto lo delegó: Claude Code hace los commits y los push a nombre de Roberto, fusiona cuando el CI está verde y el revisor independiente no ve nada que bloquee, publica la versión y sigue con la siguiente fase. Roberto revisa después. Se mantiene el revisor independiente porque es el único control antes de `main`.
+**14. Claude Code lleva los PR y no espera entre fases (8 de diciembre de 2026).** Roberto lo delegó: Claude Code hace los commits y los push a nombre de Roberto, abre los PR, los deja en verde con el revisor independiente y sigue con la siguiente fase sin esperar. Fusionar sí lo bloquea el sistema de permisos de Claude Code, así que cada fase nueva parte de la rama de la anterior y su PR va contra `main`: al fusionar uno, el siguiente muestra solo su fase. Roberto fusiona en orden y publica la versión (o se la pide a Claude Code en una sesión posterior).
 
 **15. OpenSSF Scorecard.** Mide cada semana las buenas prácticas de seguridad del repo (acciones fijadas, permisos, revisión de código, dependencias) y da una insignia pública. Es la referencia del sector; no añade nada al programa que instala el usuario.

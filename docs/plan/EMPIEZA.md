@@ -18,9 +18,9 @@ Al terminar, dame el enlace al PR y para.
 
 ## Para cada fase siguiente
 
-Desde el 8 de diciembre de 2026, Claude Code fusiona cada PR cuando el CI está en verde y el revisor independiente no encuentra nada que bloquee, y sigue con la siguiente fase (decisión 14).
+Desde el 8 de diciembre de 2026, Claude Code deja cada PR en verde y revisado y sigue con la siguiente fase sin esperar (decisión 14). Los PR van uno encima de otro, así que se fusionan en orden.
 
-1. Prueba lo que diga el PR de la fase (5 minutos). Se puede desde el móvil.
+1. Prueba lo que diga el PR de la fase (5 minutos) y, si te convence, pulsa **Merge**. Se puede desde el móvil.
 2. Si algo no te gusta, díselo a Claude Code y lo arregla en la fase en curso.
 3. Para empezar una sesión nueva: `/clear`, el modelo de la tabla de `PLAN.md` con `/model` y `/effort`, y `/fase`.
 

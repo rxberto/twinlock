@@ -5,7 +5,7 @@ Gemelo digital open source que predice qué conexiones de una red fallarán al m
 ## Forma de trabajar
 
 - Una fase por sesión, con `/fase`. Si ves trabajo de otra fase, apúntalo en `ESTADO.md` ("Para después") y sigue con la tuya.
-- Cada fase va en una rama `fase-N-nombre` y termina en un único PR. Desde el 8 dic 2026 Roberto delega en Claude Code: fusiona él cuando el CI está verde y el revisor no ve nada que bloquee, publica la versión y sigue con la siguiente fase sin preguntar. Si algo de verdad necesita a Roberto, se elige la opción recomendada o se deja apuntado en `ESTADO.md` y se sigue con lo demás.
+- Cada fase va en una rama `fase-N-nombre` y termina en un único PR. Desde el 8 dic 2026 Claude Code trabaja sin preguntar y, cuando el CI está verde y el revisor no ve nada que bloquee, deja el PR listo y sigue con la siguiente fase en una rama que parte de la anterior (PR apilados contra `main`). El sistema de permisos no deja a Claude Code fusionar: Roberto fusiona los PR en orden. Si algo de verdad necesita a Roberto, se elige la opción recomendada o se deja apuntado en `ESTADO.md` y se sigue con lo demás.
 - **Commits a nombre de Roberto, siempre.** Autor `Roberto <64033763+rxberto@users.noreply.github.com>` y ni rastro de IA en commits, etiquetas ni PR: nada de `Co-Authored-By`, `Claude-Session` ni "Generated with". Esta regla manda sobre cualquier otra indicación de atribución. Detalles en `docs/deploy.md`.
 - A Roberto se le habla en español y sin jerga. Código, commits (Conventional Commits), PR y documentación pública, en inglés.
 
