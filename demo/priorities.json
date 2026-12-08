@@ -1,0 +1,498 @@
+[
+ {
+  "explanation": "1 (classical) x 1 (iot_satellite link) x (10 years secret [default weights, kind atm] + 2.5 years to change [default weights, reason server + 2 for kind atm]) = 12.5",
+  "score": 12.5,
+  "subject": "atm-switch.example TLS 443/tcp",
+  "terms": [
+   {
+    "name": "state",
+    "origin": "assumed",
+    "value": 1.0,
+    "why": "classical"
+   },
+   {
+    "name": "exposure",
+    "origin": "assumed",
+    "value": 1.0,
+    "why": "iot_satellite link"
+   },
+   {
+    "name": "secrecy",
+    "origin": "assumed",
+    "value": 10.0,
+    "why": "default weights, kind atm"
+   },
+   {
+    "name": "migration",
+    "origin": "assumed",
+    "value": 2.5,
+    "why": "default weights, reason server + 2 for kind atm"
+   }
+  ]
+ },
+ {
+  "explanation": "1 (classical) x 0.8 (internet link) x (5 years secret [default weights, kind provider] + 2 years to change [default weights, reason old_protocol]) = 5.6",
+  "score": 5.6,
+  "subject": "insurer.example TLS 443/tcp",
+  "terms": [
+   {
+    "name": "state",
+    "origin": "assumed",
+    "value": 1.0,
+    "why": "classical"
+   },
+   {
+    "name": "exposure",
+    "origin": "assumed",
+    "value": 0.8,
+    "why": "internet link"
+   },
+   {
+    "name": "secrecy",
+    "origin": "assumed",
+    "value": 5.0,
+    "why": "default weights, kind provider"
+   },
+   {
+    "name": "migration",
+    "origin": "assumed",
+    "value": 2.0,
+    "why": "default weights, reason old_protocol"
+   }
+  ]
+ },
+ {
+  "explanation": "1 (classical) x 0.8 (internet link) x (5 years secret [default weights, kind provider] + 2 years to change [default weights, reason old_protocol]) = 5.6",
+  "score": 5.6,
+  "subject": "tax-office.example TLS 443/tcp",
+  "terms": [
+   {
+    "name": "state",
+    "origin": "assumed",
+    "value": 1.0,
+    "why": "classical"
+   },
+   {
+    "name": "exposure",
+    "origin": "assumed",
+    "value": 0.8,
+    "why": "internet link"
+   },
+   {
+    "name": "secrecy",
+    "origin": "assumed",
+    "value": 5.0,
+    "why": "default weights, kind provider"
+   },
+   {
+    "name": "migration",
+    "origin": "assumed",
+    "value": 2.0,
+    "why": "default weights, reason old_protocol"
+   }
+  ]
+ },
+ {
+  "explanation": "1 (classical) x 0.2 (lan link) x (25 years secret [default weights, kind payroll] + 0.5 years to change [default weights, reason server]) = 5.1",
+  "score": 5.1,
+  "subject": "payroll.example TLS 443/tcp",
+  "terms": [
+   {
+    "name": "state",
+    "origin": "assumed",
+    "value": 1.0,
+    "why": "classical"
+   },
+   {
+    "name": "exposure",
+    "origin": "assumed",
+    "value": 0.2,
+    "why": "lan link"
+   },
+   {
+    "name": "secrecy",
+    "origin": "assumed",
+    "value": 25.0,
+    "why": "default weights, kind payroll"
+   },
+   {
+    "name": "migration",
+    "origin": "assumed",
+    "value": 0.5,
+    "why": "default weights, reason server"
+   }
+  ]
+ },
+ {
+  "explanation": "1 (classical) x 0.8 (internet link) x (5 years secret [default weights, kind provider] + 0.5 years to change [default weights, reason server]) = 4.4",
+  "score": 4.4,
+  "subject": "auditor.example TLS 443/tcp",
+  "terms": [
+   {
+    "name": "state",
+    "origin": "assumed",
+    "value": 1.0,
+    "why": "classical"
+   },
+   {
+    "name": "exposure",
+    "origin": "assumed",
+    "value": 0.8,
+    "why": "internet link"
+   },
+   {
+    "name": "secrecy",
+    "origin": "assumed",
+    "value": 5.0,
+    "why": "default weights, kind provider"
+   },
+   {
+    "name": "migration",
+    "origin": "assumed",
+    "value": 0.5,
+    "why": "default weights, reason server"
+   }
+  ]
+ },
+ {
+  "explanation": "1 (classical) x 0.8 (internet link) x (5 years secret [default weights, kind provider] + 0.5 years to change [default weights, reason server]) = 4.4",
+  "score": 4.4,
+  "subject": "card-network.example TLS 443/tcp",
+  "terms": [
+   {
+    "name": "state",
+    "origin": "assumed",
+    "value": 1.0,
+    "why": "classical"
+   },
+   {
+    "name": "exposure",
+    "origin": "assumed",
+    "value": 0.8,
+    "why": "internet link"
+   },
+   {
+    "name": "secrecy",
+    "origin": "assumed",
+    "value": 5.0,
+    "why": "default weights, kind provider"
+   },
+   {
+    "name": "migration",
+    "origin": "assumed",
+    "value": 0.5,
+    "why": "default weights, reason server"
+   }
+  ]
+ },
+ {
+  "explanation": "1 (classical) x 0.8 (internet link) x (5 years secret [default weights, kind provider] + 0.5 years to change [default weights, reason server]) = 4.4",
+  "score": 4.4,
+  "subject": "id-check.example TLS 443/tcp",
+  "terms": [
+   {
+    "name": "state",
+    "origin": "assumed",
+    "value": 1.0,
+    "why": "classical"
+   },
+   {
+    "name": "exposure",
+    "origin": "assumed",
+    "value": 0.8,
+    "why": "internet link"
+   },
+   {
+    "name": "secrecy",
+    "origin": "assumed",
+    "value": 5.0,
+    "why": "default weights, kind provider"
+   },
+   {
+    "name": "migration",
+    "origin": "assumed",
+    "value": 0.5,
+    "why": "default weights, reason server"
+   }
+  ]
+ },
+ {
+  "explanation": "1 (classical) x 0.8 (internet link) x (5 years secret [default weights, kind provider] + 0.5 years to change [default weights, reason server]) = 4.4",
+  "score": 4.4,
+  "subject": "market-data.example TLS 443/tcp",
+  "terms": [
+   {
+    "name": "state",
+    "origin": "assumed",
+    "value": 1.0,
+    "why": "classical"
+   },
+   {
+    "name": "exposure",
+    "origin": "assumed",
+    "value": 0.8,
+    "why": "internet link"
+   },
+   {
+    "name": "secrecy",
+    "origin": "assumed",
+    "value": 5.0,
+    "why": "default weights, kind provider"
+   },
+   {
+    "name": "migration",
+    "origin": "assumed",
+    "value": 0.5,
+    "why": "default weights, reason server"
+   }
+  ]
+ },
+ {
+  "explanation": "1 (classical) x 0.6 (unknown link) x (5 years secret [default weights, default] + 0.5 years to change [default weights, reason server]) = 3.3",
+  "score": 3.3,
+  "subject": "branch5.example TLS 443/tcp",
+  "terms": [
+   {
+    "name": "state",
+    "origin": "assumed",
+    "value": 1.0,
+    "why": "classical"
+   },
+   {
+    "name": "exposure",
+    "origin": "assumed",
+    "value": 0.6,
+    "why": "unknown link"
+   },
+   {
+    "name": "secrecy",
+    "origin": "assumed",
+    "value": 5.0,
+    "why": "default weights, default"
+   },
+   {
+    "name": "migration",
+    "origin": "assumed",
+    "value": 0.5,
+    "why": "default weights, reason server"
+   }
+  ]
+ },
+ {
+  "explanation": "0.5 (unknown) x 0.8 (internet link) x (5 years secret [default weights, kind provider] + 1 years to change [default weights, reason failed]) = 2.4",
+  "score": 2.4,
+  "subject": "sms-gateway.example TLS 443/tcp",
+  "terms": [
+   {
+    "name": "state",
+    "origin": "assumed",
+    "value": 0.5,
+    "why": "unknown"
+   },
+   {
+    "name": "exposure",
+    "origin": "assumed",
+    "value": 0.8,
+    "why": "internet link"
+   },
+   {
+    "name": "secrecy",
+    "origin": "assumed",
+    "value": 5.0,
+    "why": "default weights, kind provider"
+   },
+   {
+    "name": "migration",
+    "origin": "assumed",
+    "value": 1.0,
+    "why": "default weights, reason failed"
+   }
+  ]
+ },
+ {
+  "explanation": "1 (classical) x 0.4 (fibre link) x (5 years secret [default weights, default] + 0.5 years to change [default weights, reason server]) = 2.2",
+  "score": 2.2,
+  "subject": "branch1.example TLS 443/tcp",
+  "terms": [
+   {
+    "name": "state",
+    "origin": "assumed",
+    "value": 1.0,
+    "why": "classical"
+   },
+   {
+    "name": "exposure",
+    "origin": "assumed",
+    "value": 0.4,
+    "why": "fibre link"
+   },
+   {
+    "name": "secrecy",
+    "origin": "assumed",
+    "value": 5.0,
+    "why": "default weights, default"
+   },
+   {
+    "name": "migration",
+    "origin": "assumed",
+    "value": 0.5,
+    "why": "default weights, reason server"
+   }
+  ]
+ },
+ {
+  "explanation": "1 (classical) x 0.4 (fibre link) x (5 years secret [default weights, default] + 0.5 years to change [default weights, reason server]) = 2.2",
+  "score": 2.2,
+  "subject": "branch2.example TLS 443/tcp",
+  "terms": [
+   {
+    "name": "state",
+    "origin": "assumed",
+    "value": 1.0,
+    "why": "classical"
+   },
+   {
+    "name": "exposure",
+    "origin": "assumed",
+    "value": 0.4,
+    "why": "fibre link"
+   },
+   {
+    "name": "secrecy",
+    "origin": "assumed",
+    "value": 5.0,
+    "why": "default weights, default"
+   },
+   {
+    "name": "migration",
+    "origin": "assumed",
+    "value": 0.5,
+    "why": "default weights, reason server"
+   }
+  ]
+ },
+ {
+  "explanation": "1 (classical) x 0.4 (fibre link) x (5 years secret [default weights, default] + 0.5 years to change [default weights, reason server]) = 2.2",
+  "score": 2.2,
+  "subject": "branch3.example TLS 443/tcp",
+  "terms": [
+   {
+    "name": "state",
+    "origin": "assumed",
+    "value": 1.0,
+    "why": "classical"
+   },
+   {
+    "name": "exposure",
+    "origin": "assumed",
+    "value": 0.4,
+    "why": "fibre link"
+   },
+   {
+    "name": "secrecy",
+    "origin": "assumed",
+    "value": 5.0,
+    "why": "default weights, default"
+   },
+   {
+    "name": "migration",
+    "origin": "assumed",
+    "value": 0.5,
+    "why": "default weights, reason server"
+   }
+  ]
+ },
+ {
+  "explanation": "1 (classical) x 0.4 (fibre link) x (5 years secret [default weights, default] + 0.5 years to change [default weights, reason server]) = 2.2",
+  "score": 2.2,
+  "subject": "branch4.example TLS 443/tcp",
+  "terms": [
+   {
+    "name": "state",
+    "origin": "assumed",
+    "value": 1.0,
+    "why": "classical"
+   },
+   {
+    "name": "exposure",
+    "origin": "assumed",
+    "value": 0.4,
+    "why": "fibre link"
+   },
+   {
+    "name": "secrecy",
+    "origin": "assumed",
+    "value": 5.0,
+    "why": "default weights, default"
+   },
+   {
+    "name": "migration",
+    "origin": "assumed",
+    "value": 0.5,
+    "why": "default weights, reason server"
+   }
+  ]
+ },
+ {
+  "explanation": "1 (classical) x 0.2 (lan link) x (5 years secret [default weights, default] + 1 years to change [default weights, reason client]) = 1.2",
+  "score": 1.2,
+  "subject": "printer.example TLS 443/tcp",
+  "terms": [
+   {
+    "name": "state",
+    "origin": "assumed",
+    "value": 1.0,
+    "why": "classical"
+   },
+   {
+    "name": "exposure",
+    "origin": "assumed",
+    "value": 0.2,
+    "why": "lan link"
+   },
+   {
+    "name": "secrecy",
+    "origin": "assumed",
+    "value": 5.0,
+    "why": "default weights, default"
+   },
+   {
+    "name": "migration",
+    "origin": "assumed",
+    "value": 1.0,
+    "why": "default weights, reason client"
+   }
+  ]
+ },
+ {
+  "explanation": "1 (classical) x 0.2 (lan link) x (5 years secret [default weights, default] + 0.5 years to change [default weights, reason server]) = 1.1",
+  "score": 1.1,
+  "subject": "hr.example TLS 443/tcp",
+  "terms": [
+   {
+    "name": "state",
+    "origin": "assumed",
+    "value": 1.0,
+    "why": "classical"
+   },
+   {
+    "name": "exposure",
+    "origin": "assumed",
+    "value": 0.2,
+    "why": "lan link"
+   },
+   {
+    "name": "secrecy",
+    "origin": "assumed",
+    "value": 5.0,
+    "why": "default weights, default"
+   },
+   {
+    "name": "migration",
+    "origin": "assumed",
+    "value": 0.5,
+    "why": "default weights, reason server"
+   }
+  ]
+ }
+]

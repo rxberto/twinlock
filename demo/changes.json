@@ -1,0 +1,68 @@
+[
+ {
+  "after": "X25519MLKEM768",
+  "before": "x25519",
+  "kind": "group_changed",
+  "subject": "mail.example TLS 993/tcp"
+ },
+ {
+  "after": null,
+  "before": null,
+  "kind": "link_gone",
+  "subject": "203.0.113.87 -> atm-switch.example TLS 443/tcp"
+ },
+ {
+  "after": null,
+  "before": null,
+  "kind": "link_gone",
+  "subject": "203.0.113.88 -> atm-switch.example TLS 443/tcp"
+ },
+ {
+  "after": null,
+  "before": null,
+  "kind": "link_gone",
+  "subject": "203.0.113.89 -> atm-switch.example TLS 443/tcp"
+ },
+ {
+  "after": null,
+  "before": null,
+  "kind": "machine_appeared",
+  "subject": "branch5.example"
+ },
+ {
+  "after": null,
+  "before": null,
+  "kind": "machine_gone",
+  "subject": "203.0.113.87"
+ },
+ {
+  "after": null,
+  "before": null,
+  "kind": "machine_gone",
+  "subject": "203.0.113.88"
+ },
+ {
+  "after": null,
+  "before": null,
+  "kind": "machine_gone",
+  "subject": "203.0.113.89"
+ },
+ {
+  "after": null,
+  "before": null,
+  "kind": "service_appeared",
+  "subject": "branch5.example TLS 443/tcp"
+ },
+ {
+  "after": "pq",
+  "before": "classical",
+  "kind": "state_changed",
+  "subject": "mail.example TLS 993/tcp"
+ },
+ {
+  "after": "TLS 1.3",
+  "before": "TLS 1.2",
+  "kind": "version_changed",
+  "subject": "payroll.example TLS 443/tcp"
+ }
+]

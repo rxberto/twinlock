@@ -1,0 +1,532 @@
+[
+ {
+  "certificate": null,
+  "clients": 57,
+  "groups": [
+   "x25519"
+  ],
+  "id": "alias:atm-switch.example|443/tcp/tls",
+  "machine": "atm-switch.example",
+  "machine_key": "alias:atm-switch.example",
+  "port": 443,
+  "profiles": [
+   "4g",
+   "iot_satellite",
+   "satellite"
+  ],
+  "protocol": "tls",
+  "reasons": [
+   "server"
+  ],
+  "state": "classical",
+  "transport": "tcp",
+  "versions": [
+   "TLS 1.3"
+  ]
+ },
+ {
+  "certificate": null,
+  "clients": 2,
+  "groups": [
+   "x25519"
+  ],
+  "id": "ip:203.0.113.209|443/tcp/tls",
+  "machine": "auditor.example",
+  "machine_key": "ip:203.0.113.209",
+  "port": 443,
+  "profiles": [
+   "internet"
+  ],
+  "protocol": "tls",
+  "reasons": [
+   "server"
+  ],
+  "state": "classical",
+  "transport": "tcp",
+  "versions": [
+   "TLS 1.3"
+  ]
+ },
+ {
+  "certificate": null,
+  "clients": 11,
+  "groups": [
+   "x25519"
+  ],
+  "id": "ip:192.0.2.1|443/tcp/tls",
+  "machine": "branch1.example",
+  "machine_key": "ip:192.0.2.1",
+  "port": 443,
+  "profiles": [
+   "fibre"
+  ],
+  "protocol": "tls",
+  "reasons": [
+   "server"
+  ],
+  "state": "classical",
+  "transport": "tcp",
+  "versions": [
+   "TLS 1.3"
+  ]
+ },
+ {
+  "certificate": null,
+  "clients": 11,
+  "groups": [
+   "x25519"
+  ],
+  "id": "ip:192.0.2.65|443/tcp/tls",
+  "machine": "branch2.example",
+  "machine_key": "ip:192.0.2.65",
+  "port": 443,
+  "profiles": [
+   "fibre"
+  ],
+  "protocol": "tls",
+  "reasons": [
+   "server"
+  ],
+  "state": "classical",
+  "transport": "tcp",
+  "versions": [
+   "TLS 1.3"
+  ]
+ },
+ {
+  "certificate": null,
+  "clients": 11,
+  "groups": [
+   "x25519"
+  ],
+  "id": "ip:192.0.2.129|443/tcp/tls",
+  "machine": "branch3.example",
+  "machine_key": "ip:192.0.2.129",
+  "port": 443,
+  "profiles": [
+   "fibre"
+  ],
+  "protocol": "tls",
+  "reasons": [
+   "server"
+  ],
+  "state": "classical",
+  "transport": "tcp",
+  "versions": [
+   "TLS 1.3"
+  ]
+ },
+ {
+  "certificate": null,
+  "clients": 11,
+  "groups": [
+   "x25519"
+  ],
+  "id": "ip:192.0.2.193|443/tcp/tls",
+  "machine": "branch4.example",
+  "machine_key": "ip:192.0.2.193",
+  "port": 443,
+  "profiles": [
+   "fibre"
+  ],
+  "protocol": "tls",
+  "reasons": [
+   "server"
+  ],
+  "state": "classical",
+  "transport": "tcp",
+  "versions": [
+   "TLS 1.3"
+  ]
+ },
+ {
+  "certificate": null,
+  "clients": 0,
+  "groups": [
+   "x25519"
+  ],
+  "id": "ip:198.51.100.30|443/tcp/tls",
+  "machine": "branch5.example",
+  "machine_key": "ip:198.51.100.30",
+  "port": 443,
+  "profiles": [],
+  "protocol": "tls",
+  "reasons": [
+   "server"
+  ],
+  "state": "classical",
+  "transport": "tcp",
+  "versions": [
+   "TLS 1.3"
+  ]
+ },
+ {
+  "certificate": null,
+  "clients": 2,
+  "groups": [
+   "x25519"
+  ],
+  "id": "ip:203.0.113.201|443/tcp/tls",
+  "machine": "card-network.example",
+  "machine_key": "ip:203.0.113.201",
+  "port": 443,
+  "profiles": [
+   "internet"
+  ],
+  "protocol": "tls",
+  "reasons": [
+   "server"
+  ],
+  "state": "classical",
+  "transport": "tcp",
+  "versions": [
+   "TLS 1.3"
+  ]
+ },
+ {
+  "certificate": null,
+  "clients": 1,
+  "groups": [
+   "X25519MLKEM768"
+  ],
+  "id": "ip:203.0.113.202|443/tcp/tls",
+  "machine": "cloud-backup.example",
+  "machine_key": "ip:203.0.113.202",
+  "port": 443,
+  "profiles": [
+   "internet"
+  ],
+  "protocol": "tls",
+  "reasons": [
+   "ok"
+  ],
+  "state": "pq",
+  "transport": "tcp",
+  "versions": [
+   "TLS 1.3"
+  ]
+ },
+ {
+  "certificate": null,
+  "clients": 29,
+  "groups": [
+   "mlkem768x25519-sha256"
+  ],
+  "id": "ip:198.51.100.14|22/tcp/ssh",
+  "machine": "files.example",
+  "machine_key": "ip:198.51.100.14",
+  "port": 22,
+  "profiles": [
+   "fibre",
+   "lan"
+  ],
+  "protocol": "ssh",
+  "reasons": [
+   "ok"
+  ],
+  "state": "pq",
+  "transport": "tcp",
+  "versions": [
+   "SSH 2.0"
+  ]
+ },
+ {
+  "certificate": null,
+  "clients": 33,
+  "groups": [
+   "x25519"
+  ],
+  "id": "ip:198.51.100.15|443/tcp/tls",
+  "machine": "hr.example",
+  "machine_key": "ip:198.51.100.15",
+  "port": 443,
+  "profiles": [
+   "lan"
+  ],
+  "protocol": "tls",
+  "reasons": [
+   "server"
+  ],
+  "state": "classical",
+  "transport": "tcp",
+  "versions": [
+   "TLS 1.3"
+  ]
+ },
+ {
+  "certificate": null,
+  "clients": 1,
+  "groups": [
+   "x25519"
+  ],
+  "id": "ip:203.0.113.206|443/tcp/tls",
+  "machine": "id-check.example",
+  "machine_key": "ip:203.0.113.206",
+  "port": 443,
+  "profiles": [
+   "internet"
+  ],
+  "protocol": "tls",
+  "reasons": [
+   "server"
+  ],
+  "state": "classical",
+  "transport": "tcp",
+  "versions": [
+   "TLS 1.3"
+  ]
+ },
+ {
+  "certificate": null,
+  "clients": 1,
+  "groups": [
+   "x25519"
+  ],
+  "id": "ip:203.0.113.208|443/tcp/tls",
+  "machine": "insurer.example",
+  "machine_key": "ip:203.0.113.208",
+  "port": 443,
+  "profiles": [
+   "internet"
+  ],
+  "protocol": "tls",
+  "reasons": [
+   "old_protocol"
+  ],
+  "state": "classical",
+  "transport": "tcp",
+  "versions": [
+   "TLS 1.2"
+  ]
+ },
+ {
+  "certificate": "ecdsa-with-SHA256",
+  "clients": 118,
+  "groups": [
+   "X25519MLKEM768"
+  ],
+  "id": "ip:198.51.100.10|443/tcp/tls",
+  "machine": "intranet.example",
+  "machine_key": "ip:198.51.100.10",
+  "port": 443,
+  "profiles": [
+   "fibre",
+   "lan"
+  ],
+  "protocol": "tls",
+  "reasons": [
+   "ok"
+  ],
+  "state": "pq",
+  "transport": "tcp",
+  "versions": [
+   "TLS 1.3"
+  ]
+ },
+ {
+  "certificate": null,
+  "clients": 2,
+  "groups": [
+   "X25519MLKEM768"
+  ],
+  "id": "ip:203.0.113.205|443/tcp/tls",
+  "machine": "mail-relay.example",
+  "machine_key": "ip:203.0.113.205",
+  "port": 443,
+  "profiles": [
+   "internet"
+  ],
+  "protocol": "tls",
+  "reasons": [
+   "ok"
+  ],
+  "state": "pq",
+  "transport": "tcp",
+  "versions": [
+   "TLS 1.3"
+  ]
+ },
+ {
+  "certificate": null,
+  "clients": 118,
+  "groups": [
+   "X25519MLKEM768"
+  ],
+  "id": "alias:mail.example|993/tcp/tls",
+  "machine": "mail.example",
+  "machine_key": "alias:mail.example",
+  "port": 993,
+  "profiles": [
+   "fibre",
+   "lan"
+  ],
+  "protocol": "tls",
+  "reasons": [
+   "ok"
+  ],
+  "state": "pq",
+  "transport": "tcp",
+  "versions": [
+   "TLS 1.3"
+  ]
+ },
+ {
+  "certificate": null,
+  "clients": 2,
+  "groups": [
+   "x25519"
+  ],
+  "id": "ip:203.0.113.203|443/tcp/tls",
+  "machine": "market-data.example",
+  "machine_key": "ip:203.0.113.203",
+  "port": 443,
+  "profiles": [
+   "internet"
+  ],
+  "protocol": "tls",
+  "reasons": [
+   "server"
+  ],
+  "state": "classical",
+  "transport": "tcp",
+  "versions": [
+   "TLS 1.3"
+  ]
+ },
+ {
+  "certificate": null,
+  "clients": 2,
+  "groups": [
+   "X25519MLKEM768"
+  ],
+  "id": "ip:203.0.113.207|443/tcp/tls",
+  "machine": "payments.example",
+  "machine_key": "ip:203.0.113.207",
+  "port": 443,
+  "profiles": [
+   "internet"
+  ],
+  "protocol": "tls",
+  "reasons": [
+   "ok"
+  ],
+  "state": "pq",
+  "transport": "tcp",
+  "versions": [
+   "TLS 1.3"
+  ]
+ },
+ {
+  "certificate": null,
+  "clients": 31,
+  "groups": [
+   "x25519"
+  ],
+  "id": "alias:payroll.example|443/tcp/tls",
+  "machine": "payroll.example",
+  "machine_key": "alias:payroll.example",
+  "port": 443,
+  "profiles": [
+   "lan"
+  ],
+  "protocol": "tls",
+  "reasons": [
+   "server"
+  ],
+  "state": "classical",
+  "transport": "tcp",
+  "versions": [
+   "TLS 1.3"
+  ]
+ },
+ {
+  "certificate": null,
+  "clients": 26,
+  "groups": [
+   "secp256r1"
+  ],
+  "id": "ip:198.51.100.13|443/tcp/tls",
+  "machine": "printer.example",
+  "machine_key": "ip:198.51.100.13",
+  "port": 443,
+  "profiles": [
+   "lan"
+  ],
+  "protocol": "tls",
+  "reasons": [
+   "client"
+  ],
+  "state": "classical",
+  "transport": "tcp",
+  "versions": [
+   "TLS 1.3"
+  ]
+ },
+ {
+  "certificate": null,
+  "clients": 1,
+  "groups": [],
+  "id": "ip:203.0.113.204|443/tcp/tls",
+  "machine": "sms-gateway.example",
+  "machine_key": "ip:203.0.113.204",
+  "port": 443,
+  "profiles": [
+   "internet"
+  ],
+  "protocol": "tls",
+  "reasons": [
+   "failed"
+  ],
+  "state": "unknown",
+  "transport": "tcp",
+  "versions": [
+   "TLS 1.3"
+  ]
+ },
+ {
+  "certificate": null,
+  "clients": 1,
+  "groups": [
+   "x25519"
+  ],
+  "id": "ip:203.0.113.200|443/tcp/tls",
+  "machine": "tax-office.example",
+  "machine_key": "ip:203.0.113.200",
+  "port": 443,
+  "profiles": [
+   "internet"
+  ],
+  "protocol": "tls",
+  "reasons": [
+   "old_protocol"
+  ],
+  "state": "classical",
+  "transport": "tcp",
+  "versions": [
+   "TLS 1.2"
+  ]
+ },
+ {
+  "certificate": null,
+  "clients": 33,
+  "groups": [
+   "X25519MLKEM768"
+  ],
+  "id": "ip:198.51.100.16|443/tcp/tls",
+  "machine": "vpn.example",
+  "machine_key": "ip:198.51.100.16",
+  "port": 443,
+  "profiles": [
+   "lan"
+  ],
+  "protocol": "tls",
+  "reasons": [
+   "ok"
+  ],
+  "state": "pq",
+  "transport": "tcp",
+  "versions": [
+   "TLS 1.3"
+  ]
+ }
+]

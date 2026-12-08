@@ -1,0 +1,19 @@
+{
+ "at": "2026-11-08T00:00:00Z",
+ "forget_after_days": 30.0,
+ "links_active": 504,
+ "machines_active": 198,
+ "machines_inactive": 3,
+ "origins": {
+  "forget_after_days": "assumed (default weights)",
+  "links_active": "measured",
+  "machines_active": "measured",
+  "machines_inactive": "measured",
+  "services": "measured"
+ },
+ "services": {
+  "classical": 15,
+  "pq": 7,
+  "unknown": 1
+ }
+}
