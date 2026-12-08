@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="699" height="558" viewBox="0 0 699 558" role="img" aria-label="Output of twinlock scan examples/office.pcapng">
+<rect width="699" height="558" rx="10" fill="#0d1117"/>
+<rect width="699" height="28" rx="10" fill="#161b22"/>
+<rect y="18" width="699" height="10" fill="#161b22"/>
+<circle cx="18" cy="14" r="6" fill="#ff5f56"/>
+<circle cx="38" cy="14" r="6" fill="#ffbd2e"/>
+<circle cx="58" cy="14" r="6" fill="#27c93f"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" fill="#e6edf3">
+<text x="18" y="60" fill="#8b949e">$ twinlock scan examples/office.pcapng</text>
+<text x="18" y="79">STATE     SERVER                NAME                 KEY EXCHANGE</text>
+<text x="18" y="98">-------------------------------------------------------------------------------</text>
+<text x="18" y="117"><tspan fill="#3fb950" font-weight="bold">PQ</tspan>        198.51.100.10:443     intranet.example     X25519MLKEM768</text>
+<text x="18" y="136" fill="#8b949e">          TLS 1.3, server chose post-quantum</text>
+<text x="18" y="155"><tspan fill="#f0883e" font-weight="bold">CLASSICAL</tspan> 198.51.100.11:993     mail.example         x25519</text>
+<text x="18" y="174" fill="#8b949e">          TLS 1.3, server refused post-quantum</text>
+<text x="18" y="193"><tspan fill="#f0883e" font-weight="bold">CLASSICAL</tspan> 198.51.100.12:443     payroll.example      x25519</text>
+<text x="18" y="212" fill="#8b949e">          TLS 1.2, protocol too old for post-quantum</text>
+<text x="18" y="231"><tspan fill="#f0883e" font-weight="bold">CLASSICAL</tspan> 198.51.100.13:443     printer.example      secp256r1</text>
+<text x="18" y="250" fill="#8b949e">          TLS 1.3, client did not ask for it</text>
+<text x="18" y="269"><tspan fill="#d29922" font-weight="bold">UNKNOWN</tspan>   203.0.113.40:443      backup.example       -</text>
+<text x="18" y="288" fill="#8b949e">          TLS, no server answer seen</text>
+<text x="18" y="307" fill="#8b949e">          likely: the offer needed 2 packets (1501 bytes, measured) and was</text>
+<text x="18" y="326" fill="#8b949e">          never acknowledged; some older equipment drops what does not fit in</text>
+<text x="18" y="345" fill="#8b949e">          one</text>
+<text x="18" y="364"><tspan fill="#d29922" font-weight="bold">UNKNOWN</tspan>   203.0.113.43:443      partner.example      -</text>
+<text x="18" y="383" fill="#8b949e">          TLS, handshake failed: server sent handshake_failure</text>
+<text x="18" y="402" fill="#8b949e">          likely: the client offered only post-quantum groups</text>
+<text x="18" y="421"><tspan fill="#3fb950" font-weight="bold">PQ</tspan>        203.0.113.41:22       -                    mlkem768x25519-sha256</text>
+<text x="18" y="440" fill="#8b949e">          SSH 2.0, server chose post-quantum</text>
+<text x="18" y="459"><tspan fill="#f0883e" font-weight="bold">CLASSICAL</tspan> 203.0.113.42:22       -                    ecdh-sha2-nistp256</text>
+<text x="18" y="478" fill="#8b949e">          SSH 2.0, server refused post-quantum</text>
+<text x="18" y="497"></text>
+<text x="18" y="516">8 connections: 2 post-quantum, 4 classical, 2 unknown. Most classical ones are</text>
+<text x="18" y="535">held back by servers that refuse it (2). 1 could not connect at all.</text>
+</g>
+</svg>

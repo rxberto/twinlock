@@ -1,0 +1,63 @@
+# Architecture
+
+Twinlock is split in two layers, and the arrow only goes one way:
+
+```mermaid
+flowchart LR
+  subgraph adapters["adapters: talk to the outside world"]
+    F["capture<br/>pcap, pcapng, link and IP layers,<br/>TCP reassembly"]
+    P["protocols<br/>TLS, SSH, QUIC Initial parsers"]
+    R["report<br/>table and JSON"]
+  end
+  subgraph core["core: decide, never read"]
+    H["handshake<br/>facts from a handshake"]
+    V["verdict<br/>pq, classical or unknown, and why"]
+    G["registry<br/>which algorithms resist a quantum computer"]
+  end
+  F --> S["scan<br/>the pipeline"]
+  P --> S
+  S --> V
+  P --> H
+  V --> H
+  V --> G
+  S --> R
+```
+
+- **core** holds the rules. It never opens a file, a socket or a clock, so a verdict cannot depend on how bytes were read. `tests/unit/test_architecture.py` fails if a core module imports anything else.
+- **adapters** turn the outside world into facts and verdicts back into text. Network data is untrusted here: parsers are fuzzed (`tests/unit/test_fuzz.py`) and every name is escaped before it reaches a terminal.
+- **scan** wires them together: capture file, packets, TCP streams, handshakes, verdicts.
+
+## Map of the code
+
+| Path | What it does | Since |
+|---|---|---|
+| `src/twinlock/core/registry.py` | IANA TLS groups, SSH methods, TLS versions and alerts; which are post-quantum | 0.2 |
+| `src/twinlock/core/handshake.py` | ClientHello, ServerHello, server flight and SSH KEXINIT as plain data | 0.2 |
+| `src/twinlock/core/verdict.py` | The verdict rules for TLS (and QUIC) and SSH | 0.2 |
+| `src/twinlock/adapters/capture/` | pcap/pcapng files, Ethernet/VLAN/loopback/cooked, IPv4/IPv6, TCP reassembly | 0.2 |
+| `src/twinlock/adapters/protocols/` | TLS records and hellos, SSH KEXINIT, QUIC Initial decryption | 0.2 |
+| `src/twinlock/adapters/report.py` | The table people read and the versioned JSON ([schema](../schema/scan-v1.json)) | 0.2 |
+| `src/twinlock/scan.py` | The pipeline | 0.2 |
+| `src/twinlock/cli.py` | `twinlock` command line | 0.1 |
+
+## Tests
+
+| Folder | What it proves |
+|---|---|
+| `tests/scenarios/` | Every situation as data: a capture made by real stacks (Go, `x/crypto/ssh`, `quic-go`) plus a JSON with what Twinlock must say and a sentence on why. Adding a scenario needs no test code. Also: with the server's packets removed, nothing is judged. |
+| `tests/unit/` | One piece at a time: QUIC key vectors from the RFCs, fuzzing, hand-made hostile captures, the layer rule. |
+| `tests/integration/` | The whole tool: the command line, agreement with Wireshark's `tshark`, a 100 MB capture, the built package. |
+
+The generator for the scenarios is in [`tools/fixtures`](../../tools/fixtures/README.md). Expected values never come from Twinlock's own reader.
+
+## What comes next
+
+Each piece is created in the phase that fills it, never as an empty folder:
+
+| Piece | Phase |
+|---|---|
+| Probes of listed hosts, certificate chains, CBOM export, report in Spanish | 3. Inventory |
+| The twin: a SQLite file with history and dependencies | 4. Twin |
+| A map in the browser | 5. Interface |
+| Simulator of post-quantum handshakes over different links | 6–7 |
+| Migration plan with explanations | 8 |

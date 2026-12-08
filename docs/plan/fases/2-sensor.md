@@ -32,7 +32,7 @@ Casos mínimos: híbrido aceptado; servidor que lo rechaza; cliente que no lo of
 
 ## Criterios de aceptación
 
-- [ ] `uv run pytest -q tests/sensor` pasa con todos los casos anteriores.
+- [ ] `uv run pytest -q tests/scenarios tests/unit` pasa con todos los casos anteriores.
 - [ ] **Nunca miente a favor:** quitando las respuestas del servidor de cualquier captura, ninguna conexión sale `pq` ni `classical`.
 - [ ] Con 500 capturas dañadas al azar (Hypothesis) no se cae ni se cuelga.
 - [ ] En CI, `tshark` da el mismo grupo que Twinlock en todas las capturas TLS de prueba.

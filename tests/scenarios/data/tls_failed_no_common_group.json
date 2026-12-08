@@ -1,0 +1,25 @@
+{
+  "capture": "tls_failed_no_common_group.pcap",
+  "description": "Client offers only X25519MLKEM768; the server knows no post-quantum group and refuses with an alert.",
+  "source": "tools/fixtures: Go crypto/tls, golang.org/x/crypto/ssh and quic-go over local sockets",
+  "connections": [
+    {
+      "client": "192.0.2.10",
+      "server": "198.51.100.20",
+      "port": 443,
+      "sni": "pq-only.example",
+      "protocol": "tls",
+      "version": null,
+      "group": null,
+      "group_code": null,
+      "state": "unknown",
+      "reason": "failed",
+      "resumed": false,
+      "ech": false,
+      "alert": "handshake_failure",
+      "hello_size": 1454,
+      "hello_packets": 1,
+      "hint": "pq_only"
+    }
+  ]
+}

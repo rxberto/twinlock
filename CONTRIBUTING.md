@@ -44,7 +44,9 @@ Mark tests that take more than a few seconds with `@pytest.mark.slow`.
 
 ## Test data
 
-Only synthetic captures under 200 KB, with `.example` domains and documentation IP ranges (192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24). Never a real capture.
+Only synthetic captures under 200 KB, with `.example` domains and documentation IP ranges (192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24, 2001:db8::/32). Never a real capture.
+
+The scenarios in `tests/scenarios/data` and the example in `examples/` are made by real handshakes in Go (`tools/fixtures`, see its README). To add a case, add it there and regenerate; never write the expected JSON by hand from Twinlock's output.
 
 ## Conduct and security
 

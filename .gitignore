@@ -21,8 +21,10 @@ playwright-report/
 # Local data: real captures and twins never go to the repo
 *.pcap
 *.pcapng
-!tests/fixtures/**/*.pcap
-!tests/fixtures/**/*.pcapng
+!tests/scenarios/data/*.pcap
+!examples/*.pcap
+!tests/scenarios/data/*.pcapng
+!examples/*.pcapng
 *.sqlite
 *.sqlite3
 .env

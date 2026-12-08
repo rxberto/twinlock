@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/rxberto/twinlock/blob/main/docs/schema/scan-v1.json",
+  "title": "Twinlock scan result, version 1",
+  "description": "Output of `twinlock scan FILE --json`. New optional fields may be added within version 1; anything else bumps schema_version.",
+  "type": "object",
+  "required": ["$schema", "schema_version", "twinlock_version", "capture", "frames", "truncated", "other_flows", "summary", "connections"],
+  "properties": {
+    "$schema": {"type": "string"},
+    "schema_version": {"const": 1},
+    "twinlock_version": {"type": "string"},
+    "capture": {"type": "string", "description": "File name of the capture (no directories)."},
+    "frames": {"type": "integer", "minimum": 0},
+    "truncated": {"type": "boolean", "description": "The file ended in the middle of a packet."},
+    "other_flows": {"type": "integer", "minimum": 0, "description": "TCP/UDP flows that were not TLS, SSH or QUIC."},
+    "summary": {
+      "type": "object",
+      "required": ["connections", "pq", "classical", "unknown"],
+      "properties": {
+        "connections": {"type": "integer"},
+        "pq": {"type": "integer"},
+        "classical": {"type": "integer"},
+        "unknown": {"type": "integer"}
+      }
+    },
+    "connections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["client", "server", "port", "sni", "protocol", "version", "group", "group_code", "state", "reason", "resumed", "ech", "draft", "alert", "hello_size", "hello_packets", "hint"],
+        "properties": {
+          "client": {"type": "string", "description": "Client IP address."},
+          "server": {"type": "string", "description": "Server IP address."},
+          "port": {"type": "integer", "description": "Server port."},
+          "sni": {"type": ["string", "null"], "description": "Server name as sent by the client. Untrusted: written by whoever sent the ClientHello."},
+          "protocol": {"enum": ["tls", "ssh", "quic"]},
+          "version": {"type": ["string", "null"], "examples": ["TLS 1.3", "TLS 1.2", "SSH 2.0", "QUIC v1"]},
+          "group": {"type": ["string", "null"], "description": "Key exchange chosen by the server: IANA TLS group name or SSH method name."},
+          "group_code": {"type": ["integer", "null"], "description": "IANA TLS Supported Groups code (TLS and QUIC only)."},
+          "state": {"enum": ["pq", "classical", "unknown"]},
+          "reason": {"enum": ["ok", "server", "client", "old_protocol", "partial", "no_answer", "resumed", "unsupported", "failed", "invalid"]},
+          "resumed": {"type": "boolean"},
+          "ech": {"type": "boolean", "description": "Encrypted Client Hello: sni is the public cover name, not the real one."},
+          "draft": {"type": "boolean", "description": "Post-quantum through a pre-standard Kyber code point."},
+          "alert": {"type": ["string", "null"], "description": "IANA name of the TLS alert the server sent instead of finishing the handshake (reason failed)."},
+          "hello_size": {"type": ["integer", "null"], "description": "Size in bytes of the client's first ClientHello (TLS over TCP only)."},
+          "hello_packets": {"type": ["integer", "null"], "description": "TCP segments that carried that ClientHello."},
+          "hint": {"enum": ["pq_only", "large_hello", null], "description": "A likely cause, not a verdict: pq_only = the client offered only post-quantum groups; large_hello = no answer to a ClientHello that needed more than one packet."}
+        }
+      }
+    }
+  }
+}

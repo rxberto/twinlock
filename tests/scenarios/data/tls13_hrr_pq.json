@@ -1,0 +1,25 @@
+{
+  "capture": "tls13_hrr_pq.pcap",
+  "description": "Key share only for X25519MLKEM768; the server asks again (HelloRetryRequest) for SecP256r1MLKEM768.",
+  "source": "tools/fixtures: Go crypto/tls, golang.org/x/crypto/ssh and quic-go over local sockets",
+  "connections": [
+    {
+      "client": "192.0.2.10",
+      "server": "198.51.100.20",
+      "port": 443,
+      "sni": "hrr-pq.example",
+      "protocol": "tls",
+      "version": "TLS 1.3",
+      "group": "SecP256r1MLKEM768",
+      "group_code": 4587,
+      "state": "pq",
+      "reason": "ok",
+      "resumed": false,
+      "ech": false,
+      "alert": null,
+      "hello_size": 1455,
+      "hello_packets": 1,
+      "hint": null
+    }
+  ]
+}

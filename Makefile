@@ -14,7 +14,7 @@ help:
 	echo "make check     style, types and fast tests"
 	echo "make fix       fix style and formatting"
 	echo "make test-all  every test, slow ones included"
-	echo "make demo      run Twinlock"
+	echo "make demo      scan the example capture of a small office"
 
 setup:
 	if [ ! -x "$(UV)" ]; then \
@@ -42,4 +42,4 @@ test-all: check
 	$(call QUIET,python3 scripts/repo_status.py --check,repo_status)
 
 demo:
-	$(RUN) twinlock --version
+	$(RUN) twinlock scan examples/office.pcapng
