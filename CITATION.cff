@@ -7,7 +7,7 @@ abstract: >-
   to post-quantum cryptography. Passive, local, open source.
 authors:
   - alias: rxberto
-version: 0.5.0
+version: 0.6.0
 license: Apache-2.0
 repository-code: "https://github.com/rxberto/twinlock"
 url: "https://github.com/rxberto/twinlock"

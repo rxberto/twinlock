@@ -47,3 +47,18 @@ test("phone", async ({ browser, baseURL }) => {
   await page.screenshot({ path: `${OUT}ui-phone.jpg`, type: "jpeg", quality: 78 });
   await page.close();
 });
+
+test("what if", async ({ browser, baseURL }) => {
+  const page = await browser.newPage({
+    baseURL: baseURL ?? "",
+    locale: "en-GB",
+    viewport: { width: 1280, height: 1000 },
+    deviceScaleFactor: 2,
+  });
+  await page.goto("./#/whatif");
+  await page.getByTestId("whatif-change").selectOption("hybrid-mldsa87-full");
+  await page.getByLabel("Machines also show their own certificate").check();
+  await expect(page.getByTestId("whatif-headline")).toContainText("break");
+  await page.screenshot({ path: `${OUT}ui-whatif.jpg`, type: "jpeg", quality: 78 });
+  await page.close();
+});

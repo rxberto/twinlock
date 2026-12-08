@@ -4,6 +4,22 @@ All notable changes to Twinlock are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-08
+
+### Added
+
+- `twinlock simulate` answers "what breaks if I change the cryptography?": for every link of the twin, or for one kind of link with `--profile`, how long a connection takes today and after the change (median and 95th percentile), the bytes each way, how often it fails, and whether it stays fine, gets slower or breaks, with the cause. `--json` for machines.
+- Changes: hybrid X25519MLKEM768 key exchange, ML-DSA-44, -65 and -87 certificates, a long chain, client certificates, and middleboxes that drop ClientHellos split in two.
+- Link profiles with their sources (fibre, ADSL, Wi-Fi, internet, 4G, 5G, low-orbit and geostationary satellite, narrowband satellite for machines), in `examples/links.toml`. Every number says if it was measured, modelled or assumed; `--links` replaces them.
+- `GET /api/v1/simulate` in the local API, and a "What if I change it?" page in the interface and the public demo: the map marks each group as staying fine, slower or broken, and each case lists its inputs with their origin.
+- A lab (`tools/lab`, `scripts/lab.py`): real Go TLS connections between two containers through Linux netem. The model is fitted on made-up links and checked on the eight shipped profiles; the comparison is in `docs/simulator/calibration.md`. A CI job runs the lab on every change.
+
+### Changed
+
+- The alias file accepts the link profiles `wifi`, `adsl`, `leo`, `geo` and `iot_satellite`; the priority weights give each an exposure. A plain `satellite` is simulated as geostationary, the slower kind.
+- In the example bank, half the cash machines by satellite use a narrowband satellite link.
+- Dependabot no longer proposes TypeScript 7 until the tool that writes the interface's API types accepts it.
+
 ## [0.5.0] - 2026-12-08
 
 ### Added
@@ -70,7 +86,8 @@ All notable changes to Twinlock are documented here. The format follows [Keep a 
 - README in English and Spanish, each with a plain-words explanation and a detailed one.
 - Contributing guide, security policy with private reporting, code of conduct, issue templates and citation file.
 
-[Unreleased]: https://github.com/rxberto/twinlock/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/rxberto/twinlock/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/rxberto/twinlock/releases/tag/v0.6.0
 [0.5.0]: https://github.com/rxberto/twinlock/releases/tag/v0.5.0
 [0.4.0]: https://github.com/rxberto/twinlock/releases/tag/v0.4.0
 [0.3.0]: https://github.com/rxberto/twinlock/releases/tag/v0.3.0
