@@ -27,7 +27,8 @@ git log --format='%an <%ae>%n%cn <%ce>%n%B' origin/main..HEAD | grep -iE 'claude
 
 1. Each phase is built on its branch `fase-N-nombre` and ends in a single pull request.
 2. CI must be green on Ubuntu and macOS (`make setup && make test-all`), plus the README status check and CodeQL.
-3. Roberto merges the pull request. A ruleset on `main` requires a pull request and green CI, with zero approvals (GitHub does not let you approve your own pull request).
+3. An independent reviewer (a separate Claude Code agent that did not write the code) checks the branch against the phase's acceptance criteria.
+4. Claude Code merges the pull request on Roberto's behalf once CI is green and the reviewer finds nothing blocking; Roberto reviews afterwards. A ruleset on `main` requires a pull request and green CI, with zero approvals (GitHub does not let you approve your own pull request).
 
 ## Publishing a version
 
@@ -46,6 +47,6 @@ gh auth login        # only if gh is not logged in yet
 ./scripts/configure_github.sh
 ```
 
-It sets the description, the topics, Discussions, private vulnerability reporting and the ruleset on `main` (pull request and green CI required, zero approvals). It is safe to run again whenever those settings change.
+It sets the description, the topics and Discussions; turns on private vulnerability reporting, Dependabot alerts and fixes, and secret scanning with push protection; limits GitHub Actions to a read-only token and to the actions we use, pinned by SHA; and adds the ruleset on `main` (pull request, green CI and CodeQL required, zero approvals, no force-push, no deletion). It is safe to run again whenever those settings change.
 
 - **Social preview image**: Settings > General > Social preview, upload `docs/assets/social-preview.png`.

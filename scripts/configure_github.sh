@@ -18,6 +18,29 @@ JSON
 
 gh api -X PUT "repos/$REPO/private-vulnerability-reporting" --silent
 
+# Security features: Dependabot alerts and fixes, secret scanning with push protection.
+gh api -X PUT "repos/$REPO/vulnerability-alerts" --silent
+gh api -X PUT "repos/$REPO/automated-security-fixes" --silent
+gh api -X PATCH "repos/$REPO" --silent --input - <<'JSON'
+{"security_and_analysis": {
+  "secret_scanning": {"status": "enabled"},
+  "secret_scanning_push_protection": {"status": "enabled"}}}
+JSON
+
+# GitHub Actions: read-only token by default, workflows cannot approve pull
+# requests, and only GitHub's own actions plus the ones we use, pinned by SHA.
+gh api -X PUT "repos/$REPO/actions/permissions/workflow" --silent \
+  -f default_workflow_permissions=read -F can_approve_pull_request_reviews=false
+gh api -X PUT "repos/$REPO/actions/permissions" --silent \
+  -F enabled=true -f allowed_actions=selected
+gh api -X PUT "repos/$REPO/actions/permissions/selected-actions" --silent --input - <<'JSON'
+{"github_owned_allowed": true, "verified_allowed": false,
+ "patterns_allowed": ["astral-sh/setup-uv@*", "ossf/scorecard-action@*"]}
+JSON
+gh api -X PUT "repos/$REPO/actions/permissions" --silent \
+  -F enabled=true -f allowed_actions=selected -F sha_pinning_required=true \
+  || echo "Note: this GitHub plan does not offer 'require SHA pinning'; CI still pins every action."
+
 # main: changes only through a pull request with green CI. Zero approvals,
 # because GitHub does not let you approve your own pull request.
 ruleset='{
@@ -39,7 +62,9 @@ ruleset='{
       "required_status_checks": [
         {"context": "test (ubuntu-latest)"},
         {"context": "test (macos-latest)"},
-        {"context": "repo status"}]}}
+        {"context": "repo status"},
+        {"context": "analyze (python)"},
+        {"context": "analyze (actions)"}]}}
   ]
 }'
 existing=$(gh api "repos/$REPO/rulesets" --jq '.[] | select(.name == "main") | .id')

@@ -12,7 +12,7 @@ Una entrada por decisión que no se deduzca del código: qué se decidió, por q
 
 **5. Licencia Apache 2.0.** Las empresas grandes la aceptan sin pelea legal y protege frente a patentes. Se descartó AGPL porque muchas la prohíben.
 
-**6. Roberto fusiona los PR.** Es el control humano entre fases y se hace desde el móvil. Claude Code no fusiona.
+**6. Roberto fusiona los PR.** Es el control humano entre fases y se hace desde el móvil. Claude Code no fusiona. *Sustituida por la 14.*
 
 **7. El agente propone y no toca nada.** Solo lectura, sin ejecutar cambios en redes ajenas. Los números los calcula el motor, no el modelo de lenguaje.
 
@@ -22,8 +22,12 @@ Una entrada por decisión que no se deduzca del código: qué se decidió, por q
 
 **10. Commits siempre a nombre de Roberto y sin rastro de IA.** Lo pidió Roberto el 8 de diciembre de 2026. Se usa su dirección privada de GitHub (`64033763+rxberto@users.noreply.github.com`) para no publicar su correo. Detalles en `docs/deploy.md`.
 
-**11. Roberto pidió trabajar siempre directamente en `main` (8 de diciembre de 2026). De momento no se hace.** El sistema de permisos de Claude Code no deja quitar el hook que protege `main` ni tocar `.claude/settings.json`. Mientras Roberto no lo cambie él mismo, se sigue con una rama y un PR por fase.
+**11. Roberto pidió trabajar siempre directamente en `main` (8 de diciembre de 2026). Se queda en rama y PR por fase.** El sistema de permisos de Claude Code no deja quitar el hook que protege `main` ni tocar `.claude/settings.json`. Con la 14, el resultado es casi el mismo, y además cada cambio pasa por el CI antes de llegar a `main`.
 
 **12. README bilingüe.** `README.md` en inglés y `README.es.md` en español, cada uno con "en palabras sencillas" y "en detalle". `scripts/repo_status.py` mantiene la tabla de estado en los dos.
 
 **13. Las fuentes de las cifras del README son las normas, no artículos.** Tamaños de ML-DSA-65 y ML-KEM-768 sacados de FIPS 204 y FIPS 203; los de ECDSA P-256 y X25519, de su codificación (DER, como máximo 72 bytes; 32 bytes).
+
+**14. Claude Code lleva los PR de principio a fin (8 de diciembre de 2026).** Roberto lo delegó: Claude Code hace los commits y los push a nombre de Roberto, fusiona cuando el CI está verde y el revisor independiente no ve nada que bloquee, publica la versión y sigue con la siguiente fase. Roberto revisa después. Se mantiene el revisor independiente porque es el único control antes de `main`.
+
+**15. OpenSSF Scorecard.** Mide cada semana las buenas prácticas de seguridad del repo (acciones fijadas, permisos, revisión de código, dependencias) y da una insignia pública. Es la referencia del sector; no añade nada al programa que instala el usuario.
