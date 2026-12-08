@@ -1,5 +1,6 @@
 """The local API: only this machine, only its own pages, read-only, and its contract."""
 
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -82,9 +83,25 @@ def test_own_origin_and_security_headers(client: TestClient) -> None:
     assert "default-src 'none'" in response.headers["content-security-policy"]
 
 
-def test_read_only(client: TestClient) -> None:
-    assert client.post("/api/v1/summary").status_code == 405
-    assert client.delete("/api/v1/machines").status_code == 405
+@pytest.mark.parametrize("method", ["POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS", "TRACE"])
+def test_only_get(client: TestClient, method: str) -> None:
+    assert client.request(method, "/api/v1/summary").status_code == 405
+
+
+def test_every_number_says_where_it_comes_from(client: TestClient) -> None:
+    summary = client.get("/api/v1/summary").json()
+    numbers = {
+        k for k, v in summary.items() if isinstance(v, int | float | dict) and k != "origins"
+    }
+    assert set(summary["origins"]) == numbers
+    assert summary["origins"]["forget_after_days"].startswith("assumed")
+    assert summary["origins"]["machines_active"] == "measured"
+
+
+def test_a_missing_extra_is_explained(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setitem(sys.modules, "uvicorn", None)
+    with pytest.raises(api.APIMissingError, match="twinlock\\[api\\]"):
+        api.serve(tmp_path / "t.db", parse_aliases(""), parse_weights(), 9999)
 
 
 def test_it_only_listens_on_this_machine(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

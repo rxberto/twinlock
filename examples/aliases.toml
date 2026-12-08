@@ -1,29 +1,43 @@
-# Who is who, for `twinlock twin import --aliases examples/aliases.toml`.
+# Who is who, for the example office:
+#   uv run twinlock twin import examples/office.pcapng examples/probe.json --aliases examples/aliases.toml
 # Without this file a machine is its address, and a name seen on it is a label.
 
-# Addresses with many machines behind them (NAT, a proxy). Twinlock tells
-# those machines apart by the names they serve and never merges them.
+# Addresses with many machines behind them (NAT, a proxy). Behind them only
+# names tell machines apart, and Twinlock never merges two machines listed here.
 shared = ["203.0.113.5"]
 
 # One machine, however it is seen: by these addresses or these names.
 [[machine]]
 name = "payroll"
-addresses = ["198.51.100.10", "198.51.100.11"]
+addresses = ["198.51.100.12"]
 names = ["payroll.example", "nominas.example"]
 kind = "payroll"         # picks secrecy_years in the weights file
 secrecy_years = 25       # optional: declared here, wins over the weights file
 
 [[machine]]
 name = "mail"
+addresses = ["198.51.100.11"]
 names = ["mail.example"]
 kind = "mail"
 
-# Networks: how exposed their links are and what lives in them.
-# profile: lan, fibre, internet, 4g, 5g, satellite or unknown.
+# Networks: how exposed their links are and what lives in them. A link is as
+# exposed as its most exposed end, in this order:
+# lan, fibre, internet, 4g, 5g, satellite (unknown when not said).
 [[network]]
-cidr = "198.51.100.0/26"
-name = "head office"
+cidr = "192.0.2.0/24"
+name = "office desks"
 profile = "lan"
+
+[[network]]
+cidr = "198.51.100.0/24"
+name = "server room"
+profile = "lan"
+
+[[network]]
+cidr = "203.0.113.32/27"
+name = "partners and backup, over the internet"
+profile = "internet"
+kind = "provider"
 
 [[network]]
 cidr = "203.0.113.64/27"

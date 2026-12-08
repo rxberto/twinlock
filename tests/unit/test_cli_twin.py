@@ -133,3 +133,36 @@ def test_names_from_the_network_are_escaped(
         _, out, _ = run(capsys, "twin", command, "--db", str(db))
         assert "\x1b" not in out
         assert "evil\\x1b[2J.example" in out
+
+
+def test_a_failed_import_leaves_no_twin(capsys: pytest.CaptureFixture[str], tmp_path: Path) -> None:
+    bad = tmp_path / "bad.json"
+    bad.write_text("{}", encoding="utf-8")
+    db = tmp_path / "t.db"
+    code, _, err = run(
+        capsys, "twin", "import", str(EXAMPLES / "office.pcapng"), str(bad), "--db", str(db)
+    )
+    assert code == 2
+    assert err.startswith("twinlock:")
+    assert not db.exists()
+
+
+def test_a_foreign_sqlite_file_is_explained(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    import sqlite3
+
+    db = tmp_path / "other.db"
+    with sqlite3.connect(db) as other:
+        other.execute("CREATE TABLE notes (text TEXT)")
+        other.execute("PRAGMA user_version = 2")
+    other.close()
+    code, _, err = run(capsys, "twin", "show", "--db", str(db))
+    assert code == 2
+    assert "not a Twinlock twin" in err
+
+
+def test_show_says_where_numbers_come_from(capsys: pytest.CaptureFixture[str], bank: str) -> None:
+    _, out, _ = run(capsys, "twin", "show", "--db", bank)
+    assert "assumed: forget.after_days, default weights" in out
+    assert "Measured, from the sightings:" in out

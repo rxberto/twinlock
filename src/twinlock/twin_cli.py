@@ -80,6 +80,7 @@ def _date(text: str) -> datetime:
 
 
 def run(args: argparse.Namespace) -> int:
+    from twinlock.adapters.api import APIMissingError
     from twinlock.adapters.store.twin_db import TwinError
     from twinlock.core.priority import WeightsError
     from twinlock.core.twin import AliasError
@@ -87,7 +88,7 @@ def run(args: argparse.Namespace) -> int:
 
     try:
         return _run(args)
-    except (TwinError, AliasError, WeightsError, SourceError) as err:
+    except (TwinError, AliasError, WeightsError, SourceError, APIMissingError) as err:
         print(f"twinlock: {err}", file=sys.stderr)
         return 2
     except OSError as err:
@@ -117,8 +118,10 @@ def _run(args: argparse.Namespace) -> int:
     if command == "import":
         from twinlock.sources import sightings
 
-        with Twin(args.db, _aliases(args)) as twin:
-            stats = twin.add(sightings(args.sources, args.at))
+        aliases = _aliases(args)
+        read = list(sightings(args.sources, args.at))  # every source is read before the twin opens
+        with Twin(args.db, aliases) as twin:
+            stats = twin.add(read)
         print(f"{stats.sightings} handshakes read, {stats.new} new.")
         for warning in stats.warnings:
             print(f"warning: {safe(warning)}")
@@ -136,7 +139,7 @@ def _run(args: argparse.Namespace) -> int:
             print("The twin is empty.")
             return 0
         if command == "show":
-            print(_show(twin, at, forget))
+            print(_show(twin, at, forget, weights.source))
         elif command == "changes":
             print(_changes(twin, args.since, args.until or at, forget))
         elif command == "depends":
@@ -171,7 +174,7 @@ def _when(at: datetime) -> str:
     return at.strftime("%Y-%m-%d %H:%M UTC")
 
 
-def _show(twin: "Twin", at: datetime, forget: timedelta) -> str:
+def _show(twin: "Twin", at: datetime, forget: timedelta, weights_source: str) -> str:
     snap = twin.snapshot(at, forget)
     machines = twin.machines(at, forget)
     inactive = sum(1 for m in machines if not m.active and m.last_seen is not None)
@@ -179,8 +182,10 @@ def _show(twin: "Twin", at: datetime, forget: timedelta) -> str:
     for view in snap.services.values():
         states[view.state] = states.get(view.state, 0) + 1
     lines = [
-        f"Twin on {_when(at)} (things not seen for {forget.days} days are inactive)",
+        f"Twin on {_when(at)}",
+        f"Not seen for {forget.days} days: inactive (assumed: forget.after_days, {weights_source})",
         "",
+        "Measured, from the sightings:",
         f"{len(snap.machines)} active machines, {inactive} inactive",
         f"{len(snap.services)} active services: {states.get('pq', 0)} post-quantum, "
         f"{states.get('classical', 0)} classical, {states.get('unknown', 0)} unknown",

@@ -294,6 +294,13 @@
             "title": "Machines Inactive",
             "type": "integer"
           },
+          "origins": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Origins",
+            "type": "object"
+          },
           "services": {
             "additionalProperties": {
               "type": "integer"
@@ -308,7 +315,8 @@
           "machines_active",
           "machines_inactive",
           "services",
-          "links_active"
+          "links_active",
+          "origins"
         ],
         "title": "Summary",
         "type": "object"

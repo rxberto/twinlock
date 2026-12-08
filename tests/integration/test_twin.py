@@ -108,28 +108,103 @@ def test_name_and_address_are_one_machine(tmp_path: Path) -> None:
         "X25519MLKEM768",
         "TLS 1.3",
     )
-    later = Sighting(
+    resolved = Sighting(
         at + timedelta(hours=2),
         "probe2.json",
-        "files.example",
+        "198.51.100.14",
         443,
         "tcp",
         "tls",
         None,
         ("files.example",),
         "unknown",
-        "unresolved",
+        "no_answer",
     )
+    day = at + timedelta(days=1)
     with Twin(tmp_path / "t.db") as twin:
-        twin.add([unresolved, seen, later])
-        rows = [
-            m for m in twin.machines(at + timedelta(days=1), MONTH) if "files.example" in m.names
-        ]
-        services = twin.snapshot(at + timedelta(days=1), MONTH).services
+        twin.add([unresolved, seen])
+        # A client's SNI is a label, never proof: anyone can send any name.
+        assert len([m for m in twin.machines(day, MONTH) if "files.example" in m.names]) == 2
+        twin.add([resolved])  # the probe resolved the name to that address itself
+        rows = [m for m in twin.machines(day, MONTH) if "files.example" in m.names]
+        services = twin.snapshot(day, MONTH).services
     assert len(rows) == 1
     assert rows[0].addresses == ("198.51.100.14",)
     assert len(services) == 1  # the name-only service merged into the address's one
     assert next(iter(services.values())).state == "unknown"  # the probe's doubt still counts
+
+
+def test_a_client_cannot_rename_a_server(tmp_path: Path) -> None:
+    at = datetime(2026, 10, 2, tzinfo=UTC)
+
+    def hello(client: str | None, name: str, n: int) -> Sighting:
+        return Sighting(
+            at + timedelta(minutes=n),
+            "c",
+            "198.51.100.14",
+            443,
+            "tcp",
+            "tls",
+            client,
+            (name,),
+            "classical",
+            "server",
+        )
+
+    with Twin(tmp_path / "t.db") as twin:
+        twin.add([hello(None, "files.example", 0), hello("192.0.2.9", "aaa-harmless.example", 1)])
+        labels = [m.label for m in twin.machines(at + timedelta(days=1), MONTH)]
+    assert "files.example" in labels
+    assert "aaa-harmless.example" not in labels
+
+
+def test_one_classical_connection_keeps_a_service_classical(tmp_path: Path) -> None:
+    """Even if the same client later connects with post-quantum, or another name is pq."""
+    at = datetime(2026, 10, 2, tzinfo=UTC)
+
+    def hello(n: int, state: str, client: str | None = "192.0.2.10") -> Sighting:
+        return Sighting(
+            at + timedelta(minutes=n),
+            f"s{n}",
+            "198.51.100.20",
+            443,
+            "tcp",
+            "tls",
+            client,
+            (f"n{n}.example",),
+            state,
+            "ok" if state == "pq" else "server",
+        )
+
+    for order in (
+        [hello(0, "classical"), hello(1, "pq")],
+        [hello(0, "pq"), hello(1, "classical")],
+        [hello(0, "classical", None), hello(1, "pq", None)],
+    ):
+        path = tmp_path / f"{len(list(tmp_path.iterdir()))}.db"
+        with Twin(path) as twin:
+            twin.add(order)
+            (view,) = twin.snapshot(at + timedelta(days=1), MONTH).services.values()
+            (facts,) = twin.facts(at + timedelta(days=1), MONTH)
+        assert view.state == "classical"
+        assert facts.state == "classical"
+    with Twin(path) as twin:  # forgotten once out of the window: then pq shows
+        later = at + timedelta(days=40)
+        twin.add([Sighting(later, "s9", "198.51.100.20", 443, "tcp", "tls", None, (), "pq", "ok")])
+        (view,) = twin.snapshot(later, MONTH).services.values()
+    assert view.state == "pq"
+
+
+def test_importing_again_with_other_aliases_adds_nothing(tmp_path: Path) -> None:
+    sources = [EXAMPLES / "office.pcapng", EXAMPLES / "probe.json"]
+    path = tmp_path / "t.db"
+    with Twin(path) as twin:
+        twin.add(sightings(sources))
+        counts = twin.counts()
+    aliases = parse_aliases('[[machine]]\nname = "x"\nnames = ["intranet.example"]\n')
+    with Twin(path, aliases) as twin:
+        assert twin.add(sightings(sources)).new == 0
+        assert twin.counts() == counts
 
 
 def test_machines_behind_one_address_are_not_merged(tmp_path: Path) -> None:
@@ -207,53 +282,41 @@ def test_the_twin_file_is_private(tmp_path: Path) -> None:
 
 @pytest.mark.slow
 def test_every_question_answers_in_under_200_ms_with_10000_links(tmp_path: Path) -> None:
+    """10,000 links, each seen ten times in a month, then half of them again later."""
     at = datetime(2026, 10, 2, tzinfo=UTC)
-    rows = [
-        Sighting(
-            at + timedelta(seconds=n),
-            "big.pcapng",
-            f"198.51.100.{n % 100}",
-            443,
-            "tcp",
-            "tls",
-            f"2001:db8::{n:x}",
-            (),
-            "classical",
-            "server",
-            "x25519",
-            "TLS 1.3",
-        )
-        for n in range(10_000)
-    ]
+
+    def month(start: datetime, state: str, step: int) -> list[Sighting]:
+        return [
+            Sighting(
+                start + timedelta(hours=3 * k, seconds=n),
+                f"week{k}.pcapng",
+                f"198.51.100.{n % 100}",
+                443,
+                "tcp",
+                "tls",
+                f"2001:db8::{n:x}",
+                (),
+                state,
+                "ok" if state == "pq" else "server",
+                "X25519MLKEM768" if state == "pq" else "x25519",
+                "TLS 1.3",
+            )
+            for k in range(10)
+            for n in range(0, 10_000, step)
+        ]
+
     with Twin(tmp_path / "big.db") as twin:
-        twin.add(rows)
-        twin.add(
-            [
-                Sighting(
-                    at + timedelta(days=40, seconds=n),
-                    "big2.pcapng",
-                    f"198.51.100.{n % 100}",
-                    443,
-                    "tcp",
-                    "tls",
-                    f"2001:db8::{n:x}",
-                    (),
-                    "pq",
-                    "ok",
-                    "X25519MLKEM768",
-                    "TLS 1.3",
-                )
-                for n in range(0, 10_000, 2)
-            ]
-        )
+        twin.add(month(at, "classical", 1))
+        twin.add(month(at + timedelta(days=40), "pq", 2))
         assert twin.counts()["links"] == 10_000
         end = at + timedelta(days=41)
         service = twin.find("198.51.100.7:443")[0]
         questions: dict[str, Callable[[], object]] = {
             "depends": lambda: twin.dependents(service, end, MONTH),
             "changes": lambda: differences(
-                twin.snapshot(at + timedelta(days=1), MONTH), twin.snapshot(end, MONTH)
+                twin.snapshot(at + timedelta(days=2), MONTH), twin.snapshot(end, MONTH)
             ),
+            "show": lambda: (twin.snapshot(end, MONTH), twin.machines(end, MONTH)),
             "priorities": lambda: twin.facts(end, MONTH),
             "machines": lambda: twin.machines(end, MONTH),
         }
@@ -263,3 +326,50 @@ def test_every_question_answers_in_under_200_ms_with_10000_links(tmp_path: Path)
             ask()
             took = time.perf_counter() - start
             assert took < 0.2, f"{name} took {took:.3f} s"
+
+
+def test_named_machines_behind_a_shared_address_stay_apart(tmp_path: Path) -> None:
+    aliases = parse_aliases(
+        'shared = ["203.0.113.5"]\n'
+        '[[machine]]\nname = "a"\naddresses = ["203.0.113.5"]\nnames = ["a.example"]\n'
+        '[[machine]]\nname = "b"\naddresses = ["203.0.113.5"]\nnames = ["b.example"]\n'
+    )
+    at = datetime(2026, 10, 2, tzinfo=UTC)
+
+    def hello(n: int, name: str, state: str) -> Sighting:
+        return Sighting(
+            at + timedelta(minutes=n),
+            "c",
+            "203.0.113.5",
+            443,
+            "tcp",
+            "tls",
+            "192.0.2.1",
+            (name,),
+            state,
+            "server",
+        )
+
+    with Twin(tmp_path / "t.db", aliases) as twin:
+        stats = twin.add([hello(0, "a.example", "classical"), hello(1, "b.example", "pq")])
+        rows = {m.label: m for m in twin.machines(at + timedelta(days=1), MONTH)}
+        services = twin.snapshot(at + timedelta(days=1), MONTH).services
+    assert rows["a"].names == ("a.example",)
+    assert rows["b"].names == ("b.example",)
+    assert {v.machine: v.state for v in services.values()} == {"a": "classical", "b": "pq"}
+    assert stats.warnings == []
+
+
+def test_the_example_alias_file_fits_the_example_office(tmp_path: Path) -> None:
+    aliases = parse_aliases((EXAMPLES / "aliases.toml").read_text(encoding="utf-8"))
+    with Twin(tmp_path / "t.db", aliases) as twin:
+        stats = twin.add(sightings([EXAMPLES / "office.pcapng", EXAMPLES / "probe.json"]))
+        at = twin.latest()
+        assert at is not None
+        rows = {m.label: m for m in twin.machines(at, MONTH)}
+        facts = {f.subject: f for f in twin.facts(at, MONTH)}
+    assert stats.warnings == []
+    assert rows["payroll"].names == ("payroll.example",)
+    assert rows["mail"].names == ("mail.example",)
+    assert facts["payroll TLS 443/tcp"].secrecy_years == 25
+    assert facts["partner.example TLS 443/tcp"].profiles == frozenset({"internet"})

@@ -7,7 +7,8 @@ Read-only, and only for this machine:
   web page cannot reach it by pointing a name of its own at 127.0.0.1
   (DNS rebinding);
 - it allows no cross-origin requests: no CORS headers, and any request that
-  says it comes from another origin is refused.
+  says it comes from another origin is refused;
+- it only answers GET.
 
 The contract is docs/schema/twin-api.json (OpenAPI); a test keeps it in step.
 """
@@ -60,6 +61,7 @@ def create_app(db: Path, aliases: Aliases | None = None, weights: Weights | None
         machines_inactive: int
         services: dict[str, int]
         links_active: int
+        origins: dict[str, str]  # where each number comes from: measured or assumed
 
     class Machine(BaseModel):
         key: str
@@ -123,7 +125,7 @@ def create_app(db: Path, aliases: Aliases | None = None, weights: Weights | None
         origin = request.headers.get("origin")
         if origin is not None and not _local_origin(origin):
             return JSONResponse({"detail": "cross-origin requests are not allowed"}, 403)
-        if request.method not in ("GET", "HEAD"):
+        if request.method != "GET":
             return JSONResponse({"detail": "the twin API is read-only"}, 405)
         response = await call_next(request)
         response.headers.update(SECURITY_HEADERS)
@@ -159,6 +161,13 @@ def create_app(db: Path, aliases: Aliases | None = None, weights: Weights | None
             machines_inactive=sum(1 for m in machines if not m.active and m.last_seen),
             services=states,
             links_active=len(snap.links),
+            origins={
+                "machines_active": "measured",
+                "machines_inactive": "measured",
+                "services": "measured",
+                "links_active": "measured",
+                "forget_after_days": f"assumed ({weights.source})",
+            },
         )
 
     @app.get("/api/v1/machines")
@@ -241,9 +250,14 @@ def _local_origin(origin: str) -> bool:
 
 
 def serve(db: Path, aliases: Aliases, weights: Weights, port: int) -> None:
-    import uvicorn
+    app = create_app(db, aliases, weights)  # explains what to install if FastAPI is missing
+    try:
+        import uvicorn
+    except ImportError as err:
+        raise APIMissingError(
+            "the local API needs: uv sync --extra api (or pip install twinlock[api])"
+        ) from err
 
-    app = create_app(db, aliases, weights)
     print(f"Twin API on http://{HOST}:{port}/api/v1/summary (Ctrl-C to stop)")
     uvicorn.run(
         app, host=HOST, port=port, log_level="warning", server_header=False, proxy_headers=False

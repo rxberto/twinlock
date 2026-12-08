@@ -26,6 +26,7 @@ from twinlock.core.twin import (
     profile_for,
 )
 
+_TWIN_TABLES = {"machines", "addresses", "names", "services", "links", "observations"}
 TIME = "%Y-%m-%dT%H:%M:%S.%fZ"  # one fixed format, so text order is time order
 
 
@@ -75,10 +76,13 @@ class Dependent:
 
 @dataclass(slots=True)
 class _Live:
-    """A service on one day: the latest answer of each link and probe source."""
+    """A service on one day: everything seen of it inside the window."""
 
     view_key: tuple[str, int, str, str]
-    latest: dict[str, tuple[str, str, str, str | None, str | None]] = field(default_factory=dict)
+    states: set[str] = field(default_factory=set)
+    reasons: set[str] = field(default_factory=set)
+    groups: set[str] = field(default_factory=set)
+    versions: set[str] = field(default_factory=set)
     clients: set[int] = field(default_factory=set)
     profiles: set[str] = field(default_factory=set)
 
@@ -103,6 +107,9 @@ class Twin:
         except sqlite3.DatabaseError as err:
             self.db.close()
             raise TwinError(f"{self.path} is not a Twinlock twin: {err}") from err
+        except BaseException:
+            self.db.close()
+            raise
 
     def close(self) -> None:
         self.db.close()
@@ -121,7 +128,9 @@ class Twin:
             raise TwinError(
                 f"{self.path} was made by a newer Twinlock (schema {version}); update Twinlock"
             )
-        if version == 0 and self.db.execute("SELECT count(*) FROM sqlite_master").fetchone()[0]:
+        tables = {name for (name,) in self.db.execute(
+            "SELECT name FROM sqlite_master WHERE type = 'table'")}  # fmt: skip
+        if (version == 0 and tables) or (version > 0 and not tables >= _TWIN_TABLES):
             raise TwinError(f"{self.path} is an SQLite file, but not a Twinlock twin")
         for number in range(version + 1, len(MIGRATIONS) + 1):
             with self.db:  # each migration is all or nothing
@@ -138,13 +147,17 @@ class Twin:
         with self.db:
             for s in sightings:
                 stats.sightings += 1
-                server_id, warning = self._machine(s.server, s.names)
+                digest = _digest(s)
+                known = "SELECT 1 FROM observations WHERE digest = ?"
+                if self.db.execute(known, (digest,)).fetchone():
+                    continue  # already in the twin: touch nothing
+                server_id, warning = self._machine(s.server, s.names, probed=s.client is None)
                 if warning:
                     warnings.add(warning)
                 service_id = self._service(server_id, s)
                 link_id = None
                 if s.client is not None:
-                    client_id, warning = self._machine(s.client, ())
+                    client_id, warning = self._machine(s.client, (), probed=False)
                     if warning:
                         warnings.add(warning)
                     link_id = self._link(
@@ -154,7 +167,7 @@ class Twin:
                     "INSERT OR IGNORE INTO observations (digest, at, source, service_id, link_id,"
                     " state, reason, grp, version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     (
-                        _digest(s),
+                        digest,
                         stamp(s.at),
                         s.source,
                         service_id,
@@ -173,7 +186,7 @@ class Twin:
                         " subject, signature_algorithm, key_algorithm, key_size, not_after, state)"
                         " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                         (
-                            _digest(s) + ":certificate",
+                            digest + ":certificate",
                             stamp(s.at),
                             s.source,
                             service_id,
@@ -188,7 +201,15 @@ class Twin:
         stats.warnings = sorted(warnings)
         return stats
 
-    def _machine(self, address: str, names: tuple[str, ...]) -> tuple[int, str | None]:
+    def _machine(
+        self, address: str, names: tuple[str, ...], *, probed: bool
+    ) -> tuple[int, str | None]:
+        """The machine behind an address and the names seen on it.
+
+        Names from a capture are what a client asked for (SNI): anyone can send
+        any. They label a machine but never merge two; only a probe, which
+        resolved the name itself, can.
+        """
         identity = identify(self.aliases, address, names)
         key = identity.key
         if key.startswith("name:"):
@@ -217,15 +238,27 @@ class Twin:
                 "INSERT OR IGNORE INTO addresses (address, machine_id) VALUES (?, ?)",
                 (address, machine_id),
             )
+        mine = key[6:] if key.startswith("alias:") else None
         for name in names:
+            owner = self.aliases.owner_of(name)
+            if owner is not None and owner.name != mine:
+                continue  # the alias file gives this name to another machine
             self.db.execute(
                 "INSERT OR IGNORE INTO names (name, machine_id) VALUES (?, ?)", (name, machine_id)
             )
-            if key.startswith(("ip:", "alias:")):
-                self._absorb(f"name:{name}", machine_id)
+            if probed:
+                self.db.execute(
+                    "UPDATE names SET probed = 1 WHERE name = ? AND machine_id = ?",
+                    (name, machine_id),
+                )
+                if key.startswith(("ip:", "alias:")):
+                    self._absorb(f"name:{name}", machine_id)
         if key.startswith("ip:") and names:
-            label = min(n for (n,) in self.db.execute(
-                "SELECT name FROM names WHERE machine_id = ?", (machine_id,)))  # fmt: skip
+            # Prefer a name a probe confirmed over one a client asked for.
+            (label,) = self.db.execute(
+                "SELECT name FROM names WHERE machine_id = ? ORDER BY probed DESC, name LIMIT 1",
+                (machine_id,),
+            ).fetchone()
             self.db.execute("UPDATE machines SET label = ? WHERE id = ?", (label, machine_id))
         return machine_id, identity.warning
 
@@ -273,7 +306,9 @@ class Twin:
             self.db.execute("DELETE FROM services WHERE id = ?", (service_id,))
         self.db.execute("UPDATE links SET client_id = ? WHERE client_id = ?", (into, old))
         self.db.execute(
-            "UPDATE OR IGNORE names SET machine_id = ? WHERE machine_id = ?", (into, old)
+            "INSERT OR IGNORE INTO names (name, machine_id, probed)"
+            " SELECT name, ?, probed FROM names WHERE machine_id = ?",
+            (into, old),
         )
         self.db.execute("DELETE FROM names WHERE machine_id = ?", (old,))
         self.db.execute("UPDATE addresses SET machine_id = ? WHERE machine_id = ?", (into, old))
@@ -313,7 +348,12 @@ class Twin:
         return unstamp(at) if at else None
 
     def _live(self, at: datetime, forget: timedelta) -> dict[int, _Live]:
-        start, end = stamp(at - forget), stamp(at)
+        """Every service seen inside the window, with everything seen of it.
+
+        All sightings in the window count, not only the latest of each link:
+        one classical connection keeps a service classical until it is forgotten.
+        """
+        window = (stamp(at - forget), stamp(at))
         keys = {
             sid: (mkey, port, transport, protocol)
             for sid, mkey, port, transport, protocol in self.db.execute(
@@ -322,21 +362,27 @@ class Twin:
             )
         }
         live: dict[int, _Live] = {}
-        rows = self.db.execute(
-            "SELECT o.service_id, o.link_id, o.source, o.at, o.state, o.reason, o.grp, o.version,"
-            " l.client_id, l.profile FROM observations o LEFT JOIN links l ON l.id = o.link_id"
-            " WHERE o.at > ? AND o.at <= ? ORDER BY o.at",
-            (start, end),
-        )
-        for sid, link_id, source, when, state, reason, grp, version, client, profile in rows:
+        for sid, state, reason, grp, version in self.db.execute(
+            "SELECT DISTINCT service_id, state, reason, grp, version FROM observations"
+            " WHERE at > ? AND at <= ?",
+            window,
+        ):
             entry = live.get(sid)
             if entry is None:
                 entry = live[sid] = _Live(keys[sid])
-            who = f"link:{link_id}" if link_id is not None else f"probe:{source}"
-            entry.latest[who] = (when, state, reason, grp, version)  # rows come in time order
-            if client is not None:
-                entry.clients.add(client)
-                entry.profiles.add(profile)
+            entry.states.add(state)
+            entry.reasons.add(reason)
+            if grp:
+                entry.groups.add(grp)
+            if version:
+                entry.versions.add(version)
+        for sid, client, profile in self.db.execute(
+            "SELECT l.service_id, l.client_id, l.profile FROM links l WHERE EXISTS ("
+            " SELECT 1 FROM observations o WHERE o.link_id = l.id AND o.at > ? AND o.at <= ?)",
+            window,
+        ):
+            live[sid].clients.add(client)
+            live[sid].profiles.add(profile)
         return live
 
     def snapshot(self, at: datetime, forget: timedelta) -> Snapshot:
@@ -348,7 +394,6 @@ class Twin:
         links: set[tuple[str, tuple[str, int, str, str]]] = set()
         machines: dict[str, str] = {}
         for sid, entry in live.items():
-            answers = list(entry.latest.values())
             mkey = entry.view_key[0]
             services[entry.view_key] = ServiceView(
                 machine=labels[mkey],
@@ -356,9 +401,9 @@ class Twin:
                 port=entry.view_key[1],
                 transport=entry.view_key[2],
                 protocol=entry.view_key[3],
-                state=combine([a[1] for a in answers]),
-                versions=tuple(sorted({a[4] for a in answers if a[4]})),
-                groups=tuple(sorted({a[3] for a in answers if a[3]})),
+                state=combine(sorted(entry.states)),
+                versions=tuple(sorted(entry.versions)),
+                groups=tuple(sorted(entry.groups)),
                 certificate=certs.get(sid),
             )
             machines[mkey] = labels[mkey]
@@ -379,21 +424,28 @@ class Twin:
 
     def machines(self, at: datetime, forget: timedelta) -> list[MachineRow]:
         # Moments are fixed-width UTC text, so MIN and MAX order them correctly.
+        # Group by service and by link first (small), then fold into machines.
+        until = stamp(at)
+        server_of = dict(self.db.execute("SELECT id, machine_id FROM services").fetchall())
+        client_of = dict(self.db.execute("SELECT id, client_id FROM links").fetchall())
         seen: dict[int, tuple[str, str]] = {}
-        for machine_id, first, last in self.db.execute(
-            "SELECT machine_id, MIN(at), MAX(at) FROM ("
-            " SELECT s.machine_id, MIN(o.at) AS at FROM observations o"
-            " JOIN services s ON s.id = o.service_id WHERE o.at <= ? GROUP BY s.machine_id"
-            " UNION ALL SELECT s.machine_id, MAX(o.at) FROM observations o"
-            " JOIN services s ON s.id = o.service_id WHERE o.at <= ? GROUP BY s.machine_id"
-            " UNION ALL SELECT l.client_id, MIN(o.at) FROM observations o"
-            " JOIN links l ON l.id = o.link_id WHERE o.at <= ? GROUP BY l.client_id"
-            " UNION ALL SELECT l.client_id, MAX(o.at) FROM observations o"
-            " JOIN links l ON l.id = o.link_id WHERE o.at <= ? GROUP BY l.client_id"
-            ") GROUP BY machine_id",
-            (stamp(at),) * 4,
+
+        def fold(machine_id: int, first: str, last: str) -> None:
+            old = seen.get(machine_id)
+            seen[machine_id] = (min(old[0], first), max(old[1], last)) if old else (first, last)
+
+        for sid, first, last in self.db.execute(
+            "SELECT service_id, MIN(at), MAX(at) FROM observations WHERE at <= ?"
+            " GROUP BY service_id",
+            (until,),
         ):
-            seen[machine_id] = (first, last)
+            fold(server_of[sid], first, last)
+        for link_id, first, last in self.db.execute(
+            "SELECT link_id, MIN(at), MAX(at) FROM observations"
+            " WHERE link_id IS NOT NULL AND at <= ? GROUP BY link_id",
+            (until,),
+        ):
+            fold(client_of[link_id], first, last)
         addresses: dict[int, list[str]] = {}
         for address, machine_id in self.db.execute("SELECT address, machine_id FROM addresses"):
             addresses.setdefault(machine_id, []).append(address)
@@ -472,12 +524,11 @@ class Twin:
         out = []
         for entry in live.values():
             mkey, port, transport, protocol = entry.view_key
-            answers = list(entry.latest.values())
             out.append(
                 Facts(
                     subject=f"{labels[mkey]} {protocol.upper()} {port}/{transport}",
-                    state=combine([a[1] for a in answers]),
-                    reasons=frozenset(a[2] for a in answers),
+                    state=combine(sorted(entry.states)),
+                    reasons=frozenset(entry.reasons),
                     kind=kinds[mkey],
                     profiles=frozenset(entry.profiles),
                     secrecy_years=secrecy.get(mkey),

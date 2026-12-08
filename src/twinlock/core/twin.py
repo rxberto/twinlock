@@ -9,13 +9,15 @@ Rules that are not obvious:
 
 - A machine is its address, unless the user's alias file says otherwise. A
   name seen on that address (SNI, probe target) is a label, not an identity,
-  because one address can serve many names.
-- Many machines can hide behind one address (NAT). Twinlock never merges two
-  machines the alias file keeps apart; when they share an address it warns.
+  because one address can serve many names, and any client can send any SNI.
+- Many machines can hide behind one address (NAT). Behind an address the
+  alias file lists as shared, only names tell machines apart, and two machines
+  the alias file keeps apart are never merged.
 - What is not seen for `forget_after` days is inactive: it stops counting,
   but its history stays, and it comes back with it if seen again.
-- On a given day, each link (or probe source) counts with its latest answer
-  inside the window. A service is pq only if every one of those is pq.
+- On a given day, every sighting inside the window counts. A service is pq
+  only if every one of them is pq: one classical sighting keeps it classical
+  until it is forgotten.
 """
 
 import ipaddress
@@ -88,10 +90,18 @@ class Aliases:
     shared: frozenset[str] = frozenset()  # addresses with many machines behind (NAT)
 
     def machine_for(self, address: str, names: tuple[str, ...]) -> AliasMachine | None:
+        """An address that is not shared decides; behind a shared one, only names do."""
+        if address not in self.shared:
+            for m in self.machines:
+                if address in m.addresses:
+                    return m
         for m in self.machines:
-            if address in m.addresses or any(n in m.names for n in names):
+            if any(n in m.names for n in names):
                 return m
         return None
+
+    def owner_of(self, name: str) -> AliasMachine | None:
+        return next((m for m in self.machines if name in m.names), None)
 
     def network_for(self, address: str) -> Network | None:
         try:

@@ -26,19 +26,21 @@ The schema changes only through numbered migrations (`src/twinlock/adapters/stor
 
 ## Who is who
 
-Without an alias file, a machine is its address. A name seen on it (the SNI of a handshake, the target of a probe) is a label, because one address can serve many names. A machine first seen only by name (a probe target that did not resolve) is merged with its address when both turn up together.
+Without an alias file, a machine is its address. A name seen on it (the SNI of a handshake, the target of a probe) is a label, because one address can serve many names and any client can send any SNI. So only a probe, which resolved the name itself, can merge a machine first seen only by name with its address, and a machine's label prefers names a probe confirmed.
 
 The alias file ([example](../../examples/aliases.toml)) corrects that:
 
 - `[[machine]]` gathers addresses and names into one machine, gives it a kind (`atm`, `payroll`...) and, if you know it, how many years its data must stay secret.
 - `[[network]]` gives a range a link profile and a kind.
-- `shared` lists addresses with many machines behind them (NAT, proxies). Behind them every name is a different machine, and Twinlock never merges them. Giving the same address to two machines without listing it here is an error, and an address that answers for another machine's names produces a warning.
+- `shared` lists addresses with many machines behind them (NAT, proxies). Behind them only names tell machines apart: every name is a different machine, Twinlock never merges them, and a machine never takes a name the alias file gives to another. Giving the same address to two machines without listing it here is an error, and an address that answers for another machine's names produces a warning.
 
 ## Forgetting
 
 What has not been seen for `forget.after_days` days (30 by default) is inactive: it stops counting in every answer, but its history stays, and it comes back with it if it is seen again. A twin that only grows ends up lying.
 
-On a given day, each link (or each probe source) counts with its latest answer inside that window. A service is `pq` only if every one of those answers is `pq`; one `classical` answer makes it `classical`, and anything else is `unknown`.
+On a given day, every sighting inside that window counts. A service is `pq` only if every one of them is `pq`; one `classical` sighting makes it `classical` until it is forgotten, and anything else is `unknown`. This shows an improvement a little later, but never calls post-quantum what was seen classical a few days ago.
+
+The alias file is applied when sightings are imported. To change who is who in an existing twin, import the same sources again into a new one.
 
 ## What to change first
 
@@ -51,7 +53,7 @@ This follows the idea of Mosca's inequality: data recorded today is at risk if i
 | Term | Where it comes from |
 |---|---|
 | state | `classical` 1, `unknown` 0.5, `pq` 0 |
-| exposure | the most exposed link profile among the service's active clients: a satellite link (1.0) can be recorded more easily than a cable in a locked room (0.2) |
+| exposure | the most exposed link profile among the service's active clients: a satellite link (1.0) can be recorded more easily than a cable in a locked room (0.2). A link takes the profile of its most exposed end, in the order lan, fibre, internet, 4g, 5g, satellite |
 | years secret | the machine's `secrecy_years` in the alias file, else its kind in the weights file, else the default (5) |
 | years to change | from the verdict's reason: a server setting (0.5), every client (1), the protocol itself (2); plus 2 for cash machines in the street |
 
@@ -64,7 +66,7 @@ Every value is an assumption, marked `assumed`, and lives in a file you can edit
 
 ## The local API
 
-`twinlock twin serve` starts a read-only API for the interface of version 0.5 ([contract](../schema/twin-api.json)). It needs `pip install twinlock[api]`. It listens on 127.0.0.1 only, refuses foreign `Host` and `Origin` headers and anything but GET and HEAD; see the [threat model](../security/threat-model.md).
+`twinlock twin serve` starts a read-only API for the interface of version 0.5 ([contract](../schema/twin-api.json)). It needs `pip install twinlock[api]`. It listens on 127.0.0.1 only, refuses foreign `Host` and `Origin` headers and anything but GET; see the [threat model](../security/threat-model.md).
 
 ## The example bank
 

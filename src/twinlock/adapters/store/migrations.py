@@ -86,4 +86,12 @@ MIGRATIONS: list[str] = [
     );
     CREATE INDEX certificates_service ON certificates (service_id, at);
     """,
+    # 3: which names a probe confirmed (any client can send any SNI), and an
+    # index that answers "what was seen in this window" without reading rows.
+    """
+    ALTER TABLE names ADD COLUMN probed INTEGER NOT NULL DEFAULT 0;
+    CREATE INDEX observations_window
+        ON observations (at, service_id, link_id, state, reason, grp, version);
+    CREATE INDEX observations_link ON observations (link_id, at);
+    """,
 ]
