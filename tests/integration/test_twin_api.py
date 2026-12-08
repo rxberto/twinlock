@@ -205,3 +205,28 @@ def test_bad_captures_are_explained(ui: TestClient, monkeypatch: pytest.MonkeyPa
 
 def test_without_the_reader_there_is_no_scan(client: TestClient) -> None:
     assert client.post("/api/v1/scan", content=b"x", headers=SCAN).status_code == 404
+
+
+def test_what_if_covers_every_link_and_says_where_numbers_come_from(client: TestClient) -> None:
+    sim = client.get("/api/v1/simulate", params={"change": "hybrid-mldsa87-full",
+                                                  "client_cert": "true"}).json()  # fmt: skip
+    links = client.get("/api/v1/links").json()
+    assert len(sim["links"]) == len(links) == sum(sim["counts"].values())
+    assert sim["origin"].startswith("modelled")
+    cases = {c["id"]: c for c in sim["cases"]}
+    assert all(link["case"] in cases for link in sim["links"])
+    for case in cases.values():
+        for number in case["inputs"]:
+            assert number["origin"] in {"measured", "modelled", "assumed"}
+        for timing in (case["today"], case["after"]):
+            assert timing is None or timing["origin"] == "modelled"
+    # Cash machines on narrowband satellite give up after 10 s: this change breaks them.
+    narrow = [c for c in cases.values() if c["profile"] == "iot_satellite"]
+    assert narrow
+    assert all(c["result"] == "breaks" for c in narrow)
+    # SSH is not modelled: an honest "unknown", never "works".
+    assert any(c["result"] == "unknown" and c["cause"] == "not_modelled" for c in cases.values())
+
+
+def test_what_if_refuses_changes_it_does_not_know(client: TestClient) -> None:
+    assert client.get("/api/v1/simulate", params={"change": "rot13"}).status_code == 422

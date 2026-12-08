@@ -1,7 +1,9 @@
 """The twin: idempotent imports, exact differences, forgetting, identity, dependencies, speed."""
 
+import os
 import sqlite3
 import stat
+import sys
 import time
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
@@ -320,11 +322,15 @@ def test_every_question_answers_in_under_200_ms_with_10000_links(tmp_path: Path)
             "priorities": lambda: twin.facts(end, MONTH),
             "machines": lambda: twin.machines(end, MONTH),
         }
+        # 200 ms on an ordinary computer (about 50 ms on the one this was written on).
+        # GitHub's shared macOS runners are several times slower and their speed
+        # varies a lot from run to run, so there the limit is 600 ms (decision 49).
+        limit = 0.6 if os.environ.get("CI") and sys.platform == "darwin" else 0.2
         for name, ask in questions.items():
             ask()  # warm the page cache
-            # The best of three: what the query costs, not what else the machine was doing.
-            took = min(_timed(ask) for _ in range(3))
-            assert took < 0.2, f"{name} took {took:.3f} s"
+            # The best of five: what the query costs, not what else the machine was doing.
+            took = min(_timed(ask) for _ in range(5))
+            assert took < limit, f"{name} took {took:.3f} s"
 
 
 def test_named_machines_behind_a_shared_address_stay_apart(tmp_path: Path) -> None:
@@ -491,3 +497,22 @@ def _timed(ask: Callable[[], object]) -> float:
     start = time.perf_counter()
     ask()
     return time.perf_counter() - start
+
+
+def test_the_200_machine_bank_simulates_in_under_5_seconds(tmp_path: Path) -> None:
+    from twinlock.core.links import default_links
+    from twinlock.core.simulate import PRESETS, what_if
+
+    with Twin(tmp_path / "bank.db", parse_aliases(bench.ALIASES)) as twin:
+        for month in (1, 2):
+            twin.add(bench.generate(month))
+        snap = twin.snapshot(bench.end_of(2), MONTH)
+        kinds = twin.kinds()
+    assert len(snap.machines) >= 195  # 201 machines, three of them gone by November
+    links = default_links()
+    for change in PRESETS.values():
+        start = time.perf_counter()
+        results = what_if(snap, kinds, links, change)
+        took = time.perf_counter() - start
+        assert len(results) == len(snap.links)
+        assert took < 5, f"{change.name}: {took:.2f} s"

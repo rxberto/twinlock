@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { State } from "./data";
+import type { Result, State } from "./data";
 import type { Texts } from "./i18n";
 import { LockShape } from "./Lock";
 import type { Band, Group, Plan } from "./plan";
+
+// What a simulated change does, worst first; a symbol and a number, never colour alone.
+const MARK_ORDER: readonly Result[] = ["breaks", "slower", "unknown", "works"];
+const MARK_SYMBOL: Record<Result, string> = { breaks: "✕", slower: "◷", unknown: "?", works: "✓" };
 
 // Geometry of the plan, in SVG units.
 const GROUP_X = 16;
@@ -26,12 +30,17 @@ export function MapView({
   groupLabel,
   selectedGroup,
   onSelectGroup,
+  marks,
+  markLabel,
 }: {
   plan: Plan;
   t: Texts;
   groupLabel: (g: Group) => string;
   selectedGroup: string | null;
   onSelectGroup: (id: string | null) => void;
+  /** What a simulated change does to each group (the "what if" page). */
+  marks?: Map<string, Partial<Record<Result, number>>> | undefined;
+  markLabel?: (r: Result) => string;
 }) {
   const [hover, setHover] = useState<{ group?: string; service?: string } | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -183,6 +192,13 @@ export function MapView({
               const y = groupY.get(g.id) ?? 0;
               const label = groupLabel(g);
               const selected = selectedGroup === g.id;
+              const counts = marks?.get(g.id);
+              const shown = counts ? MARK_ORDER.filter((r) => (counts[r] ?? 0) > 0) : [];
+              const mark = shown[0]; // the worst result in the group
+              const markSymbols = counts ? shown.map((r) => `${MARK_SYMBOL[r]} ${counts[r] ?? 0}`).join(" ") : "";
+              const markWords =
+                counts && markLabel ? shown.map((r) => `${markLabel(r)}: ${counts[r] ?? 0}`).join(", ") : "";
+              const markText = markSymbols ? `${markSymbols} (${markWords})` : "";
               return (
                 <g
                   key={g.id}
@@ -191,7 +207,8 @@ export function MapView({
                   role="button"
                   tabIndex={0}
                   aria-pressed={selected}
-                  aria-label={`${label} ${t.machines(g.machines)} · ${t.connections(g.connections)}`}
+                  aria-label={`${label} ${t.machines(g.machines)} · ${t.connections(g.connections)}${markText ? ` · ${markText}` : ""}`}
+                  data-mark={mark}
                   onClick={() => onSelectGroup(selected ? null : g.id)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" || e.key === " ") {
@@ -213,6 +230,15 @@ export function MapView({
                       {t.machines(g.machines)} · {t.connections(g.connections)}
                     </tspan>
                   </text>
+                  {counts && (
+                    <text x={GROUP_W - 12} y={48} textAnchor="end" className="mark">
+                      {shown.map((r, i) => (
+                        <tspan key={r} className={`mark-${r}`}>
+                          {`${MARK_SYMBOL[r]} ${counts[r] ?? 0}${i < shown.length - 1 ? " " : ""}`}
+                        </tspan>
+                      ))}
+                    </text>
+                  )}
                 </g>
               );
             })}

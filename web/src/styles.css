@@ -847,3 +847,64 @@ table.connections .num {
     transition: none;
   }
 }
+
+/* What if I change it: results carry a symbol and a word, never colour alone. */
+.result {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.result-works,
+.mark-works {
+  color: var(--pq);
+  fill: var(--pq);
+}
+.result-slower,
+.mark-slower,
+.result-unknown,
+.mark-unknown {
+  color: var(--unknown);
+  fill: var(--unknown);
+}
+.result-breaks,
+.mark-breaks {
+  color: var(--classical);
+  fill: var(--classical);
+}
+.mark {
+  font-size: 13px;
+  font-weight: 700;
+}
+.whatif-headline {
+  font-size: 1.15rem;
+  font-weight: 600;
+  margin: 1rem 0 0.25rem;
+}
+.whatif-link {
+  align-self: end;
+}
+.whatif-table details {
+  margin-top: 0.25rem;
+}
+.whatif-table .inputs {
+  margin: 0.25rem 0 0;
+  padding-left: 1.1rem;
+  font-size: 0.9em;
+}
+.origin-tag {
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  padding: 0 0.3em;
+  font-size: 0.85em;
+}
+.origin-assumed {
+  color: var(--unknown);
+}
+.source {
+  color: var(--muted, inherit);
+  font-size: 0.85em;
+}
+.whatif-table td.num,
+.whatif-table th.num {
+  white-space: nowrap;
+  text-align: right;
+}

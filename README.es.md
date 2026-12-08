@@ -10,7 +10,7 @@
   <a href="https://scorecard.dev/viewer/?uri=github.com/rxberto/twinlock"><img alt="OpenSSF Scorecard" src="https://api.scorecard.dev/projects/github.com/rxberto/twinlock/badge"></a>
   <a href="LICENSE"><img alt="Licencia: Apache 2.0" src="https://img.shields.io/badge/licencia-Apache%202.0-blue"></a>
   <img alt="Python 3.12+" src="https://img.shields.io/badge/python-3.12%2B-blue">
-  <img alt="Versión 0.5" src="https://img.shields.io/badge/versi%C3%B3n-0.5-orange">
+  <img alt="Versión 0.6" src="https://img.shields.io/badge/versi%C3%B3n-0.6-orange">
 </p>
 
 <p align="center"><a href="README.md">English</a> · <b>Español</b></p>
@@ -18,7 +18,7 @@
 **Twinlock hace una copia digital de tu red y te dice qué conexiones se romperán al pasar a criptografía postcuántica, antes de hacer el cambio.**
 
 > [!NOTE]
-> Versión 0.5: Twinlock lee una captura de red y te dice, conexión a conexión, si el intercambio de claves ya es postcuántico y quién lo está frenando; pregunta a los servidores que tú le digas por sus certificados; lo junta todo en un informe en español y en un inventario estándar (CBOM); recuerda la red en un gemelo en tu ordenador, para decirte qué cambió, qué depende de qué y qué cambiar primero; y ahora te lo enseña como un mapa en el navegador. **[Prueba la demo](https://rxberto.github.io/twinlock/)** (un banco de ejemplo, sin instalar nada). El simulador viene después: mira la [tabla de estado](#estado).
+> Versión 0.6: Twinlock lee una captura de red y te dice, conexión a conexión, si el intercambio de claves ya es postcuántico y quién lo está frenando; pregunta a los servidores que tú le digas por sus certificados; lo junta todo en un informe en español y en un inventario estándar (CBOM); recuerda la red en un gemelo en tu ordenador, para decirte qué cambió, qué depende de qué y qué cambiar primero; te lo enseña como un mapa en el navegador; y ahora **predice qué se rompe antes de que cambies nada**: qué conexiones siguen bien, cuáles van más lentas y cuáles se rompen si pasas a intercambio de claves y certificados postcuánticos. **[Prueba la demo](https://rxberto.github.io/twinlock/)** (un banco de ejemplo, sin instalar nada). Lo que viene después, en la [tabla de estado](#estado).
 
 ## Pruébalo
 
@@ -102,6 +102,21 @@ El titular da la respuesta primero. A la izquierda, quién se conecta, agrupado 
 
 Nada sale de tu ordenador: la interfaz se sirve desde 127.0.0.1, no carga nada de internet y una captura que sueltes se lee y se olvida.
 
+### ¿Y si lo cambio?
+
+```bash
+uv run twinlock simulate --db twin.db --change hybrid-mldsa87-full --client-cert
+uv run twinlock simulate --profile geo --change hybrid-mldsa65   # un tipo de enlace, con cada dato
+```
+
+<p align="center"><img src="docs/assets/simulate-demo.svg" alt="twinlock simulate sobre el banco de ejemplo con certificados ML-DSA-87, cadena larga y certificados de cliente: de 504 enlaces, 458 funcionan, 7 se rompen y 39 no se sabe; los 7 que se rompen son cajeros por satélite de banda estrecha, cuya conexión tardaría 10,95 s cuando esperan 10" width="760"></p>
+
+Elige un cambio (el intercambio de claves híbrido, certificados ML-DSA, una cadena larga, certificados de cliente) y Twinlock te dice, para cada enlace de tu red, cuánto tarda hoy una conexión y cuánto tardará después, y si sigue bien, va más lenta o se rompe, y por qué. En el banco de ejemplo se rompen los cajeros conectados por satélite de banda estrecha: con los certificados más grandes, su conexión tardaría 11 segundos y ellos se rinden a los 10. Cada cifra está calculada con un modelo, y cada dato de entrada dice si es medido (con su fuente), calculado o supuesto. Ante la duda dice "no se sabe": un protocolo que aún no sabe calcular (SSH) o un enlace por satélite del que el archivo de alias no dice el tipo, si la respuesta depende de ello. La misma respuesta está en la página "¿Y si lo cambio?" de la interfaz, que marca cada grupo en el mapa.
+
+<p align="center"><img src="docs/assets/ui-whatif.jpg" alt="La página ¿Y si lo cambio?, en inglés: de 504 conexiones, 458 siguen bien, 0 van más lentas, 7 se rompen y 39 no se sabe; una tabla con los cajeros por satélite de banda estrecha rompiéndose (3,33 s hoy, 10,95 s después, más de lo que espera el equipo), SSH aún sin modelar, cajeros por un satélite de tipo sin decir como no se sabe, y el resto de enlaces bien" width="760"></p>
+
+El modelo se comprobó contra un laboratorio de conexiones TLS reales (Go, X25519MLKEM768) por enlaces emulados: en 8 tipos de enlace y 4 cambios, sus tiempos medianos quedan a menos del 15 % de los del laboratorio ([la tabla](docs/simulator/calibration.md), en inglés).
+
 ## Instalación
 
 Necesitas `git`, `make` y `curl` en macOS o Linux. Si no tienes [uv](https://docs.astral.sh/uv/), `make setup` lo instala en `~/.local/bin` (su instalador puede añadir esa carpeta al perfil de tu terminal; abre después una terminal nueva). uv trae el Python adecuado (3.12 o posterior) y deja las dependencias en la carpeta `.venv` del proyecto.
@@ -122,7 +137,7 @@ Todo lo que haces en internet va protegido por candados hechos de matemáticas. 
 - **Nadie sabe dónde están todos los candados.** Una red grande tiene miles de conexiones, y cada una elige su candado al empezar.
 - **Los candados nuevos son mucho más grandes.** En una fibra rápida no se nota. En un enlace por satélite o en un cajero antiguo, el candado grande puede no caber, y la conexión no llega a empezar.
 
-Twinlock escucha cómo empiezan tus conexiones, pregunta a los servidores que le digas cómo son sus candados y guarda una copia de tu red en tu propio ordenador que recuerda qué cambió, te dice qué cambiar primero y te lo dibuja como un mapa (hoy). Lo siguiente: probar los candados nuevos en la copia y decirte qué se rompería. La copia nunca toca la red de verdad; lo único que la toca es la sonda opcional, y solo en los servidores de tu lista.
+Twinlock escucha cómo empiezan tus conexiones, pregunta a los servidores que le digas cómo son sus candados y guarda una copia de tu red en tu propio ordenador que recuerda qué cambió, te dice qué cambiar primero y te lo dibuja como un mapa. También prueba los candados nuevos en la copia y te dice qué conexiones irían más lentas o se romperían, antes de tocar nada. La copia nunca toca la red de verdad; lo único que la toca es la sonda opcional, y solo en los servidores de tu lista.
 
 ## Explicado en detalle
 
@@ -157,7 +172,9 @@ Una conexión solo es `pq` o `classical` cuando se ha visto la respuesta del ser
 
 **Interfaz (0.5, disponible).** `twinlock ui` sirve una interfaz hecha con React (TypeScript estricto, construida con Vite y dentro del paquete) y la API del gemelo desde la misma dirección 127.0.0.1. El mapa es un plano por capas, elegido frente a un grafo de nodos porque se lee de arriba abajo sin mover nada y sigue siendo legible con 500 servicios ([las dos direcciones y por qué](docs/design/README.md), en inglés). Los candados se distinguen por la forma, no solo por el color. Sus tipos se generan desde el contrato de la API, y una política de seguridad de contenido estricta prohíbe scripts en línea y cualquier cosa de otro sitio. Los nombres que vienen de la red (servidores, certificados) solo se enseñan como texto; el informe se ve en un marco aislado. Lo único que la página puede enviar es una captura que sueltes (`POST /api/v1/scan`, que pide una cabecera propia y este origen, como mucho 100 MB, se lee en una carpeta temporal privada y se borra). Las pruebas de navegador (Playwright, en escritorio y a 390 px) abren la demo, leen el titular, abren un servicio que hay que cambiar y descargan el informe; sueltan una captura buena y una rota; comprueban que un servidor llamado `<img src=x onerror=...>` sale como texto; no encuentran ningún problema grave con axe; usan solo el teclado; cuentan cero peticiones a cualquier otro sitio; y arrastran un mapa de 500 servicios a 20 imágenes por segundo o más. La [demo](https://rxberto.github.io/twinlock/) es la misma interfaz leyendo el banco de ejemplo de archivos estáticos.
 
-**Lo siguiente.** Un simulador de saludos postcuánticos por fibra, 4G y satélite (0.6–0.7); un plan de migración explicado (0.8).
+**Simulador (0.6, disponible).** `twinlock simulate`, `GET /api/v1/simulate` y la página "¿Y si lo cambio?" comparan la conexión de hoy (X25519, ECDSA P-256) con un cambio, para cada enlace del gemelo. El modelo es una fórmula, no un simulador de paquetes: viajes de ida y vuelta de TCP y TLS, arranque lento con una ventana inicial de 10 segmentos (RFC 6928), el tiempo de poner los bytes en el enlace, pérdidas con los temporizadores de RFC 6298, los de QUIC y DTLS (RFC 9002, RFC 9147), los datagramas de 1.200 bytes y el límite antiamplificación de QUIC, saludos partidos en dos que algo en medio tira, y cuánto espera cada tipo de equipo, dejando margen para el error del propio modelo (15 %) antes de dar un enlace por bueno. Un enlace que ya falla hoy sale como que se rompe. Hace 400 intentos con semilla por caso: la misma semilla da el mismo resultado, y pruebas de propiedades comprueban que más pérdidas o menos velocidad nunca dan uno mejor. Los enlaces que se comportan igual se calculan una vez, así que el banco de 200 máquinas tarda mucho menos de un segundo. Los diez perfiles de enlace (de Ethernet a satélite de banda estrecha) citan sus fuentes en [`examples/links.toml`](examples/links.toml); todas las tasas de pérdidas son supuestos, y lo dicen. Un laboratorio ([`tools/lab`](tools/lab)) hace conexiones TLS reales con Go entre dos contenedores a través de netem de Linux; los tamaños de ML-DSA se emulan rellenando los certificados, porque Go aún no tiene ML-DSA. En los 8 perfiles × 4 cambios, que nunca se usaron para ajustar el modelo, el mayor error de la mediana es del 14,3 % (media 9,2 %); un trabajo del CI repite el laboratorio con dos perfiles (ADSL y GEO) en cada cambio del código. En el laboratorio solo se comprueba TLS sobre TCP; las partes de QUIC y DTLS del modelo, todavía no. Más: [el simulador](docs/simulator/README.md) (en inglés).
+
+**Lo siguiente.** Lo propio de satélites y redes cuánticas (0.7); un plan de migración explicado (0.8).
 
 Por qué importa el tamaño: una firma ML-DSA-65 ocupa 3.309 bytes ([FIPS 204](https://doi.org/10.6028/NIST.FIPS.204), tabla 2) y una clave pública ML-KEM-768, 1.184 bytes ([FIPS 203](https://doi.org/10.6028/NIST.FIPS.203), tabla 3). La firma ECDSA P-256 y la clave pública X25519 a las que sustituyen ocupan unos 72 y 32 bytes.
 
@@ -171,6 +188,7 @@ Por qué importa el tamaño: una firma ML-DSA-65 ocupa 3.309 bytes ([FIPS 204](h
 - Con Encrypted Client Hello el nombre visible es una tapadera; Twinlock lo marca con `(ECH)`.
 - Un saludo QUIC que falla sale como "sin respuesta" (su alerta viaja en una trama que Twinlock aún no lee), y la pista del tamaño de paquete solo cubre TLS sobre TCP.
 - Los pesos del gemelo son supuestos, no medidas; cámbialos para que encajen con tu organización. Los perfiles de enlace (fibra, 4G, satélite) salen de las redes que declares, no del tráfico.
+- Los tiempos del simulador son calculados, y suelen quedarse un 10-14 % por debajo de los del laboratorio en enlaces de menos de 50 ms. No cuenta el tiempo de CPU de ML-DSA ni ML-KEM, y aún no modela SSH (dice "no se sabe").
 - No rompe cifrados ni lee lo que llevan las conexiones, no envía datos a ningún sitio, no cambia tu red y no certifica el cumplimiento de ninguna norma.
 
 Úsalo solo en redes tuyas o con permiso por escrito para analizarlas.
@@ -178,16 +196,16 @@ Por qué importa el tamaño: una firma ML-DSA-65 ocupa 3.309 bytes ([FIPS 204](h
 ## Estado
 
 <!-- status:start -->
-**0 de 9 fases hechas.**
+**5 de 9 fases hechas.**
 
 | Versión | Fase | Estado |
 |---|---|---|
-| 0.1.0 | Cimientos | **En revisión** |
-| 0.2.0 | Sensor | **En revisión** |
-| 0.3.0 | Inventario | **En revisión** |
-| 0.4.0 | Gemelo | **En revisión** |
-| 0.5.0 | Interfaz | **En revisión** |
-| 0.6.0 | Simulador | Pendiente |
+| 0.1.0 | Cimientos | **Hecha** |
+| 0.2.0 | Sensor | **Hecha** |
+| 0.3.0 | Inventario | **Hecha** |
+| 0.4.0 | Gemelo | **Hecha** |
+| 0.5.0 | Interfaz | **Hecha** |
+| 0.6.0 | Simulador | **En revisión** |
 | 0.7.0 | Satélites y cuántica | Pendiente |
 | 0.8.0 | Aprendizaje y agente | Pendiente |
 | 1.0.0 | Lanzamiento | Pendiente |

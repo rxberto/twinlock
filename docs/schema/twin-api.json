@@ -1,6 +1,91 @@
 {
   "components": {
     "schemas": {
+      "Case": {
+        "properties": {
+          "after": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Timing"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cause": {
+            "title": "Cause",
+            "type": "string"
+          },
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "inputs": {
+            "items": {
+              "$ref": "#/components/schemas/Number"
+            },
+            "title": "Inputs",
+            "type": "array"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "links": {
+            "title": "Links",
+            "type": "integer"
+          },
+          "profile": {
+            "title": "Profile",
+            "type": "string"
+          },
+          "result": {
+            "title": "Result",
+            "type": "string"
+          },
+          "today": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Timing"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "transport": {
+            "title": "Transport",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "profile",
+          "kind",
+          "transport",
+          "links",
+          "result",
+          "cause",
+          "explanation",
+          "today",
+          "after",
+          "inputs"
+        ],
+        "title": "Case",
+        "type": "object"
+      },
       "Change": {
         "properties": {
           "after": {
@@ -201,6 +286,34 @@
         "title": "Machine",
         "type": "object"
       },
+      "Number": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "origin": {
+            "title": "Origin",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "value",
+          "origin",
+          "source"
+        ],
+        "title": "Number",
+        "type": "object"
+      },
       "Priority": {
         "properties": {
           "explanation": {
@@ -324,6 +437,100 @@
         "title": "Service",
         "type": "object"
       },
+      "SimulatedLink": {
+        "properties": {
+          "case": {
+            "title": "Case",
+            "type": "string"
+          },
+          "client_key": {
+            "title": "Client Key",
+            "type": "string"
+          },
+          "service_id": {
+            "title": "Service Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "client_key",
+          "service_id",
+          "case"
+        ],
+        "title": "SimulatedLink",
+        "type": "object"
+      },
+      "Simulation": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "cases": {
+            "items": {
+              "$ref": "#/components/schemas/Case"
+            },
+            "title": "Cases",
+            "type": "array"
+          },
+          "change": {
+            "title": "Change",
+            "type": "string"
+          },
+          "client_cert": {
+            "title": "Client Cert",
+            "type": "boolean"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Counts",
+            "type": "object"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/SimulatedLink"
+            },
+            "title": "Links",
+            "type": "array"
+          },
+          "origin": {
+            "title": "Origin",
+            "type": "string"
+          },
+          "split_hellos_dropped": {
+            "title": "Split Hellos Dropped",
+            "type": "boolean"
+          },
+          "thresholds": {
+            "items": {
+              "$ref": "#/components/schemas/Number"
+            },
+            "title": "Thresholds",
+            "type": "array"
+          }
+        },
+        "required": [
+          "at",
+          "change",
+          "description",
+          "client_cert",
+          "split_hellos_dropped",
+          "counts",
+          "thresholds",
+          "cases",
+          "links",
+          "origin"
+        ],
+        "title": "Simulation",
+        "type": "object"
+      },
       "Summary": {
         "properties": {
           "at": {
@@ -402,6 +609,63 @@
         "title": "Term",
         "type": "object"
       },
+      "Timing": {
+        "properties": {
+          "bytes_down": {
+            "title": "Bytes Down",
+            "type": "integer"
+          },
+          "bytes_up": {
+            "title": "Bytes Up",
+            "type": "integer"
+          },
+          "failure": {
+            "title": "Failure",
+            "type": "number"
+          },
+          "median_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Ms"
+          },
+          "origin": {
+            "title": "Origin",
+            "type": "string"
+          },
+          "p95_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P95 Ms"
+          },
+          "round_trips": {
+            "title": "Round Trips",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "median_ms",
+          "p95_ms",
+          "failure",
+          "bytes_up",
+          "bytes_down",
+          "round_trips",
+          "origin"
+        ],
+        "title": "Timing",
+        "type": "object"
+      },
       "ValidationError": {
         "properties": {
           "ctx": {
@@ -447,7 +711,7 @@
   "info": {
     "description": "Read-only API of the local twin. Listens on 127.0.0.1 only.",
     "title": "Twinlock twin",
-    "version": "0.5.0"
+    "version": "0.6.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -874,6 +1138,86 @@
           }
         },
         "summary": "Services"
+      }
+    },
+    "/api/v1/simulate": {
+      "get": {
+        "operationId": "simulate_api_v1_simulate_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "change",
+            "required": false,
+            "schema": {
+              "default": "hybrid",
+              "pattern": "^(hybrid|hybrid-mldsa44|hybrid-mldsa65|hybrid-mldsa87-full)$",
+              "title": "Change",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "client_cert",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Client Cert",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "split_hellos_dropped",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Split Hellos Dropped",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "look at the twin as on this moment",
+            "in": "query",
+            "name": "at",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "look at the twin as on this moment",
+              "title": "At"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Simulation"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Simulate"
       }
     },
     "/api/v1/summary": {

@@ -96,4 +96,13 @@ MIGRATIONS: list[str] = [
         ON observations (at, service_id, link_id, state, reason, grp, version);
     CREATE INDEX observations_link ON observations (link_id, at);
     """,
+    # 4: more kinds of link, for the simulator (version 0.6).
+    """
+    INSERT INTO link_profiles (name, medium, description) VALUES
+        ('wifi', 'radio', 'Wi-Fi hop'),
+        ('adsl', 'wired', 'ADSL copper line'),
+        ('leo', 'radio', 'low-earth-orbit satellite'),
+        ('geo', 'radio', 'geostationary satellite'),
+        ('iot_satellite', 'radio', 'narrowband satellite for machines');
+    """,
 ]

@@ -77,6 +77,27 @@ jobs:
       - name: make web-test
         run: make web-test
 
+  lab:
+    # Real TLS connections between two containers through Linux netem: checks
+    # the simulator against a few link profiles. Needs Docker (Ubuntu runner).
+    name: simulator lab
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TWINLOCK_LAB: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.11.32"
+          python-version: "3.12"
+      - name: make setup
+        run: make setup
+      - name: Lab against the model
+        run: uv run --locked pytest -q --tb=short tests/integration/test_lab.py -rs
+
   repo-status:
     name: repo status
     runs-on: ubuntu-latest

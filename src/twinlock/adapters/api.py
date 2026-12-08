@@ -25,8 +25,10 @@ from pathlib import Path
 from typing import Annotated, Any
 
 from twinlock import __version__
+from twinlock.core import simulate as sim
+from twinlock.core.links import Links, Value, default_links
 from twinlock.core.priority import Weights, parse_weights, score
-from twinlock.core.twin import Aliases, differences
+from twinlock.core.twin import Aliases, differences, service_id
 
 HOST = "127.0.0.1"
 ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
@@ -60,6 +62,7 @@ def create_app(
     port: int | None = None,
     static: Path | None = None,
     scanner: Callable[[Path], str] | None = None,
+    link_profiles: Links | None = None,
 ) -> Any:
     """The app. With a port, only pages served from that port count as this origin.
 
@@ -81,6 +84,7 @@ def create_app(
 
     aliases = aliases or Aliases()
     weights = weights or parse_weights()
+    link_profiles = link_profiles or default_links()
     forget = timedelta(days=weights.forget_days)
 
     class Summary(BaseModel):
@@ -147,6 +151,51 @@ def create_app(
         score: float
         explanation: str
         terms: list[Term]
+
+    class Number(BaseModel):
+        name: str
+        value: float
+        origin: str  # measured, modelled or assumed
+        source: str
+
+    class Timing(BaseModel):
+        median_ms: float | None  # None: never gets through
+        p95_ms: float | None  # None: more than 5% of attempts fail
+        failure: float
+        bytes_up: int
+        bytes_down: int
+        round_trips: int
+        origin: str
+
+    class Case(BaseModel):
+        id: str
+        profile: str
+        kind: str | None
+        transport: str
+        links: int
+        result: str  # works, slower, breaks, unknown
+        cause: str
+        explanation: str
+        today: Timing | None
+        after: Timing | None
+        inputs: list[Number]
+
+    class SimulatedLink(BaseModel):
+        client_key: str
+        service_id: str
+        case: str
+
+    class Simulation(BaseModel):
+        at: datetime
+        change: str
+        description: str
+        client_cert: bool
+        split_hellos_dropped: bool
+        counts: dict[str, int]  # links by result
+        thresholds: list[Number]
+        cases: list[Case]
+        links: list[SimulatedLink]
+        origin: str
 
     app = FastAPI(
         title="Twinlock twin",
@@ -305,6 +354,73 @@ def create_app(
             for s in scores if s.total > 0
         ][:top]  # fmt: skip
 
+    @app.get("/api/v1/simulate")
+    def simulate(
+        change: Annotated[str, Query(pattern="^(" + "|".join(sim.PRESETS) + ")$")] = "hybrid",
+        client_cert: bool = False,
+        split_hellos_dropped: bool = False,
+        at: At = None,
+    ) -> Simulation:
+        preset = sim.PRESETS[change]
+        chosen = sim.Change(preset.kem, preset.signature, preset.chain, client_cert)
+        with open_twin() as twin:
+            when = moment(twin, at)
+            snap = twin.snapshot(when, forget)
+            kinds = twin.kinds()
+        results = sim.what_if(snap, kinds, link_profiles, chosen,
+                              split_hello_dropped=split_hellos_dropped)  # fmt: skip
+        found, which = sim.cases(results)
+        counts = {"works": 0, "slower": 0, "breaks": 0, "unknown": 0}
+        for r in results:
+            counts[r.verdict.result] += 1
+        return Simulation(
+            at=when,
+            change=change,
+            description=sim.describe(chosen, split_hello_dropped=split_hellos_dropped),
+            client_cert=client_cert,
+            split_hellos_dropped=split_hellos_dropped,
+            counts=counts,
+            thresholds=[
+                _number("slower_when", link_profiles.slower_when),
+                _number("breaks_when", link_profiles.breaks_when),
+                _number("model_margin", link_profiles.model_margin),
+            ],
+            cases=[
+                Case(
+                    id=c.id,
+                    profile=c.profile,
+                    kind=c.kind,
+                    transport=c.transport,
+                    links=c.links,
+                    result=c.verdict.result,
+                    cause=c.verdict.cause,
+                    explanation=sim.CAUSES.get(c.verdict.cause, c.verdict.cause),
+                    today=_timing(c.verdict.today),
+                    after=_timing(c.verdict.after),
+                    inputs=[_number(k, v) for k, v in c.verdict.detail.items()],
+                )
+                for c in found
+            ],
+            links=[
+                SimulatedLink(client_key=k, service_id=s, case=c)
+                for (k, s), c in sorted(which.items())
+            ],
+            origin="modelled: worked out by Twinlock's simulator, checked against a lab "
+            "(docs/simulator/README.md)",
+        )
+
+    def _number(name: str, v: Value) -> Number:
+        return Number(name=name, value=v.value, origin=v.origin, source=v.source)
+
+    def _timing(o: sim.Outcome | None) -> Timing | None:
+        if o is None:
+            return None
+        d = o.as_dict()
+        median = None if o.median_ms == float("inf") else d["median_ms"]
+        return Timing(median_ms=median, p95_ms=d["p95_ms"], failure=o.failure,  # type: ignore[arg-type]
+                      bytes_up=o.bytes_up, bytes_down=o.bytes_down, round_trips=o.round_trips,
+                      origin=o.origin)  # fmt: skip
+
     @app.get("/api/v1/report")
     def report(
         fmt: Annotated[str, Query(alias="format", pattern="^(html|md)$")] = "html",
@@ -363,12 +479,6 @@ def create_app(
         app.mount("/", StaticFiles(directory=static, html=True), name="interface")
 
     return app
-
-
-def service_id(key: tuple[str, int, str, str]) -> str:
-    """A service's stable id: machine key, port, transport and protocol."""
-    machine, port, transport, protocol = key
-    return f"{machine}|{port}/{transport}/{protocol}"
 
 
 def _local_origin(origin: str, port: int | None = None) -> bool:

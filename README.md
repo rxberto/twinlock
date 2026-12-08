@@ -10,7 +10,7 @@
   <a href="https://scorecard.dev/viewer/?uri=github.com/rxberto/twinlock"><img alt="OpenSSF Scorecard" src="https://api.scorecard.dev/projects/github.com/rxberto/twinlock/badge"></a>
   <a href="LICENSE"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-blue"></a>
   <img alt="Python 3.12+" src="https://img.shields.io/badge/python-3.12%2B-blue">
-  <img alt="Version 0.5" src="https://img.shields.io/badge/version-0.5-orange">
+  <img alt="Version 0.6" src="https://img.shields.io/badge/version-0.6-orange">
 </p>
 
 <p align="center"><b>English</b> · <a href="README.es.md">Español</a></p>
@@ -18,7 +18,7 @@
 **Twinlock builds a digital twin of your network and tells you which connections will break when you switch to post-quantum cryptography, before you switch.**
 
 > [!NOTE]
-> Version 0.5: Twinlock reads a network capture and tells you, connection by connection, whether the key exchange is already post-quantum and who is holding it back; asks the servers you list about their certificates; puts it all in a report (in Spanish) and a standard inventory (CBOM); remembers the network in a twin on your machine, so it can tell you what changed, what depends on what and what to change first; and now shows it all as a map in your browser. **[Try the demo](https://rxberto.github.io/twinlock/)** (an example bank, nothing to install). The simulator comes next: see the [status table](#status).
+> Version 0.6: Twinlock reads a network capture and tells you, connection by connection, whether the key exchange is already post-quantum and who is holding it back; asks the servers you list about their certificates; puts it all in a report (in Spanish) and a standard inventory (CBOM); remembers the network in a twin on your machine, so it can tell you what changed, what depends on what and what to change first; shows it all as a map in your browser; and now **predicts what breaks before you change anything**: which connections stay fine, which get slower and which break if you switch to post-quantum key exchange and certificates. **[Try the demo](https://rxberto.github.io/twinlock/)** (an example bank, nothing to install). See the [status table](#status) for what comes next.
 
 ## Try it
 
@@ -102,6 +102,21 @@ The headline gives the answer first. On the left, who connects, grouped by kind 
 
 Nothing leaves your computer: the interface is served from 127.0.0.1, loads nothing from the internet, and a dropped capture is read and forgotten.
 
+### What if I change it?
+
+```bash
+uv run twinlock simulate --db twin.db --change hybrid-mldsa87-full --client-cert
+uv run twinlock simulate --profile geo --change hybrid-mldsa65   # one kind of link, with every input
+```
+
+<p align="center"><img src="docs/assets/simulate-demo.svg" alt="twinlock simulate on the example bank with ML-DSA-87 certificates, a long chain and client certificates: of 504 links, 458 work, 7 break and 39 are not known; the 7 that break are cash machines on a narrowband satellite link, whose connection would take 10.95 s when they wait 10" width="760"></p>
+
+Pick a change (the hybrid key exchange, ML-DSA certificates, a long chain, client certificates) and Twinlock tells you, for every link of your network, how long a connection takes today and after the change, and whether it stays fine, gets slower or breaks, and why. In the example bank, the cash machines on a narrowband satellite link break: with the largest certificates, their connection would take 11 seconds and they give up after 10. Every figure is modelled, and every input says whether it was measured (with its source), worked out or assumed. When in doubt it says "not known": a protocol it cannot model yet (SSH), or a satellite link whose kind the alias file does not give, if the answer depends on it. The same answer is on the interface's "What if I change it?" page, which marks each group on the map.
+
+<p align="center"><img src="docs/assets/ui-whatif.jpg" alt="The What if I change it page: of 504 connections, 458 stay fine, 0 get slower, 7 break and 39 are not known; a table with the cash machines on narrowband satellite breaking (3.33 s today, 10.95 s after, longer than the machine waits), SSH not modelled yet, cash machines on a satellite of unsaid kind not known, and every other link staying fine" width="760"></p>
+
+The model was checked against a lab of real TLS connections (Go, X25519MLKEM768) through emulated links: across 8 link profiles and 4 changes, its median times are within 15% of the lab's ([the table](docs/simulator/calibration.md)).
+
 ## Install
 
 You need `git`, `make` and `curl` on macOS or Linux. `make setup` installs [uv](https://docs.astral.sh/uv/) in `~/.local/bin` if you do not have it (its installer may add that folder to your shell profile; open a new terminal afterwards). uv brings the right Python (3.12 or newer) and puts the dependencies in the project's `.venv` folder.
@@ -122,7 +137,7 @@ Everything you do online is protected by locks made of maths. Future quantum com
 - **Nobody knows where all the locks are.** A big network has thousands of connections, and each one picks its lock when it starts.
 - **The new locks are much bigger.** On a fast fibre line nobody notices. On a satellite link or an old cash machine, the bigger lock may not fit through, and the connection never starts.
 
-Twinlock listens to how your connections start, asks the servers you name what their locks are like, and keeps a copy of your network on your own computer that remembers what changed, tells you what to change first and draws it as a map (today). Next it will try the new locks on the copy and tell you what would break. The copy never touches your real network; the only thing that does is the optional probe, and only on the servers you list.
+Twinlock listens to how your connections start, asks the servers you name what their locks are like, and keeps a copy of your network on your own computer that remembers what changed, tells you what to change first and draws it as a map. It also tries the new locks on the copy and tells you which connections would get slower or break, before you touch anything. The copy never touches your real network; the only thing that does is the optional probe, and only on the servers you list.
 
 ## In detail
 
@@ -157,7 +172,9 @@ A connection is only `pq` or `classical` once the server's answer has been seen:
 
 **Interface (0.5, available).** `twinlock ui` serves a React interface (strict TypeScript, built with Vite and shipped inside the package) and the twin's API from the same 127.0.0.1 address. The map is a layered plan, chosen over a node graph because it reads top to bottom without moving anything and stays legible with 500 services ([the two directions and why](docs/design/README.md)). Locks differ by shape, not only by colour. Its types are generated from the API's contract, and a strict Content Security Policy forbids inline scripts and anything from another host. Names that come from the network (server names, certificates) are only ever shown as text; the report is shown in a sandboxed frame. The only thing the page can send is a dropped capture (`POST /api/v1/scan`, which needs a custom header and this origin, at most 100 MB, read from a private temporary folder and deleted). The browser tests (Playwright, on a desktop and at 390 px) open the demo, read the headline, open a service that needs changing and download the report; drop a good and a corrupt capture; check that a server named `<img src=x onerror=...>` shows as text; find no serious problem with axe; use the keyboard alone; count zero requests to any other host; and drag a 500-service map at 20 frames a second or better. The [demo](https://rxberto.github.io/twinlock/) is the same build reading the example bank from static files.
 
-**Next.** A simulator of post-quantum handshakes over fibre, 4G and satellite links (0.6–0.7); a migration plan with explanations (0.8).
+**Simulator (0.6, available).** `twinlock simulate`, `GET /api/v1/simulate` and the interface's "What if I change it?" page compare today's connection (X25519, ECDSA P-256) with a change, for every link of the twin. The model is a formula, not a packet simulator: TCP and TLS round trips, slow start with an initial window of 10 segments (RFC 6928), the time to put the bytes on the link, losses with the retransmission timers of RFC 6298, the QUIC and DTLS probe timers (RFC 9002, RFC 9147), QUIC's 1,200-byte datagrams and anti-amplification limit, ClientHellos split in two that a middlebox drops, and how long each kind of machine waits, with room for the model's own error (15%) before calling a link safe. A link that already fails today still shows as breaking. It runs 400 seeded attempts per case: the same seed gives the same result, and property tests check that more loss or less speed never gives a better one. Links that behave alike are worked out once, so the 200-machine bank takes well under a second. The ten link profiles (Ethernet to narrowband satellite) cite their sources in [`examples/links.toml`](examples/links.toml); every loss rate is an assumption, said as such. A lab ([`tools/lab`](tools/lab)) makes real Go TLS connections between two containers through Linux netem; ML-DSA sizes are emulated by padding certificates, since Go has no ML-DSA yet. On the 8 shipped profiles × 4 changes, never used to tune the model, the largest error of the median is 14.3% (mean 9.2%); a CI job runs the lab again on two profiles (ADSL and GEO) for every change to the code. Only TLS over TCP is checked in the lab; the QUIC and DTLS parts of the model are not yet. More: [the simulator](docs/simulator/README.md).
+
+**Next.** Satellite and quantum-network specifics (0.7); a migration plan with explanations (0.8).
 
 Why size matters: an ML-DSA-65 signature is 3,309 bytes ([FIPS 204](https://doi.org/10.6028/NIST.FIPS.204), table 2) and an ML-KEM-768 public key 1,184 bytes ([FIPS 203](https://doi.org/10.6028/NIST.FIPS.203), table 3). The ECDSA P-256 signature and X25519 public key they replace are about 72 and 32 bytes.
 
@@ -170,6 +187,7 @@ Why size matters: an ML-DSA-65 signature is 3,309 bytes ([FIPS 204](https://doi.
 - With Encrypted Client Hello the visible name is a cover; Twinlock marks it `(ECH)`.
 - A QUIC handshake that fails shows as "no answer" (its alert travels in a frame Twinlock does not read yet), and the packet-size hint covers TLS over TCP only.
 - The twin's weights are assumptions, not measurements; change them to fit your organisation. Link profiles (fibre, 4G, satellite) come from the networks you declare, not from the traffic.
+- The simulator's times are modelled, typically 10–14% shorter than the lab's on links under 50 ms. It does not count the CPU time of ML-DSA or ML-KEM, and does not model SSH yet (it says "not known").
 - The interface's words are in Spanish and English; the report it shows is in Spanish. The public demo cannot read captures (use `twinlock ui` on your machine for that).
 - It does not break encryption or read what connections carry, send data anywhere, change your network, or certify compliance with any standard.
 
@@ -178,16 +196,16 @@ Only use it on networks you own or have written permission to analyse.
 ## Status
 
 <!-- status:start -->
-**0 of 9 milestones done.**
+**5 of 9 milestones done.**
 
 | Version | Milestone | Status |
 |---|---|---|
-| 0.1.0 | Foundations | **In review** |
-| 0.2.0 | Sensor | **In review** |
-| 0.3.0 | Inventory | **In review** |
-| 0.4.0 | Twin | **In review** |
-| 0.5.0 | Interface | **In review** |
-| 0.6.0 | Simulator | Planned |
+| 0.1.0 | Foundations | **Done** |
+| 0.2.0 | Sensor | **Done** |
+| 0.3.0 | Inventory | **Done** |
+| 0.4.0 | Twin | **Done** |
+| 0.5.0 | Interface | **Done** |
+| 0.6.0 | Simulator | **In review** |
 | 0.7.0 | Satellites and quantum | Planned |
 | 0.8.0 | Learning and agent | Planned |
 | 1.0.0 | Launch | Planned |

@@ -58,6 +58,7 @@ def test_rewrite_follows_estado(repo_copy: Path) -> None:
         for line in text.splitlines()
     ]
     estado.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    done = sum(1 for line in lines if line.startswith("| ") and "| hecha |" in line)
 
     assert run(repo_copy, "--check").returncode != 0
     assert run(repo_copy).returncode == 0
@@ -65,7 +66,7 @@ def test_rewrite_follows_estado(repo_copy: Path) -> None:
     assert "| 1.0.0 | Launch | **Done** |" in (repo_copy / "README.md").read_text(encoding="utf-8")
     spanish = (repo_copy / "README.es.md").read_text(encoding="utf-8")
     assert "| 1.0.0 | Lanzamiento | **Hecha** |" in spanish
-    assert "**1 de 9 fases hechas.**" in spanish
+    assert f"**{done} de 9 fases hechas.**" in spanish
 
 
 def test_unknown_state_is_rejected(repo_copy: Path) -> None:

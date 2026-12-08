@@ -32,6 +32,7 @@ const es = {
   navConnections: "Conexiones",
   navOpen: "Abrir captura",
   navReport: "Informe",
+  navWhatIf: "¿Y si lo cambio?",
   skip: "Saltar al contenido",
   states: { pq: "Candado nuevo", classical: "Candado antiguo", unknown: "No se sabe" },
   stateHelp: {
@@ -153,6 +154,7 @@ const en: Texts = {
   navConnections: "Connections",
   navOpen: "Open a capture",
   navReport: "Report",
+  navWhatIf: "What if I change it?",
   skip: "Skip to content",
   states: { pq: "New lock", classical: "Old lock", unknown: "Not known" },
   stateHelp: {
@@ -248,9 +250,13 @@ const en: Texts = {
 
 const profileName: Record<Lang, Record<string, string>> = {
   es: { lan: "red local", fibre: "fibra", internet: "internet", "4g": "4G", "5g": "5G",
-        satellite: "satélite", unknown: "enlace sin declarar" },
+        satellite: "satélite", unknown: "enlace sin declarar", wifi: "wifi", adsl: "ADSL",
+        leo: "satélite de órbita baja", geo: "satélite geoestacionario",
+        iot_satellite: "satélite para máquinas" },
   en: { lan: "local network", fibre: "fibre", internet: "internet", "4g": "4G", "5g": "5G",
-        satellite: "satellite", unknown: "undeclared link" },
+        satellite: "satellite", unknown: "undeclared link", wifi: "Wi-Fi", adsl: "ADSL",
+        leo: "low-orbit satellite", geo: "geostationary satellite",
+        iot_satellite: "satellite for machines" },
 };
 
 const kindName: Record<Lang, Record<string, string>> = {

@@ -11,11 +11,16 @@ pq = 0.0
 
 [exposure]              # how easily traffic on each kind of link can be recorded (0 to 1)
 lan = 0.2
+wifi = 0.5
 fibre = 0.4
+adsl = 0.6
 internet = 0.8
 4g = 0.9
 5g = 0.9
+leo = 1.0
 satellite = 1.0
+geo = 1.0
+iot_satellite = 1.0
 unknown = 0.6
 
 [secrecy_years]         # how long the data must stay secret, by kind of machine

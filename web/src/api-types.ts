@@ -143,6 +143,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/simulate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Simulate */
+        get: operations["simulate_api_v1_simulate_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/summary": {
         parameters: {
             query?: never;
@@ -164,6 +181,29 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Case */
+        Case: {
+            after: components["schemas"]["Timing"] | null;
+            /** Cause */
+            cause: string;
+            /** Explanation */
+            explanation: string;
+            /** Id */
+            id: string;
+            /** Inputs */
+            inputs: components["schemas"]["Number"][];
+            /** Kind */
+            kind: string | null;
+            /** Links */
+            links: number;
+            /** Profile */
+            profile: string;
+            /** Result */
+            result: string;
+            today: components["schemas"]["Timing"] | null;
+            /** Transport */
+            transport: string;
+        };
         /** Change */
         Change: {
             /** After */
@@ -223,6 +263,17 @@ export interface components {
             /** Names */
             names: string[];
         };
+        /** Number */
+        Number: {
+            /** Name */
+            name: string;
+            /** Origin */
+            origin: string;
+            /** Source */
+            source: string;
+            /** Value */
+            value: number;
+        };
         /** Priority */
         Priority: {
             /** Explanation */
@@ -263,6 +314,43 @@ export interface components {
             /** Versions */
             versions: string[];
         };
+        /** SimulatedLink */
+        SimulatedLink: {
+            /** Case */
+            case: string;
+            /** Client Key */
+            client_key: string;
+            /** Service Id */
+            service_id: string;
+        };
+        /** Simulation */
+        Simulation: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Cases */
+            cases: components["schemas"]["Case"][];
+            /** Change */
+            change: string;
+            /** Client Cert */
+            client_cert: boolean;
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /** Description */
+            description: string;
+            /** Links */
+            links: components["schemas"]["SimulatedLink"][];
+            /** Origin */
+            origin: string;
+            /** Split Hellos Dropped */
+            split_hellos_dropped: boolean;
+            /** Thresholds */
+            thresholds: components["schemas"]["Number"][];
+        };
         /** Summary */
         Summary: {
             /**
@@ -297,6 +385,23 @@ export interface components {
             value: number;
             /** Why */
             why: string;
+        };
+        /** Timing */
+        Timing: {
+            /** Bytes Down */
+            bytes_down: number;
+            /** Bytes Up */
+            bytes_up: number;
+            /** Failure */
+            failure: number;
+            /** Median Ms */
+            median_ms: number | null;
+            /** Origin */
+            origin: string;
+            /** P95 Ms */
+            p95_ms: number | null;
+            /** Round Trips */
+            round_trips: number;
         };
         /** ValidationError */
         ValidationError: {
@@ -555,6 +660,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Service"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    simulate_api_v1_simulate_get: {
+        parameters: {
+            query?: {
+                change?: string;
+                client_cert?: boolean;
+                split_hellos_dropped?: boolean;
+                /** @description look at the twin as on this moment */
+                at?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Simulation"];
                 };
             };
             /** @description Validation Error */

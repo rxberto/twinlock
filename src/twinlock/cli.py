@@ -85,6 +85,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     twin_cli.add_parser(commands)
     twin_cli.add_ui_parser(commands)
+    from twinlock import simulate_cli
+
+    simulate_cli.add_parser(commands)
     return parser
 
 
@@ -101,6 +104,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         from twinlock import twin_cli
 
         return twin_cli.run(args)
+    if args.command == "simulate":
+        from twinlock import simulate_cli
+
+        return simulate_cli.run(args)
     parser.print_help()
     return 0
 

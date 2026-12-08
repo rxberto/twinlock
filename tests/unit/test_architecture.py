@@ -14,7 +14,10 @@ CORE_MAY_IMPORT = {
     "dataclasses",
     "datetime",
     "enum",
+    "hashlib",  # the simulator's seeded draws: pure arithmetic, no input or output
     "ipaddress",
+    "math",
+    "struct",
     "tomllib",
     "typing",
     "twinlock.core",

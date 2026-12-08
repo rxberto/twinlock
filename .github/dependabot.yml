@@ -33,5 +33,10 @@ updates:
     groups:
       web:
         patterns: ["*"]
+    ignore:
+      # openapi-typescript (which writes web/src/api-types.ts) accepts TypeScript 5
+      # only; take TypeScript 7 when it does.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
     commit-message:
       prefix: build

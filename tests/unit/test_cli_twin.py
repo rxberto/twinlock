@@ -1,5 +1,6 @@
 """`twinlock twin` from the command line."""
 
+import json
 from pathlib import Path
 
 import pytest
@@ -49,7 +50,9 @@ def test_weights_change_the_order(
     capsys: pytest.CaptureFixture[str], bank: str, tmp_path: Path
 ) -> None:
     weights = tmp_path / "weights.toml"
-    weights.write_text("[exposure]\nsatellite = 0.1\n4g = 0.1\n", encoding="utf-8")
+    weights.write_text(
+        "[exposure]\nsatellite = 0.1\niot_satellite = 0.1\n4g = 0.1\n", encoding="utf-8"
+    )
     _, out, _ = run(capsys, "twin", "priorities", "--db", bank, "--weights", str(weights))
     assert " 1. atm-switch.example" not in out
     assert str(weights) in out
@@ -166,3 +169,41 @@ def test_show_says_where_numbers_come_from(capsys: pytest.CaptureFixture[str], b
     _, out, _ = run(capsys, "twin", "show", "--db", bank)
     assert "assumed: forget.after_days, default weights" in out
     assert "Measured, from the sightings:" in out
+
+
+def test_simulate_the_bank(capsys: pytest.CaptureFixture[str], bank: str) -> None:
+    code, out, _ = run(capsys, "simulate", "--db", bank, "--change", "hybrid-mldsa87-full",
+                       "--client-cert")  # fmt: skip
+    assert code == 0
+    assert "7 break" in out
+    assert "BREAKS       7  iot_satellite" in out
+    code, out, _ = run(capsys, "simulate", "--db", bank, "--json")
+    data = json.loads(out)
+    assert sum(data["counts"].values()) == sum(c["links"] for c in data["cases"])
+
+
+def test_simulate_one_link_lists_where_each_input_comes_from(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    code, out, _ = run(capsys, "simulate", "--profile", "geo", "--change", "hybrid-mldsa65")
+    assert code == 0
+    assert "rtt_ms = 680 (measured: R11" in out
+    assert "loss = 0.005 (assumed)" in out
+    assert "(modelled)" in out
+
+
+def test_simulate_refuses_a_links_file_without_origins(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    bad = tmp_path / "links.toml"
+    bad.write_text("[profile.x]\nrtt_ms = 5\n", encoding="utf-8")
+    code, _, err = run(capsys, "simulate", "--profile", "x", "--links", str(bad))
+    assert code == 2
+    assert "links.toml" in err
+
+
+def test_the_example_links_file_is_the_default() -> None:
+    from twinlock.core.links import DEFAULT_LINKS
+
+    example = Path(__file__).resolve().parents[2] / "examples" / "links.toml"
+    assert example.read_text(encoding="utf-8") == DEFAULT_LINKS
