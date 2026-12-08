@@ -31,7 +31,7 @@ Estados posibles: pendiente, en curso, en revisión, hecha.
   1. Una vez: el "pending publisher" en PyPI y el entorno `pypi` en GitHub, con Roberto como revisor obligatorio (`docs/deploy.md`, "Before the first PyPI release").
   2. Volver a ejecutar `scripts/configure_github.sh`: permite las acciones nuevas de la publicación (pypa, sigstore, docker) y exige las comprobaciones nuevas (`dependency audit`, `readme commands`). Sin esto, el flujo de publicación no arranca.
   3. Actions > Release > Run workflow (prueba sin publicar) y, si sale verde, `gh release create v1.0.0 --target main --title "v1.0.0: Launch" --notes-file <notas del CHANGELOG>`.
-  4. Desde un ordenador limpio: `uvx twinlock demo`. Después, los borradores de `docs/launch/` (Show HN, LinkedIn, cinco issues).
+  4. Hacer pública la imagen en ghcr.io (la primera vez sale privada; `docs/deploy.md`, paso 4). Desde un ordenador limpio: `uvx twinlock demo` y `docker run --rm ghcr.io/rxberto/twinlock --version`. Después, los borradores de `docs/launch/` (Show HN, LinkedIn, cinco issues).
 - **OpenSSF Scorecard: 6,5 el 8 dic 2026; el criterio pide 7.** No se puede llegar desde aquí. Sube sola al fusionar y publicar: "Packaging" (hay flujo de publicación), "Signed-Releases" (la 1.0 lleva firmas de Sigstore) y "Fuzzing" puede contar el fuzzer semanal. Depende de Roberto: "Branch-Protection" (`scripts/configure_github.sh`), "Code-Review" (que los cambios entren por PR revisados) y, si quiere, la insignia de buenas prácticas de OpenSSF (bestpractices.dev, un formulario). Mirar la puntuación una semana después de publicar.
 
 ## Para después

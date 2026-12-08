@@ -37,7 +37,7 @@ That opens an invented bank of 201 machines in your browser, from your own compu
 ## Your own network in five minutes
 
 ```bash
-pip install twinlock                                   # or: uv tool install twinlock
+pip install twinlock          # needs Python 3.12+; or: uv tool install twinlock (brings its own)
 sudo tcpdump -i en0 -w my-network.pcap 'tcp port 443 or tcp port 22 or udp port 443'   # a few minutes, then Ctrl-C
 twinlock scan my-network.pcap                          # which connections are post-quantum, and who holds the rest back
 twinlock report my-network.pcap -o report.html         # a report to show (in Spanish)

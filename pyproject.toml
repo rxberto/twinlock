@@ -2,7 +2,7 @@
 name = "twinlock"
 version = "1.0.0"
 description = "Digital twin that predicts which network connections break when you migrate to post-quantum cryptography."
-readme = "README.md"
+dynamic = ["readme"]
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 requires-python = ">=3.12"
@@ -60,8 +60,26 @@ dev = [
 ml = ["scikit-learn>=1.8,<2"]
 
 [build-system]
-requires = ["hatchling>=1.27"]
+requires = ["hatchling>=1.27", "hatch-fancy-pypi-readme==25.1.0"]
 build-backend = "hatchling.build"
+
+# On PyPI the README's relative links and pictures would be broken: point them
+# at the repository instead (decision 69). GitHub still shows the file as is.
+[tool.hatch.metadata.hooks.fancy-pypi-readme]
+content-type = "text/markdown"
+fragments = [{ path = "README.md" }]
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = '(src|srcset)="(docs/[^"]+)"'
+replacement = '\1="https://raw.githubusercontent.com/rxberto/twinlock/main/\2"'
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = 'href="(?!https?:|#)([^"]+)"'
+replacement = 'href="https://github.com/rxberto/twinlock/blob/main/\1"'
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = '\]\((?!https?:|#)([^)]+)\)'
+replacement = '](https://github.com/rxberto/twinlock/blob/main/\1)'
 
 [tool.hatch.build.targets.wheel]
 # The built interface (make web) is ignored by git but ships in the wheel.

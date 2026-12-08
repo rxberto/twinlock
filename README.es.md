@@ -37,7 +37,7 @@ Abre en tu navegador un banco inventado de 201 máquinas, desde tu propio ordena
 ## Tu propia red en cinco minutos
 
 ```bash
-pip install twinlock                                   # o: uv tool install twinlock
+pip install twinlock          # necesita Python 3.12+; o: uv tool install twinlock (trae el suyo)
 sudo tcpdump -i en0 -w mi-red.pcap 'tcp port 443 or tcp port 22 or udp port 443'   # unos minutos, y Ctrl-C
 twinlock scan mi-red.pcap                              # qué conexiones son postcuánticas, y quién frena las demás
 twinlock report mi-red.pcap -o informe.html            # un informe para enseñar

@@ -48,6 +48,7 @@ PyPI is reached with **Trusted Publishing**: no password or token is stored in G
 1. On [pypi.org](https://pypi.org), signed in, go to *Your account > Publishing > Add a new pending publisher* and fill in: PyPI project name `twinlock`, owner `rxberto`, repository `twinlock`, workflow `release.yml`, environment `pypi`. (The name `twinlock` was free on 8 December 2026.)
 2. On GitHub, *Settings > Environments > New environment* `pypi`. Under *Deployment protection rules*, tick *Required reviewers* and add yourself: every upload to PyPI then waits for your click.
 3. Run `./scripts/configure_github.sh` again, so the release's actions are allowed.
+4. After the first release: on GitHub, *Packages > twinlock > Package settings > Change visibility > Public*. A package first pushed to ghcr.io from a personal account is private, and `docker run ghcr.io/rxberto/twinlock` would fail for everyone else.
 
 A version published on PyPI cannot be published again with other content, even if it is deleted, so check the dry run first.
 
