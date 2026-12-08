@@ -38,5 +38,9 @@ updates:
       # only; take TypeScript 7 when it does.
       - dependency-name: typescript
         update-types: ["version-update:semver-major"]
+      # The interface is built with Node 22 (README, DECISIONES 42): its types
+      # must not offer what Node 22 lacks. Move both together.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     commit-message:
       prefix: build
