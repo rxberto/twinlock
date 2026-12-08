@@ -26,5 +26,5 @@ Estados posibles: pendiente, en curso, en revisión, hecha.
 
 - Roberto: elegir un correo de contacto para el código de conducta (ahora apunta a su perfil de GitHub).
 - Dependabot no actualiza la versión de uv fijada en `ci.yml` (`version: "0.11.32"`): subirla a mano de vez en cuando.
-- QUIC: leer las alertas de CONNECTION_CLOSE en paquetes Initial (para `failed`) y el tamaño del ClientHello en datagramas.
+- QUIC: leer las alertas de CONNECTION_CLOSE en paquetes Initial (para `failed`), el tamaño del ClientHello en datagramas, y decidir los papeles cuando falta el primer Initial del cliente (ahora el cliente puede salir como servidor, con veredicto `unknown`).
 - Rendimiento con muchas conexiones abiertas en segmentos pequeños: el revisor midió 11 s y 219 MB con 100 MB (dentro del límite de 300 MB, pero cerca).

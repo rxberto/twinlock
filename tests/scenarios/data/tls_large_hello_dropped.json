@@ -1,6 +1,6 @@
 {
   "capture": "tls_large_hello_dropped.pcap",
-  "description": "Post-quantum ClientHello split over two TCP segments; nothing comes back.",
+  "description": "Post-quantum ClientHello split over two TCP segments, never acknowledged; the client retries and gives up.",
   "source": "tools/fixtures: Go crypto/tls, golang.org/x/crypto/ssh and quic-go over local sockets",
   "connections": [
     {

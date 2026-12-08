@@ -1,6 +1,6 @@
 {
   "capture": "tls_small_hello_dropped.pcap",
-  "description": "Classical ClientHello in one TCP segment; nothing comes back either.",
+  "description": "Classical ClientHello in one TCP segment, never acknowledged either: no size hint.",
   "source": "tools/fixtures: Go crypto/tls, golang.org/x/crypto/ssh and quic-go over local sockets",
   "connections": [
     {

@@ -494,6 +494,26 @@ func udpPackets(t *transcript) []packet {
 	return ps
 }
 
+// dropped: the TCP handshake completes, then a device on the path loses every
+// segment the client sends. The server acknowledges nothing; the client sends
+// everything once more and resets the connection.
+func dropped(t *transcript, o tcpOptions) []packet {
+	all := tcpPackets(t, o)
+	var out, data []packet
+	for _, p := range all {
+		if p.isHandshk {
+			out = append(out, p)
+		} else if p.fromClient && len(p.payload) > 0 {
+			data = append(data, p)
+		}
+	}
+	out = append(out, data...)
+	out = append(out, data...) // retransmission
+	last := data[len(data)-1]
+	end := last.seq + uint32(len(last.payload))
+	return append(out, packet{fromClient: true, tcp: true, flags: rstF | ackF, seq: end, ack: last.ack})
+}
+
 // withoutServerData drops everything the server sent after the TCP handshake.
 func withoutServerData(ps []packet) []packet {
 	var out []packet
@@ -809,6 +829,8 @@ type fixture struct {
 	truncateAt  int // if > 0: keep only this many bytes of the encoded capture
 	shuffleSeed int64
 	example     bool // written to the examples folder instead of the scenarios
+	// serverRemoved: a noanswer_ copy, where the generator dropped every server packet
+	serverRemoved bool
 }
 
 var (
@@ -1009,16 +1031,18 @@ func buildFixtures() []fixture {
 	// 10c. A device on the path drops what does not fit in one packet: the
 	// post-quantum offer needs two segments and gets no answer; a classical
 	// offer to the same kind of device fits in one.
+	// The device drops the segments, so the server never acknowledges them;
+	// the client sends them again and gives up.
 	tr = runNoAnswer(baseClient("big-hello.example"))
-	add(fixture{name: "tls_large_hello_dropped", description: "Post-quantum ClientHello split over two TCP segments; nothing comes back.",
-		conns: []conn{{flowTLS, tcpPackets(tr, tcpOptions{isnClient: 51, isnServer: 52}), Expected{
+	add(fixture{name: "tls_large_hello_dropped", description: "Post-quantum ClientHello split over two TCP segments, never acknowledged; the client retries and gives up.",
+		conns: []conn{{flowTLS, dropped(tr, tcpOptions{isnClient: 51, isnServer: 52}), Expected{
 			Client: ipv4C.String(), Server: ipv4S.String(), Port: 443, SNI: strp("big-hello.example"), Protocol: "tls",
-			State: "unknown", Reason: "no_answer"}}}})
+			State: "unknown", Reason: "no_answer", Hint: strp("large_hello")}}}})
 	cl = baseClient("small-hello.example")
 	cl.CurvePreferences = []tls.CurveID{tls.X25519}
 	tr = runNoAnswer(cl)
-	add(fixture{name: "tls_small_hello_dropped", description: "Classical ClientHello in one TCP segment; nothing comes back either.",
-		conns: []conn{{flowTLS, tcpPackets(tr, tcpOptions{isnClient: 61, isnServer: 62}), Expected{
+	add(fixture{name: "tls_small_hello_dropped", description: "Classical ClientHello in one TCP segment, never acknowledged either: no size hint.",
+		conns: []conn{{flowTLS, dropped(tr, tcpOptions{isnClient: 61, isnServer: 62}), Expected{
 			Client: ipv4C.String(), Server: ipv4S.String(), Port: 443, SNI: strp("small-hello.example"), Protocol: "tls",
 			State: "unknown", Reason: "no_answer"}}}})
 
@@ -1091,8 +1115,31 @@ func buildFixtures() []fixture {
 	add(fixture{name: "tcp_reuse_without_syn", description: "Same ports reused; the second connection's SYN is missing, its SYN-ACK is there.",
 		conns: []conn{
 			{flowTLS, silentPs, Expected{Client: ipv4C.String(), Server: ipv4S.String(), Port: 443, SNI: strp("silent.example"),
-				Protocol: "tls", State: "unknown", Reason: "no_answer"}},
+				Protocol: "tls", State: "unknown", Reason: "no_answer", Hint: strp("large_hello")}},
 			{flowTLS, noSyn, hybExp},
+		}})
+
+	// 15c. Same ports, a SYN-ACK that answers a different SYN: two connections.
+	var first1 []packet
+	for _, p := range tcpPackets(runNoAnswer(baseClient("one.example")), tcpOptions{isnClient: 1000, isnServer: 2000}) {
+		if p.fromClient && p.flags&finF == 0 && (p.flags&synF != 0 || len(p.payload) > 0) {
+			first1 = append(first1, p) // the client's SYN and data; the server never answered
+		}
+	}
+	cl = baseClient("two.example")
+	cl.CurvePreferences = []tls.CurveID{tls.X25519}
+	two := tlsCase(flowTLS, cl, baseServer("two.example"), tcpOptions{isnClient: 555555, isnServer: 777777})
+	var second2 []packet
+	for _, p := range two.packets {
+		if !(p.fromClient && p.flags&synF != 0) {
+			second2 = append(second2, p)
+		}
+	}
+	add(fixture{name: "tcp_synack_other_syn", description: "A SYN with no answer, then on the same ports a SYN-ACK for another SYN: two connections.",
+		conns: []conn{
+			{flowTLS, first1, Expected{Client: ipv4C.String(), Server: ipv4S.String(), Port: 443, SNI: strp("one.example"),
+				Protocol: "tls", State: "unknown", Reason: "no_answer"}}, // the client never gave up: no hint
+			{flowTLS, second2, two.expected},
 		}})
 
 	// 16-22. Link layers and IP versions, all carrying the hybrid handshake.
@@ -1222,8 +1269,8 @@ func office() fixture {
 	conns = append(conns, tlsCase(next("198.51.100.13", 443), cl, baseServer("printer.example"), opt()))
 	fl := next("203.0.113.40", 443)
 	tr := runNoAnswer(baseClient("backup.example"))
-	conns = append(conns, conn{fl, tcpPackets(tr, opt()), Expected{Client: "192.0.2.15", Server: "203.0.113.40", Port: 443,
-		SNI: strp("backup.example"), Protocol: "tls", State: "unknown", Reason: "no_answer"}})
+	conns = append(conns, conn{fl, dropped(tr, opt()), Expected{Client: "192.0.2.15", Server: "203.0.113.40", Port: 443,
+		SNI: strp("backup.example"), Protocol: "tls", State: "unknown", Reason: "no_answer", Hint: strp("large_hello")}})
 	fl = next("203.0.113.43", 443)
 	cl = baseClient("partner.example")
 	cl.CurvePreferences = []tls.CurveID{tls.X25519MLKEM768}
@@ -1295,7 +1342,9 @@ func write(f fixture) {
 		if e.Protocol == "tls" {
 			e.HelloSize, e.HelloPackets = helloStats(c.packets)
 		}
-		if e.Hint == nil && e.Reason == "no_answer" && e.HelloPackets != nil && *e.HelloPackets > 1 {
+		// Copies without the server: the generator removed every acknowledgement,
+		// so a ClientHello over several segments is one nobody confirmed.
+		if f.serverRemoved && e.Reason == "no_answer" && e.HelloPackets != nil && *e.HelloPackets > 1 && clientGaveUp(c.packets) {
 			e.Hint = strp("large_hello")
 		}
 		cf.Connections = append(cf.Connections, e)
@@ -1383,6 +1432,26 @@ func shuffled(ps []packet, seed int64) []packet {
 	return out
 }
 
+// clientGaveUp: the client closed, reset or sent the same segment twice.
+func clientGaveUp(ps []packet) bool {
+	seen := map[uint32]bool{}
+	for _, p := range ps {
+		if !p.fromClient {
+			continue
+		}
+		if p.flags&(finF|rstF) != 0 {
+			return true
+		}
+		if len(p.payload) > 0 {
+			if seen[p.seq] {
+				return true
+			}
+			seen[p.seq] = true
+		}
+	}
+	return false
+}
+
 // noServerData: the server never answered, so a copy without its packets
 // would be the same capture.
 func noServerData(f fixture) bool {
@@ -1419,6 +1488,7 @@ func main() {
 		s := f
 		s.name = "noanswer_" + f.name
 		s.example = false
+		s.serverRemoved = true
 		s.description = "Same as " + f.name + ", with every packet the server sent removed."
 		s.conns = nil
 		for _, c := range f.conns {

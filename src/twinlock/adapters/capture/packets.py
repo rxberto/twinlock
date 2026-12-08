@@ -7,8 +7,10 @@ skipped: handshakes are not sent fragmented in practice.
 """
 
 import ipaddress
+import socket
 import struct
 from dataclasses import dataclass
+from functools import lru_cache
 
 ETH_IPV4, ETH_IPV6 = 0x0800, 0x86DD
 VLAN_TPIDS = {0x8100, 0x88A8, 0x9100, 0x9200}
@@ -77,12 +79,12 @@ def _ip(ip: bytes, timestamp: float) -> Packet | None:
             return None
         end = total if ihl <= total <= len(ip) else len(ip)  # 0 with segmentation offload
         proto = ip[9]
-        src, dst = str(ipaddress.IPv4Address(ip[12:16])), str(ipaddress.IPv4Address(ip[16:20]))
+        src, dst = socket.inet_ntoa(ip[12:16]), socket.inet_ntoa(ip[16:20])
         return _transport(proto, ip[ihl:end], src, dst, timestamp)
     if version == 6:
         length = struct.unpack(">H", ip[4:6])[0]
         proto = ip[6]
-        src, dst = str(ipaddress.IPv6Address(ip[8:24])), str(ipaddress.IPv6Address(ip[24:40]))
+        src, dst = _ipv6(bytes(ip[8:24])), _ipv6(bytes(ip[24:40]))
         end = 40 + length if 0 < length <= len(ip) - 40 else len(ip)
         pos = 40
         while proto in (0, 43, 44, 51, 60):
@@ -113,3 +115,8 @@ def _transport(proto: int, seg: bytes, src: str, dst: str, timestamp: float) -> 
         end = length if 8 <= length <= len(seg) else len(seg)
         return Packet(timestamp, src, dst, 17, sport, dport, seg[8:end])
     return None
+
+
+@lru_cache(maxsize=4096)
+def _ipv6(raw: bytes) -> str:
+    return str(ipaddress.IPv6Address(raw))

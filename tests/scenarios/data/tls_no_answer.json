@@ -19,7 +19,7 @@
       "alert": null,
       "hello_size": 1501,
       "hello_packets": 2,
-      "hint": "large_hello"
+      "hint": null
     }
   ]
 }

@@ -30,7 +30,8 @@ REASONS = {
 }
 HINTS = {
     "pq_only": "the client offered only post-quantum groups",
-    "large_hello": "the offer needed {packets} packets ({size} bytes); "
+    "large_hello": "the offer needed {packets} packets ({size} bytes, measured) "
+    "and was never acknowledged; "
     "some older equipment drops what does not fit in one",
 }
 STATE_LABEL = {"pq": "PQ", "classical": "CLASSICAL", "unknown": "UNKNOWN"}

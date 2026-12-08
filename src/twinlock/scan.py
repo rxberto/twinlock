@@ -62,15 +62,27 @@ def _analyse_tcp(conn: Connection) -> Result | None:
     )
     if tls.looks_like_tls(c_stream) or tls.looks_like_tls(s_stream):
         hellos = tls.client_hellos(c_stream)
-        if not seen_start and not c_stream:
-            base.reason = "partial"  # one side only, and nothing says it is the server
+        if not c_stream:
+            base.reason = "partial"  # the client said nothing: its offer cannot be checked
             return base
         result = judge_tls(hellos, tls.server_flight(s_stream), base, quic_v=None)
         end = tls.first_hello_end(c_stream) if hellos else None
         if end is not None:
             result.hello_size = hellos[0].size
             result.hello_packets = c_dir.segments_before(end)
-            if result.reason == "no_answer" and result.hello_packets > 1:
+            # The hint needs the capture to show the offer was lost: the server
+            # sent nothing and never acknowledged the end of the ClientHello,
+            # and the client gave up on it (sent it again, or closed).
+            s_dir = conn.direction(server)
+            if (
+                result.reason == "no_answer"
+                and result.hello_packets > 1
+                and seen_start
+                and c_dir.isn is not None
+                and not s_stream
+                and s_dir.acked < end
+                and c_dir.gave_up()
+            ):
                 result.hint = "large_hello"
         return result
     if ssh.looks_like_ssh(c_stream) or ssh.looks_like_ssh(s_stream):

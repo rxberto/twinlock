@@ -123,3 +123,36 @@ def test_nothing_judged_without_any_server_packet(tmp_path: Path) -> None:
             out = tmp_path / f"{case['name']}_{drop_syn}.pcap"
             for r in scan(_keep(case["path"], out, servers, drop_syn)).results:
                 assert (r.state, r.group) == ("unknown", None), (case["name"], drop_syn, r)
+
+
+def test_a_share_the_client_never_sent_is_not_judged(tmp_path: Path) -> None:
+    # RFC 8446 4.2.8: a group in supported_groups but without a key share needs a
+    # HelloRetryRequest first; a ServerHello straight away must be rejected.
+    hello = client_hello(b"a.example", groups=(0x1D, 0x11EC))  # share for x25519 only
+    path = write_pcap(tmp_path / "k.pcap", [
+        tcp(C, S, 40000, 443, 100, 0, SYN),
+        tcp(S, C, 443, 40000, 200, 101, SYN | ACK),
+        tcp(C, S, 40000, 443, 101, 201, PSH | ACK, hello),
+        tcp(S, C, 443, 40000, 201, 101 + len(hello), PSH | ACK, server_hello(0x11EC)),
+    ])  # fmt: skip
+    (r,) = scan(path).results
+    assert (r.state, r.reason) == ("unknown", "invalid")
+
+
+def test_a_client_that_said_nothing_cannot_be_checked(tmp_path: Path) -> None:
+    path = write_pcap(tmp_path / "h.pcap", [
+        tcp(S, C, 443, 40000, 200, 101, SYN | ACK),
+        tcp(S, C, 443, 40000, 201, 101, PSH | ACK, server_hello(0x11EC)),
+    ])  # fmt: skip
+    (r,) = scan(path).results
+    assert (r.state, r.group) == ("unknown", None)
+
+
+def test_grease_does_not_hide_a_post_quantum_only_offer() -> None:
+    from twinlock.core.handshake import ClientHello, ServerFlight
+    from twinlock.core.verdict import Result, judge_tls
+
+    hello = ClientHello(groups=[0x2A2A, 0x11EC], key_shares=[0x11EC])
+    base = Result("c", "s", 443, None, "tls", None, None, None, "unknown", "no_answer")
+    r = judge_tls([hello], ServerFlight(alert=40), base, quic_v=None)
+    assert (r.reason, r.hint) == ("failed", "pq_only")
