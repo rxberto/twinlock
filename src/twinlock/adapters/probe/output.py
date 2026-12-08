@@ -8,7 +8,7 @@ import json
 import textwrap
 from collections import Counter
 from dataclasses import asdict
-from datetime import datetime
+from datetime import UTC, datetime
 
 from twinlock import __version__
 from twinlock.adapters.probe.run import MAX_WORKERS, Step
@@ -84,12 +84,13 @@ def dry_run(endpoints: list[Endpoint], steps: list[Step]) -> str:
     return "\n".join(lines)
 
 
-def to_json(results: list[ProbeResult]) -> str:
+def to_json(results: list[ProbeResult], now: datetime | None = None) -> str:
     doc = {
         "$schema": SCHEMA,
         "schema_version": SCHEMA_VERSION,
         "twinlock_version": __version__,
         "kind": "probe",
+        "generated": (now or datetime.now(UTC)).astimezone(UTC).isoformat(timespec="seconds"),
         "endpoints": [_result(r) for r in results],
     }
     return json.dumps(doc, indent=2, ensure_ascii=True)
@@ -161,6 +162,16 @@ def _check(r: ProbeResult) -> None:
             raise ProbeFileError(f"{r.host}: not_after is not a date") from None
         if c.key_size is not None and not 0 < c.key_size <= 65536:
             raise ProbeFileError(f"{r.host}: key_size out of range")
+
+
+def probe_time(text: str) -> datetime | None:
+    """When the probe file was written (files from 0.3.0 do not say)."""
+    try:
+        value = json.loads(text).get("generated")
+        when = datetime.fromisoformat(value) if isinstance(value, str) else None
+    except (ValueError, AttributeError):
+        return None
+    return when if when is not None and when.tzinfo is not None else None
 
 
 def from_json(text: str) -> list[ProbeResult]:

@@ -10,6 +10,7 @@
     "schema_version": {"const": 1},
     "twinlock_version": {"type": "string"},
     "kind": {"const": "probe"},
+    "generated": {"type": "string", "format": "date-time", "description": "When the probes ran (UTC). Added in 0.4.0; the twin uses it as the time of every answer."},
     "endpoints": {
       "type": "array",
       "items": {

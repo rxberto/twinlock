@@ -4,6 +4,20 @@ All notable changes to Twinlock are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-08
+
+### Added
+
+- `twinlock twin import SOURCES` keeps captures and probe files in a twin: one SQLite file on your machine, readable by its owner only. Importing the same file twice changes nothing.
+- `twinlock twin changes --from DATE --to DATE` lists what changed between two dates: machines, services and links that appeared or went, and changes of state, protocol version, group and certificate.
+- `twinlock twin depends TARGET` lists the machines that use a service, directly or through others.
+- `twinlock twin priorities` orders services by what to change first: state x exposure x (years the data must stay secret + years the change takes), with the arithmetic and the origin of every number. The weights are in a file you can edit (`examples/weights.toml`).
+- An alias file (`examples/aliases.toml`) says which addresses and names are one machine, which addresses hide many machines (NAT, never merged), and which networks are LAN, fibre, internet, 4G, 5G or satellite.
+- What is not seen for 30 days (configurable) becomes inactive and stops counting; it comes back with its history if it is seen again.
+- `twinlock twin bench` (and `make twin`) builds an example bank of 201 machines over two months with eleven known changes.
+- `twinlock twin serve` starts a read-only local API on 127.0.0.1 for the interface of 0.5 (install with `twinlock[api]`); contract in `docs/schema/twin-api.json`.
+- Probe files record when they were made (`generated`).
+
 ## [0.3.0] - 2026-12-08
 
 ### Added
@@ -40,7 +54,8 @@ All notable changes to Twinlock are documented here. The format follows [Keep a 
 - README in English and Spanish, each with a plain-words explanation and a detailed one.
 - Contributing guide, security policy with private reporting, code of conduct, issue templates and citation file.
 
-[Unreleased]: https://github.com/rxberto/twinlock/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/rxberto/twinlock/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/rxberto/twinlock/releases/tag/v0.4.0
 [0.3.0]: https://github.com/rxberto/twinlock/releases/tag/v0.3.0
 [0.2.0]: https://github.com/rxberto/twinlock/releases/tag/v0.2.0
 [0.1.0]: https://github.com/rxberto/twinlock/releases/tag/v0.1.0

@@ -18,7 +18,7 @@
 **Twinlock hace una copia digital de tu red y te dice qué conexiones se romperán al pasar a criptografía postcuántica, antes de hacer el cambio.**
 
 > [!NOTE]
-> Versión 0.3: Twinlock lee una captura de red y te dice, conexión a conexión, si el intercambio de claves ya es postcuántico y quién lo está frenando; pregunta a los servidores que tú le digas por sus certificados; y lo junta todo en un informe en español y en un inventario estándar (CBOM). El gemelo y el simulador vienen después: mira la [tabla de estado](#estado).
+> Versión 0.4: Twinlock lee una captura de red y te dice, conexión a conexión, si el intercambio de claves ya es postcuántico y quién lo está frenando; pregunta a los servidores que tú le digas por sus certificados; lo junta todo en un informe en español y en un inventario estándar (CBOM); y ahora recuerda la red en un gemelo en tu ordenador, para decirte qué cambió, qué depende de qué y qué cambiar primero. El mapa y el simulador vienen después: mira la [tabla de estado](#estado).
 
 ## Pruébalo
 
@@ -58,6 +58,25 @@ uv run twinlock probe --targets mis-servidores.toml --json > sondas.json
 
 Sin lista no pregunta a nadie, rechaza redes mayores que /24 y va despacio: como mucho una conexión por segundo a cada servidor.
 
+### Recordar la red
+
+```bash
+make twin        # crea un banco de ejemplo de 201 máquinas y enseña qué cambió en un mes
+```
+
+<p align="center"><img src="docs/assets/twin-changes.svg" alt="twinlock twin changes en el banco de ejemplo entre octubre y noviembre de 2026: 11 cambios, entre ellos una sucursal nueva, tres cajeros que dejan de verse, el correo que pasa a postcuántico y las nóminas que pasan a TLS 1.3" width="624"></p>
+
+Importa tus capturas y archivos de sonda cada semana o cada mes a un único archivo en tu ordenador, y hazle preguntas:
+
+```bash
+uv run twinlock twin import mi-red.pcap sondas.json             # repetirlo no hace daño
+uv run twinlock twin changes --from 2026-10-31 --to 2026-11-30  # qué cambió
+uv run twinlock twin depends payroll.example                    # a quién afectaría
+uv run twinlock twin priorities                                 # qué cambiar primero, y por qué
+```
+
+Cada prioridad enseña su cuenta, y cada número de esa cuenta es un peso que puedes cambiar en un archivo. Lo que no se ve en 30 días deja de contar, y vuelve con su historia si reaparece. Por ahora los mensajes de `twinlock twin` están en inglés.
+
 ## Instalación
 
 Necesitas `git`, `make` y `curl` en macOS o Linux. Si no tienes [uv](https://docs.astral.sh/uv/), `make setup` lo instala en `~/.local/bin` (su instalador puede añadir esa carpeta al perfil de tu terminal; abre después una terminal nueva). uv trae el Python adecuado (3.12 o posterior) y deja las dependencias en la carpeta `.venv` del proyecto.
@@ -78,7 +97,7 @@ Todo lo que haces en internet va protegido por candados hechos de matemáticas. 
 - **Nadie sabe dónde están todos los candados.** Una red grande tiene miles de conexiones, y cada una elige su candado al empezar.
 - **Los candados nuevos son mucho más grandes.** En una fibra rápida no se nota. En un enlace por satélite o en un cajero antiguo, el candado grande puede no caber, y la conexión no llega a empezar.
 
-Twinlock escucha cómo empiezan tus conexiones y pregunta a los servidores que le digas cómo son sus candados (hoy), hace una copia de tu red en tu propio ordenador, prueba los candados nuevos en la copia y te dice qué se rompería y qué cambiar primero (lo siguiente). La copia nunca toca la red de verdad; lo único que la toca es la sonda opcional, y solo en los servidores de tu lista.
+Twinlock escucha cómo empiezan tus conexiones, pregunta a los servidores que le digas cómo son sus candados y guarda una copia de tu red en tu propio ordenador que recuerda qué cambió y te dice qué cambiar primero (hoy). Lo siguiente: probar los candados nuevos en la copia y decirte qué se rompería. La copia nunca toca la red de verdad; lo único que la toca es la sonda opcional, y solo en los servidores de tu lista.
 
 ## Explicado en detalle
 
@@ -109,7 +128,9 @@ Una conexión solo es `pq` o `classical` cuando se ha visto la respuesta del ser
 
 `twinlock report` y `twinlock cbom` juntan capturas y sondas en un inventario, un servicio por dirección y puerto aunque lo hayan visto varias fuentes. El CBOM es CycloneDX 1.6, validado contra el esquema oficial en las pruebas; lo que el formato no sabe decir (qué se negoció, de dónde sale cada dato) va en propiedades `twinlock:`. Cada dato dice su origen: `medido` (visto) o `asumido` (una regla, como el orden de urgencia o el nivel NIST de un algoritmo). Una prueba busca en cada archivo que genera Twinlock cualquier trozo de las claves, aleatorios y certificados de las fuentes, en bruto, en hex y en base64. Esquemas: [escaneo](docs/schema/scan-v1.json) y [sonda](docs/schema/probe-v1.json).
 
-**Lo siguiente.** El gemelo en un archivo SQLite con historial (0.4); un mapa en el navegador (0.5); un simulador de saludos postcuánticos por fibra, 4G y satélite (0.6–0.7); un plan de migración explicado (0.8).
+**Gemelo (0.4, disponible).** `twinlock twin` guarda cada avistamiento (un saludo o una respuesta de la sonda, con su fecha y su fuente) en un archivo SQLite, y calcula a partir de ellos las máquinas, los servicios, los enlaces y su estado en cualquier día, así que importar dos veces el mismo archivo no cambia nada. Una máquina es su dirección salvo que un [archivo de alias](examples/aliases.toml) diga otra cosa; las direcciones con muchas máquinas detrás (NAT) se declaran, y Twinlock nunca funde esas máquinas. La prioridad es `estado x exposición x (años que los datos deben seguir secretos + años que lleva el cambio)`, según la idea de la desigualdad de Mosca, con cada peso [en un archivo](examples/weights.toml) y marcado como supuesto. `twinlock twin serve` arranca una API de solo lectura para el mapa de la próxima versión: escucha solo en 127.0.0.1 y rechaza cabeceras `Host` y `Origin` ajenas ([contrato](docs/schema/twin-api.json)). Las pruebas comprueban que el banco de ejemplo da exactamente sus once cambios conocidos, que cada pregunta responde en menos de 200 ms con 10.000 enlaces vistos diez veces cada uno y que un gemelo hecho con cualquier versión anterior se abre sin perder datos. Más: [el gemelo](docs/architecture/twin.md) (en inglés).
+
+**Lo siguiente.** Un mapa en el navegador (0.5); un simulador de saludos postcuánticos por fibra, 4G y satélite (0.6–0.7); un plan de migración explicado (0.8).
 
 Por qué importa el tamaño: una firma ML-DSA-65 ocupa 3.309 bytes ([FIPS 204](https://doi.org/10.6028/NIST.FIPS.204), tabla 2) y una clave pública ML-KEM-768, 1.184 bytes ([FIPS 203](https://doi.org/10.6028/NIST.FIPS.203), tabla 3). La firma ECDSA P-256 y la clave pública X25519 a las que sustituyen ocupan unos 72 y 32 bytes.
 
@@ -121,6 +142,7 @@ Por qué importa el tamaño: una firma ML-DSA-65 ocupa 3.309 bytes ([FIPS 204](h
 - El informe sigue los campos de la hoja de ruta del CCN, pero no se ha podido contrastar con la versión vigente del documento.
 - Con Encrypted Client Hello el nombre visible es una tapadera; Twinlock lo marca con `(ECH)`.
 - Un saludo QUIC que falla sale como "sin respuesta" (su alerta viaja en una trama que Twinlock aún no lee), y la pista del tamaño de paquete solo cubre TLS sobre TCP.
+- Los pesos del gemelo son supuestos, no medidas; cámbialos para que encajen con tu organización. Los perfiles de enlace (fibra, 4G, satélite) salen de las redes que declares, no del tráfico.
 - No rompe cifrados ni lee lo que llevan las conexiones, no envía datos a ningún sitio, no cambia tu red y no certifica el cumplimiento de ninguna norma.
 
 Úsalo solo en redes tuyas o con permiso por escrito para analizarlas.
@@ -135,7 +157,7 @@ Por qué importa el tamaño: una firma ML-DSA-65 ocupa 3.309 bytes ([FIPS 204](h
 | 0.1.0 | Cimientos | **En revisión** |
 | 0.2.0 | Sensor | **En revisión** |
 | 0.3.0 | Inventario | **En revisión** |
-| 0.4.0 | Gemelo | Pendiente |
+| 0.4.0 | Gemelo | **En revisión** |
 | 0.5.0 | Interfaz | Pendiente |
 | 0.6.0 | Simulador | Pendiente |
 | 0.7.0 | Satélites y cuántica | Pendiente |

@@ -3,6 +3,7 @@
   "schema_version": 1,
   "twinlock_version": "0.3.0",
   "kind": "probe",
+  "generated": "2026-12-08T00:00:00+00:00",
   "endpoints": [
     {
       "host": "intranet.example",
