@@ -4,7 +4,7 @@ Estados posibles: pendiente, en curso, en revisión, hecha.
 
 | Fase | Nombre | Public name | Estado | Versión |
 |---|---|---|---|---|
-| 1 | Cimientos | Foundations | pendiente | 0.1.0 |
+| 1 | Cimientos | Foundations | en curso | 0.1.0 |
 | 2 | Sensor | Sensor | pendiente | 0.2.0 |
 | 3 | Inventario | Inventory | pendiente | 0.3.0 |
 | 4 | Gemelo | Twin | pendiente | 0.4.0 |
