@@ -35,7 +35,10 @@ gh api -X PUT "repos/$REPO/actions/permissions" --silent \
   -F enabled=true -f allowed_actions=selected
 gh api -X PUT "repos/$REPO/actions/permissions/selected-actions" --silent --input - <<'JSON'
 {"github_owned_allowed": true, "verified_allowed": false,
- "patterns_allowed": ["astral-sh/setup-uv@*", "ossf/scorecard-action@*"]}
+ "patterns_allowed": ["astral-sh/setup-uv@*", "ossf/scorecard-action@*",
+   "pypa/gh-action-pypi-publish@*", "sigstore/gh-action-sigstore-python@*",
+   "docker/setup-buildx-action@*", "docker/login-action@*",
+   "docker/metadata-action@*", "docker/build-push-action@*"]}
 JSON
 gh api -X PUT "repos/$REPO/actions/permissions" --silent \
   -F enabled=true -f allowed_actions=selected -F sha_pinning_required=true \
@@ -64,6 +67,7 @@ ruleset='{
         {"context": "test (macos-latest)"},
         {"context": "interface (browser tests)"},
         {"context": "repo status"},
+        {"context": "dependency audit"},
         {"context": "analyze (python)"},
         {"context": "analyze (actions)"},
         {"context": "analyze (javascript-typescript)"}]}}

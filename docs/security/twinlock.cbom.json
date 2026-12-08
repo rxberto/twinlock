@@ -1,0 +1,279 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "version": 1,
+  "metadata": {
+    "component": {
+      "type": "application",
+      "bom-ref": "twinlock",
+      "name": "twinlock",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    "properties": [
+      {
+        "name": "twinlock:note",
+        "value": "The cryptography Twinlock itself uses. It implements none: every algorithm comes from a maintained library. It never decrypts application data or stores key values. tests/unit/test_self_cbom.py checks that this list matches the code."
+      }
+    ]
+  },
+  "components": [
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "alg-aes128-gcm",
+      "name": "AES-128-GCM",
+      "description": "Opens QUIC Initial packets to read the ClientHello (RFC 9001). Their keys are public: derived from the connection ID on the wire.",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "ae",
+          "cryptoFunctions": [
+            "decrypt"
+          ],
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "mode": "gcm",
+          "parameterSetIdentifier": "128",
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 1
+        }
+      },
+      "properties": [
+        {
+          "name": "twinlock:source",
+          "value": "src/twinlock/adapters/protocols/quic.py"
+        },
+        {
+          "name": "twinlock:library",
+          "value": "cryptography (OpenSSL)"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "alg-aes128-ecb",
+      "name": "AES-128-ECB",
+      "description": "Removes QUIC header protection on Initial packets (RFC 9001, section 5.4); one block per packet, as the standard says.",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "block-cipher",
+          "cryptoFunctions": [
+            "decrypt"
+          ],
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "mode": "ecb",
+          "parameterSetIdentifier": "128",
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 1
+        }
+      },
+      "properties": [
+        {
+          "name": "twinlock:source",
+          "value": "src/twinlock/adapters/protocols/quic.py"
+        },
+        {
+          "name": "twinlock:library",
+          "value": "cryptography (OpenSSL)"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "alg-hkdf-sha256",
+      "name": "HKDF-SHA256",
+      "description": "Derives the public QUIC Initial keys (RFC 9001, section 5.2).",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "kdf",
+          "cryptoFunctions": [
+            "keyderive"
+          ],
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "parameterSetIdentifier": "256"
+        }
+      },
+      "properties": [
+        {
+          "name": "twinlock:source",
+          "value": "src/twinlock/adapters/protocols/quic.py"
+        },
+        {
+          "name": "twinlock:library",
+          "value": "cryptography (OpenSSL)"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "alg-hmac-sha256",
+      "name": "HMAC-SHA256",
+      "description": "Inside HKDF for the QUIC Initial keys.",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "mac",
+          "cryptoFunctions": [
+            "keyderive"
+          ],
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "parameterSetIdentifier": "256"
+        }
+      },
+      "properties": [
+        {
+          "name": "twinlock:source",
+          "value": "src/twinlock/adapters/protocols/quic.py"
+        },
+        {
+          "name": "twinlock:library",
+          "value": "cryptography (OpenSSL)"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "alg-sha256",
+      "name": "SHA-256",
+      "description": "Fingerprints what a sighting says, so importing the same file twice adds nothing. Not a security function.",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "cryptoFunctions": [
+            "digest"
+          ],
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "parameterSetIdentifier": "256",
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 2
+        }
+      },
+      "properties": [
+        {
+          "name": "twinlock:source",
+          "value": "src/twinlock/adapters/store/twin_db.py"
+        },
+        {
+          "name": "twinlock:library",
+          "value": "Python hashlib"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "alg-blake2b",
+      "name": "BLAKE2b-64",
+      "description": "Reproducible pseudo-random numbers for the simulator's packet losses. Not a security function.",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "cryptoFunctions": [
+            "digest"
+          ],
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "parameterSetIdentifier": "64"
+        }
+      },
+      "properties": [
+        {
+          "name": "twinlock:source",
+          "value": "src/twinlock/core/simulate.py"
+        },
+        {
+          "name": "twinlock:library",
+          "value": "Python hashlib"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "alg-os-random",
+      "name": "Operating system random bytes",
+      "description": "Key material of the simulated quantum key server (twinlock quantum keyserver), for tests and demonstrations only.",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "other",
+          "cryptoFunctions": [
+            "generate"
+          ],
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic"
+        }
+      },
+      "properties": [
+        {
+          "name": "twinlock:source",
+          "value": "src/twinlock/adapters/keyserver_api.py"
+        },
+        {
+          "name": "twinlock:library",
+          "value": "Python secrets"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "proto-tls-client",
+      "name": "TLS 1.2 and 1.3 client",
+      "description": "twinlock probe: handshakes only with the servers the user lists, to read which groups, versions and certificates they accept. Certificates are read, never trusted for anything; no application data is sent.",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.2, 1.3"
+        }
+      },
+      "properties": [
+        {
+          "name": "twinlock:source",
+          "value": "src/twinlock/adapters/probe/network.py"
+        },
+        {
+          "name": "twinlock:source",
+          "value": "src/twinlock/adapters/probe/run.py"
+        },
+        {
+          "name": "twinlock:library",
+          "value": "Python ssl (OpenSSL)"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "x509-reader",
+      "name": "X.509 certificate reader",
+      "description": "Reads the key type and size and the signature algorithm of the certificates a probed server shows. Verifies nothing.",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "public-key"
+        }
+      },
+      "properties": [
+        {
+          "name": "twinlock:source",
+          "value": "src/twinlock/adapters/probe/certificates.py"
+        },
+        {
+          "name": "twinlock:library",
+          "value": "cryptography (OpenSSL)"
+        }
+      ]
+    }
+  ]
+}
