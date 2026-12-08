@@ -4,6 +4,22 @@ All notable changes to Twinlock are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-08
+
+### Added
+
+- `twinlock ui` opens the twin in your browser, served from 127.0.0.1 only: a headline with the answer ("Of N connections, M need a new lock"), a map of who connects to what and with which lock, a sortable table of connections, a plain-language sheet for each service (what is going on, who holds it back, what to do, who uses it, its priority; the technical detail collapsed), the report to view and download, and a place to drop a capture and see what it holds. Spanish or English, as the browser asks; light and dark; keyboard-only; on a phone the list comes before the map.
+- Locks differ by shape (closed, open, with a question mark), not only by colour.
+- A public demo with the example bank, built with `make web-demo` and published to GitHub Pages from `main`. It reads no captures.
+- The local API adds `GET /api/v1/report` (HTML or Markdown) and `POST /api/v1/scan`, which reads a dropped capture and keeps nothing; it needs the `X-Twinlock-Request` header and the API's own origin, and takes at most 100 MB.
+- `make web`, `make ui`, `make web-test` and `make screenshots`. `make test-all` now runs the browser tests too.
+- Browser tests (Playwright and axe) on a desktop and at 390 px, including a server name made of HTML, a corrupt capture, keyboard-only use, zero requests off the machine and a 500-service map.
+
+### Changed
+
+- In the example bank, the SMS gateway now fails its handshake instead of refusing the new lock, so the bank shows all three states.
+- The API's services and links carry their identifier, reasons, client groups and link profiles, which the map needs.
+
 ## [0.4.0] - 2026-12-08
 
 ### Added
@@ -54,7 +70,8 @@ All notable changes to Twinlock are documented here. The format follows [Keep a 
 - README in English and Spanish, each with a plain-words explanation and a detailed one.
 - Contributing guide, security policy with private reporting, code of conduct, issue templates and citation file.
 
-[Unreleased]: https://github.com/rxberto/twinlock/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/rxberto/twinlock/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/rxberto/twinlock/releases/tag/v0.5.0
 [0.4.0]: https://github.com/rxberto/twinlock/releases/tag/v0.4.0
 [0.3.0]: https://github.com/rxberto/twinlock/releases/tag/v0.3.0
 [0.2.0]: https://github.com/rxberto/twinlock/releases/tag/v0.2.0

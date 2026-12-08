@@ -62,9 +62,11 @@ ruleset='{
       "required_status_checks": [
         {"context": "test (ubuntu-latest)"},
         {"context": "test (macos-latest)"},
+        {"context": "interface (browser tests)"},
         {"context": "repo status"},
         {"context": "analyze (python)"},
-        {"context": "analyze (actions)"}]}}
+        {"context": "analyze (actions)"},
+        {"context": "analyze (javascript-typescript)"}]}}
   ]
 }'
 existing=$(gh api "repos/$REPO/rulesets" --jq '.[] | select(.name == "main") | .id')

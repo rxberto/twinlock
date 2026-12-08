@@ -10,7 +10,7 @@
   <a href="https://scorecard.dev/viewer/?uri=github.com/rxberto/twinlock"><img alt="OpenSSF Scorecard" src="https://api.scorecard.dev/projects/github.com/rxberto/twinlock/badge"></a>
   <a href="LICENSE"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-blue"></a>
   <img alt="Python 3.12+" src="https://img.shields.io/badge/python-3.12%2B-blue">
-  <img alt="Version 0.3" src="https://img.shields.io/badge/version-0.3-orange">
+  <img alt="Version 0.5" src="https://img.shields.io/badge/version-0.5-orange">
 </p>
 
 <p align="center"><b>English</b> · <a href="README.es.md">Español</a></p>
@@ -18,7 +18,7 @@
 **Twinlock builds a digital twin of your network and tells you which connections will break when you switch to post-quantum cryptography, before you switch.**
 
 > [!NOTE]
-> Version 0.4: Twinlock reads a network capture and tells you, connection by connection, whether the key exchange is already post-quantum and who is holding it back; asks the servers you list about their certificates; puts it all in a report (in Spanish) and a standard inventory (CBOM); and now remembers the network in a twin on your machine, so it can tell you what changed, what depends on what and what to change first. The map and the simulator come next: see the [status table](#status).
+> Version 0.4: Twinlock reads a network capture and tells you, connection by connection, whether the key exchange is already post-quantum and who is holding it back; asks the servers you list about their certificates; puts it all in a report (in Spanish) and a standard inventory (CBOM); remembers the network in a twin on your machine, so it can tell you what changed, what depends on what and what to change first; and now shows it all as a map in your browser. **[Try the demo](https://rxberto.github.io/twinlock/)** (an example bank, nothing to install). The simulator comes next: see the [status table](#status).
 
 ## Try it
 
@@ -77,6 +77,31 @@ uv run twinlock twin priorities                                 # what to change
 
 Each priority shows its arithmetic, and every number in it is a weight you can change in a file. What is not seen for 30 days stops counting, and comes back with its history if it returns.
 
+### See it on a map
+
+**[Open the demo](https://rxberto.github.io/twinlock/)**: an example bank of 201 machines, in your browser, with nothing to install. Or, on your machine:
+
+```bash
+make ui          # builds the example bank and opens it in your browser (needs Node 22+)
+uv run twinlock ui --db twin.db      # your own twin
+```
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/ui-map-dark.jpg">
+    <img src="docs/assets/ui-map-light.jpg" alt="The map of the example bank: the headline says that of 504 connections, 201 need a new lock; on the left, groups of computers and cash machines by kind of link; on the right, each service with an open, closed or question-mark lock, joined by bands as wide as their connections" width="800">
+  </picture>
+</p>
+
+The headline gives the answer first. On the left, who connects, grouped by kind of link; on the right, each service with its lock: closed (post-quantum), open (classical) or with a question mark (not known), most urgent first. Click a service to read, in plain words, what is going on, who holds it back and what to do; the technical detail is one click further. You can also drop a capture on the page to look at it, and view or download the report. It speaks Spanish or English, as your browser does, and works with the keyboard alone and on a phone, where the list comes before the map.
+
+<p align="center">
+  <img src="docs/assets/ui-sheet.jpg" alt="The sheet of atm-switch.example: an old lock; the server does not accept the new one; it is used by 40 cash machines on 4G and 17 on satellite; priority 12.5" width="520">
+  <img src="docs/assets/ui-phone.jpg" alt="The same map on a phone, in Spanish: the headline, the filters and the list of services with their locks" width="200">
+</p>
+
+Nothing leaves your computer: the interface is served from 127.0.0.1, loads nothing from the internet, and a dropped capture is read and forgotten.
+
 ## Install
 
 You need `git`, `make` and `curl` on macOS or Linux. `make setup` installs [uv](https://docs.astral.sh/uv/) in `~/.local/bin` if you do not have it (its installer may add that folder to your shell profile; open a new terminal afterwards). uv brings the right Python (3.12 or newer) and puts the dependencies in the project's `.venv` folder.
@@ -88,7 +113,7 @@ make setup
 make demo
 ```
 
-There is no package on PyPI yet.
+For the map (`make ui`, `make web`) you also need [Node.js](https://nodejs.org) 22 or newer, only to build the interface once. There is no package on PyPI yet.
 
 ## In plain words
 
@@ -97,7 +122,7 @@ Everything you do online is protected by locks made of maths. Future quantum com
 - **Nobody knows where all the locks are.** A big network has thousands of connections, and each one picks its lock when it starts.
 - **The new locks are much bigger.** On a fast fibre line nobody notices. On a satellite link or an old cash machine, the bigger lock may not fit through, and the connection never starts.
 
-Twinlock listens to how your connections start, asks the servers you name what their locks are like, and keeps a copy of your network on your own computer that remembers what changed and tells you what to change first (today). Next it will try the new locks on the copy and tell you what would break. The copy never touches your real network; the only thing that does is the optional probe, and only on the servers you list.
+Twinlock listens to how your connections start, asks the servers you name what their locks are like, and keeps a copy of your network on your own computer that remembers what changed, tells you what to change first and draws it as a map (today). Next it will try the new locks on the copy and tell you what would break. The copy never touches your real network; the only thing that does is the optional probe, and only on the servers you list.
 
 ## In detail
 
@@ -128,9 +153,11 @@ A connection is only `pq` or `classical` once the server's answer has been seen:
 
 `twinlock report` and `twinlock cbom` join captures and probes into one inventory, one service per address and port however many sources saw it. The CBOM is CycloneDX 1.6, validated against the official schema in the tests; what the format cannot say (what was negotiated, where each value comes from) goes in `twinlock:` properties. Every value states its origin: `measured` (seen) or `assumed` (a rule, such as the urgency order or an algorithm's NIST level). A test searches every file Twinlock writes for any piece of the keys, randoms and certificates in its sources, raw, as hex and as base64. Schemas: [scan](docs/schema/scan-v1.json) and [probe](docs/schema/probe-v1.json).
 
-**Twin (0.4, available).** `twinlock twin` keeps every sighting (one handshake or one probe answer, with its date and source) in a SQLite file, and works out machines, services, links and their state on any day from them, so importing the same file twice changes nothing. A machine is its address unless an [alias file](examples/aliases.toml) says otherwise; addresses with many machines behind them (NAT) are declared, and Twinlock never merges those machines. The priority score is `state x exposure x (years the data must stay secret + years the change takes)`, after Mosca's inequality, with every weight [in a file](examples/weights.toml) marked as assumed. `twinlock twin serve` starts a read-only API for the next version's map: it listens on 127.0.0.1 only and refuses foreign `Host` and `Origin` headers ([contract](docs/schema/twin-api.json)). The tests check that the example bank gives exactly its eleven known changes, that every question answers in under 200 ms with 10,000 links seen ten times each, and that a twin made by every earlier version opens without losing data. More: [the twin](docs/architecture/twin.md).
+**Twin (0.4, available).** `twinlock twin` keeps every sighting (one handshake or one probe answer, with its date and source) in a SQLite file, and works out machines, services, links and their state on any day from them, so importing the same file twice changes nothing. A machine is its address unless an [alias file](examples/aliases.toml) says otherwise; addresses with many machines behind them (NAT) are declared, and Twinlock never merges those machines. The priority score is `state x exposure x (years the data must stay secret + years the change takes)`, after Mosca's inequality, with every weight [in a file](examples/weights.toml) marked as assumed. `twinlock twin serve` starts a read-only API: it listens on 127.0.0.1 only and refuses foreign `Host` and `Origin` headers ([contract](docs/schema/twin-api.json)). The tests check that the example bank gives exactly its eleven known changes, that every question answers in under 200 ms with 10,000 links seen ten times each, and that a twin made by every earlier version opens without losing data. More: [the twin](docs/architecture/twin.md).
 
-**Next.** A browser map (0.5); a simulator of post-quantum handshakes over fibre, 4G and satellite links (0.6–0.7); a migration plan with explanations (0.8).
+**Interface (0.5, available).** `twinlock ui` serves a React interface (strict TypeScript, built with Vite and shipped inside the package) and the twin's API from the same 127.0.0.1 address. The map is a layered plan, chosen over a node graph because it reads top to bottom without moving anything and stays legible with 500 services ([the two directions and why](docs/design/README.md)). Locks differ by shape, not only by colour. Its types are generated from the API's contract, and a strict Content Security Policy forbids inline scripts and anything from another host. Names that come from the network (server names, certificates) are only ever shown as text; the report is shown in a sandboxed frame. The only thing the page can send is a dropped capture (`POST /api/v1/scan`, which needs a custom header and this origin, at most 100 MB, read from a private temporary folder and deleted). The browser tests (Playwright, on a desktop and at 390 px) open the demo, read the headline, open a service that needs changing and download the report; drop a good and a corrupt capture; check that a server named `<img src=x onerror=...>` shows as text; find no serious problem with axe; use the keyboard alone; count zero requests to any other host; and drag a 500-service map at 20 frames a second or better. The [demo](https://rxberto.github.io/twinlock/) is the same build reading the example bank from static files.
+
+**Next.** A simulator of post-quantum handshakes over fibre, 4G and satellite links (0.6–0.7); a migration plan with explanations (0.8).
 
 Why size matters: an ML-DSA-65 signature is 3,309 bytes ([FIPS 204](https://doi.org/10.6028/NIST.FIPS.204), table 2) and an ML-KEM-768 public key 1,184 bytes ([FIPS 203](https://doi.org/10.6028/NIST.FIPS.203), table 3). The ECDSA P-256 signature and X25519 public key they replace are about 72 and 32 bytes.
 
@@ -143,6 +170,7 @@ Why size matters: an ML-DSA-65 signature is 3,309 bytes ([FIPS 204](https://doi.
 - With Encrypted Client Hello the visible name is a cover; Twinlock marks it `(ECH)`.
 - A QUIC handshake that fails shows as "no answer" (its alert travels in a frame Twinlock does not read yet), and the packet-size hint covers TLS over TCP only.
 - The twin's weights are assumptions, not measurements; change them to fit your organisation. Link profiles (fibre, 4G, satellite) come from the networks you declare, not from the traffic.
+- The interface's words are in Spanish and English; the report it shows is in Spanish. The public demo cannot read captures (use `twinlock ui` on your machine for that).
 - It does not break encryption or read what connections carry, send data anywhere, change your network, or certify compliance with any standard.
 
 Only use it on networks you own or have written permission to analyse.
@@ -158,7 +186,7 @@ Only use it on networks you own or have written permission to analyse.
 | 0.2.0 | Sensor | **In review** |
 | 0.3.0 | Inventory | **In review** |
 | 0.4.0 | Twin | **In review** |
-| 0.5.0 | Interface | Planned |
+| 0.5.0 | Interface | **In review** |
 | 0.6.0 | Simulator | Planned |
 | 0.7.0 | Satellites and quantum | Planned |
 | 0.8.0 | Learning and agent | Planned |

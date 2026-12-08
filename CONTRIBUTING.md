@@ -19,7 +19,7 @@ make demo       # prints the version
 |---|---|---|
 | `make check` | ruff (lint and format), mypy `--strict`, fast tests | before every commit; silent when green |
 | `make fix` | ruff auto-fixes and formatting | when `make check` complains about style |
-| `make test-all` | everything, slow tests included | before opening a pull request |
+| `make test-all` | everything, slow and browser tests included (needs Node 22+) | before opening a pull request |
 | `uv run pytest tests/test_cli.py -k version -q` | one test | while you work |
 
 Mark tests that take more than a few seconds with `@pytest.mark.slow`.

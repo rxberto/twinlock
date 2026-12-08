@@ -23,3 +23,15 @@ updates:
         patterns: ["*"]
     commit-message:
       prefix: build
+
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7 # let new releases settle before we take them
+    groups:
+      web:
+        patterns: ["*"]
+    commit-message:
+      prefix: build
