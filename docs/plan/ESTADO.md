@@ -10,7 +10,7 @@ Estados posibles: pendiente, en curso, en revisión, hecha.
 | 4 | Gemelo | Twin | hecha | 0.4.0 |
 | 5 | Interfaz | Interface | hecha | 0.5.0 |
 | 6 | Simulador | Simulator | en revisión | 0.6.0 |
-| 7 | Satélites y cuántica | Satellites and quantum | pendiente | 0.7.0 |
+| 7 | Satélites y cuántica | Satellites and quantum | en revisión | 0.7.0 |
 | 8 | Aprendizaje y agente | Learning and agent | pendiente | 0.8.0 |
 | 9 | Lanzamiento | Launch | pendiente | 1.0.0 |
 
@@ -28,6 +28,8 @@ Estados posibles: pendiente, en curso, en revisión, hecha.
 - Roberto: volver a ejecutar `scripts/configure_github.sh` para que la regla de `main` exija también las comprobaciones nuevas (`interface (browser tests)` y `analyze (javascript-typescript)`).
 
 ## Para después
+
+- Roberto: en el PR #8, CodeQL avisa de dos "datos privados en claro" en `src/twinlock/quantum_cli.py` (alertas 11 y 12). Son falsas alarmas: la orden imprime, en tu propia terminal, la distancia a un satélite geoestacionario calculada a partir del sitio que tú pusiste en tu archivo de alias, y nada sale del equipo. Para cerrarlas: Security → Code scanning → cada alerta → Dismiss → "False positive". Claude Code no tiene permiso para hacerlo.
 
 - Roberto: contrastar los campos del informe con la versión vigente de la hoja de ruta del CCN y la guía CCN-TEC 009 (desde la nube ccn.cni.es no responde; decisión 29).
 - Informe en inglés (`--lang en`): ahora solo hay español.
@@ -47,3 +49,6 @@ Estados posibles: pendiente, en curso, en revisión, hecha.
 - Interfaz: el informe que enseña está solo en español; la ficha muestra la cuenta de la prioridad en inglés (viene de la API). Traducir cuando exista el informe en inglés.
 - Interfaz: en el móvil el mapa se ve en pequeño y se desplaza de lado; un mapa propio para pantallas estrechas sería mejor.
 - Interfaz: la lista de quién usa un servicio enseña direcciones; con el archivo de alias enseñaría nombres.
+- Satélites: atenuación de la señal cerca del horizonte, mensajería de guardar y reenviar (sin TCP), cambio de satélite en mitad de una conexión, y un botón para refrescar los elementos orbitales de CelesTrak respetando su límite (hoy se pasan a mano con `--elements`; decisión 58).
+- Cuántica: una página en la interfaz para el riesgo de Mosca y la red de claves cuánticas (hoy solo en la línea de órdenes), y unir el riesgo de Mosca con `secrecy_years` de las máquinas del archivo de alias.
+- Servidor de claves simulado: el estándar ETSI GS QKD 014 pide TLS mutuo; aquí es HTTP en 127.0.0.1 y el servidor se elige por la ruta (decisión 59).

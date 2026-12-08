@@ -10,6 +10,7 @@ from pathlib import Path
 SRC = Path(__file__).resolve().parents[2] / "src" / "twinlock"
 CORE_MAY_IMPORT = {
     "__future__",
+    "base64",  # key server answers: encoding, no input or output
     "collections",
     "dataclasses",
     "datetime",
@@ -17,9 +18,12 @@ CORE_MAY_IMPORT = {
     "hashlib",  # the simulator's seeded draws: pure arithmetic, no input or output
     "ipaddress",
     "math",
+    "sgp4",  # orbit propagation: Vallado's reference SGP4, pure maths (MIT)
     "struct",
     "tomllib",
     "typing",
+    "uuid",  # key IDs of the simulated key server
+    "zoneinfo",  # local hours of a site: data, no input or output
     "twinlock.core",
 }
 

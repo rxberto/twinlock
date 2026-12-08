@@ -63,3 +63,17 @@ test("what if", async ({ browser, baseURL }) => {
   await page.screenshot({ path: `${OUT}ui-whatif.jpg`, type: "jpeg", quality: 78 });
   await page.close();
 });
+
+test("satellites", async ({ browser, baseURL }) => {
+  const page = await browser.newPage({
+    baseURL: baseURL ?? "",
+    locale: "en-GB",
+    viewport: { width: 1280, height: 1000 },
+    deviceScaleFactor: 2,
+  });
+  await page.goto("./#/satellite");
+  await expect(page.getByTestId("satellite-headline")).toContainText("hours work");
+  await page.getByTestId("satellite-headline").evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - 140));
+  await page.screenshot({ path: `${OUT}ui-satellite.jpg`, type: "jpeg", quality: 78 });
+  await page.close();
+});

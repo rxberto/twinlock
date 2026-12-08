@@ -908,3 +908,53 @@ table.connections .num {
   white-space: nowrap;
   text-align: right;
 }
+
+/* Satellites: one cell per hour, a symbol and a colour (the table below says it in words). */
+.hour-strip {
+  display: grid;
+  grid-template-columns: repeat(24, minmax(1.6rem, 1fr));
+  gap: 2px;
+  list-style: none;
+  padding: 0;
+  margin: 0.75rem 0;
+  overflow-x: auto;
+}
+.hour {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border-radius: 4px;
+  padding: 0.25rem 0;
+  border: 1px solid var(--line);
+  background: var(--card);
+}
+.hour-symbol {
+  font-weight: 700;
+}
+.hour-label {
+  font-size: 0.75rem;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+}
+.hour-works {
+  color: var(--pq);
+  background: var(--band-pq);
+}
+.hour-partial {
+  color: var(--unknown);
+  background: var(--band-unknown);
+}
+.hour-breaks {
+  color: var(--classical);
+  background: var(--band-classical);
+}
+.hour-no_link,
+.hour-unknown {
+  color: var(--muted);
+}
+.satellite-network {
+  margin-top: 1.5rem;
+}
+.remedies .recommended {
+  font-weight: 600;
+}

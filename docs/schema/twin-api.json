@@ -151,6 +151,89 @@
         "title": "Dependent",
         "type": "object"
       },
+      "Elements": {
+        "properties": {
+          "age_days": {
+            "title": "Age Days",
+            "type": "number"
+          },
+          "epoch": {
+            "title": "Epoch",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "stale": {
+            "title": "Stale",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "source",
+          "epoch",
+          "age_days",
+          "stale"
+        ],
+        "title": "Elements",
+        "type": "object"
+      },
+      "Figure": {
+        "properties": {
+          "origin": {
+            "title": "Origin",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "value",
+          "origin",
+          "source"
+        ],
+        "title": "Figure",
+        "type": "object"
+      },
+      "Geo": {
+        "properties": {
+          "elevation_deg": {
+            "title": "Elevation Deg",
+            "type": "number"
+          },
+          "orbital_slot_deg": {
+            "title": "Orbital Slot Deg",
+            "type": "number"
+          },
+          "range_km": {
+            "title": "Range Km",
+            "type": "number"
+          },
+          "round_trip_ms": {
+            "$ref": "#/components/schemas/Figure"
+          },
+          "visible": {
+            "title": "Visible",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "orbital_slot_deg",
+          "range_km",
+          "elevation_deg",
+          "visible",
+          "round_trip_ms"
+        ],
+        "title": "Geo",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -207,6 +290,79 @@
           "profile"
         ],
         "title": "Link",
+        "type": "object"
+      },
+      "LowOrbit": {
+        "properties": {
+          "constellation": {
+            "title": "Constellation",
+            "type": "string"
+          },
+          "elements": {
+            "$ref": "#/components/schemas/Elements"
+          },
+          "hours": {
+            "items": {
+              "$ref": "#/components/schemas/SatHour"
+            },
+            "title": "Hours",
+            "type": "array"
+          },
+          "min_elevation_deg": {
+            "title": "Min Elevation Deg",
+            "type": "number"
+          },
+          "processing_ms": {
+            "$ref": "#/components/schemas/Figure"
+          },
+          "profile": {
+            "title": "Profile",
+            "type": "string"
+          },
+          "recommended": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommended"
+          },
+          "remedies": {
+            "items": {
+              "$ref": "#/components/schemas/SatRemedy"
+            },
+            "title": "Remedies",
+            "type": "array"
+          },
+          "remedy_needed": {
+            "title": "Remedy Needed",
+            "type": "boolean"
+          },
+          "satellites": {
+            "title": "Satellites",
+            "type": "integer"
+          },
+          "timeout_s": {
+            "$ref": "#/components/schemas/Figure"
+          }
+        },
+        "required": [
+          "constellation",
+          "profile",
+          "satellites",
+          "elements",
+          "processing_ms",
+          "min_elevation_deg",
+          "timeout_s",
+          "hours",
+          "remedies",
+          "remedy_needed",
+          "recommended"
+        ],
+        "title": "LowOrbit",
         "type": "object"
       },
       "Machine": {
@@ -343,6 +499,225 @@
           "terms"
         ],
         "title": "Priority",
+        "type": "object"
+      },
+      "SatHour": {
+        "properties": {
+          "after": {
+            "title": "After",
+            "type": "number"
+          },
+          "after_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After S"
+          },
+          "cause": {
+            "title": "Cause",
+            "type": "string"
+          },
+          "hour": {
+            "title": "Hour",
+            "type": "integer"
+          },
+          "longest_minutes": {
+            "title": "Longest Minutes",
+            "type": "number"
+          },
+          "passes": {
+            "title": "Passes",
+            "type": "integer"
+          },
+          "result": {
+            "title": "Result",
+            "type": "string"
+          },
+          "today": {
+            "title": "Today",
+            "type": "number"
+          },
+          "today_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Today S"
+          },
+          "why": {
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "hour",
+          "today",
+          "after",
+          "result",
+          "cause",
+          "why",
+          "passes",
+          "longest_minutes",
+          "today_s",
+          "after_s"
+        ],
+        "title": "SatHour",
+        "type": "object"
+      },
+      "SatNetwork": {
+        "properties": {
+          "change": {
+            "title": "Change",
+            "type": "string"
+          },
+          "cidr": {
+            "title": "Cidr",
+            "type": "string"
+          },
+          "day": {
+            "title": "Day",
+            "type": "string"
+          },
+          "geo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Geo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "latitude": {
+            "title": "Latitude",
+            "type": "number"
+          },
+          "longitude": {
+            "title": "Longitude",
+            "type": "number"
+          },
+          "low_orbit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LowOrbit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "network": {
+            "title": "Network",
+            "type": "string"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "network",
+          "cidr",
+          "kind",
+          "latitude",
+          "longitude",
+          "timezone",
+          "day",
+          "change"
+        ],
+        "title": "SatNetwork",
+        "type": "object"
+      },
+      "SatRemedy": {
+        "properties": {
+          "after": {
+            "items": {
+              "type": "number"
+            },
+            "title": "After",
+            "type": "array"
+          },
+          "cost": {
+            "title": "Cost",
+            "type": "integer"
+          },
+          "cost_origin": {
+            "title": "Cost Origin",
+            "type": "string"
+          },
+          "hours_with_link": {
+            "title": "Hours With Link",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "works_hours": {
+            "title": "Works Hours",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "cost",
+          "cost_origin",
+          "works_hours",
+          "hours_with_link",
+          "after"
+        ],
+        "title": "SatRemedy",
+        "type": "object"
+      },
+      "SatelliteView": {
+        "properties": {
+          "change": {
+            "title": "Change",
+            "type": "string"
+          },
+          "day": {
+            "title": "Day",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "networks": {
+            "items": {
+              "$ref": "#/components/schemas/SatNetwork"
+            },
+            "title": "Networks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "day",
+          "change",
+          "description",
+          "networks"
+        ],
+        "title": "SatelliteView",
         "type": "object"
       },
       "Service": {
@@ -711,7 +1086,7 @@
   "info": {
     "description": "Read-only API of the local twin. Listens on 127.0.0.1 only.",
     "title": "Twinlock twin",
-    "version": "0.6.0"
+    "version": "0.7.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -1068,6 +1443,74 @@
           }
         },
         "summary": "Report"
+      }
+    },
+    "/api/v1/satellite": {
+      "get": {
+        "operationId": "satellite_view_api_v1_satellite_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "change",
+            "required": false,
+            "schema": {
+              "default": "hybrid",
+              "pattern": "^(hybrid|hybrid-mldsa44|hybrid-mldsa65|hybrid-mldsa87-full)$",
+              "title": "Change",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "client_cert",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Client Cert",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "day",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Day"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SatelliteView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Satellite View"
       }
     },
     "/api/v1/scan": {

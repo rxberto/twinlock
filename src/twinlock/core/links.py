@@ -96,6 +96,14 @@ up_mbps = [0.022, "measured", "R16 Iridium Certus 100: 22 kbit/s"]
 loss = [0.01, "assumed"]
 mtu = [1500, "assumed", "no source found"]
 
+[profile.orbcomm]
+description = "ORBCOMM low-orbit narrowband satellite (VHF), for machines"
+rtt_ms = [600, "assumed", "replaced minute by minute by the distance to the satellite in view"]
+down_mbps = [0.0048, "measured", "R17 ORBCOMM architecture: subscriber downlink 4,800 bit/s"]
+up_mbps = [0.0024, "measured", "R17 ORBCOMM architecture: subscriber uplink 2,400 bit/s"]
+loss = [0.01, "assumed"]
+mtu = [1500, "assumed", "no source found"]
+
 # Which simulator profile a link profile of the twin (alias file) stands for.
 # "satellite" without saying which: both kinds are tried; if they disagree, the
 # answer is "not known" until the alias file says which (slowest kind last).

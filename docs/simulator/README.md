@@ -83,6 +83,7 @@ The numbers are in `examples/links.toml`, each with its origin. Mobile and satel
 - R14. IFIP Networking 2025, Starlink latency and loss. https://dl.ifip.org/db/conf/networking/networking2025/1571125226.pdf
 - R15. *Mobile Satellite Internet*, RIPE 71, 2015. https://ripe71.ripe.net/presentations/15-Presentation-Mobile-Satellite-Internet.pdf
 - R16. Iridium, *Iridium Certus 100*. https://www.iridium.com/services/iridium-certus-100
+- R17. *Architecture of ORBCOMM Little LEO global satellite system for mobile and personal communications*, Microwave Journal: subscriber downlink 4,800 bit/s, uplink 2,400 bit/s. https://microwavejournal.com/articles/39512-architecture-of-orbcomm-little-leo-global-satellite-system-for-mobile-and-personal-communications
 
 The physics minimum for a geostationary round trip is 4 × 35,786 km ÷ 299,792 km/s = 477 ms. Measured medians (R11) are about 680 ms.
 
@@ -95,5 +96,5 @@ Protocol constants: RFC 6928 (initial window), RFC 6298 (retransmission timer), 
 - It does not model SSH, IKE or other protocols yet: they show as "not known".
 - It does not use the sensor's `large_hello` hint: a link where a split ClientHello was seen dropped is only treated as such with `--split-hellos-dropped`.
 - Verdicts compare the change with today. With more loss, today gets slower too, so a link can move from "slower" back to "works" even though both times grew (times and failures never improve; the property tests check those).
-- It does not model orbits, congestion from other traffic, or links whose speed changes over time.
+- Orbits are modelled only by `twinlock satellite` (see [satellites.md](satellites.md)); `simulate` uses each profile's median round trip. It does not model congestion from other traffic or links whose speed changes over time.
 - It does not deduce the kind of link from the traffic: the alias file says it.

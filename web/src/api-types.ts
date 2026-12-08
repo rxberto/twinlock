@@ -106,6 +106,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/satellite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Satellite View */
+        get: operations["satellite_view_api_v1_satellite_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/scan": {
         parameters: {
             query?: never;
@@ -224,6 +241,38 @@ export interface components {
             /** Via */
             via: string;
         };
+        /** Elements */
+        Elements: {
+            /** Age Days */
+            age_days: number;
+            /** Epoch */
+            epoch: string;
+            /** Source */
+            source: string;
+            /** Stale */
+            stale: boolean;
+        };
+        /** Figure */
+        Figure: {
+            /** Origin */
+            origin: string;
+            /** Source */
+            source: string;
+            /** Value */
+            value: number;
+        };
+        /** Geo */
+        Geo: {
+            /** Elevation Deg */
+            elevation_deg: number;
+            /** Orbital Slot Deg */
+            orbital_slot_deg: number;
+            /** Range Km */
+            range_km: number;
+            round_trip_ms: components["schemas"]["Figure"];
+            /** Visible */
+            visible: boolean;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -243,6 +292,28 @@ export interface components {
             service: string;
             /** Service Id */
             service_id: string;
+        };
+        /** LowOrbit */
+        LowOrbit: {
+            /** Constellation */
+            constellation: string;
+            elements: components["schemas"]["Elements"];
+            /** Hours */
+            hours: components["schemas"]["SatHour"][];
+            /** Min Elevation Deg */
+            min_elevation_deg: number;
+            processing_ms: components["schemas"]["Figure"];
+            /** Profile */
+            profile: string;
+            /** Recommended */
+            recommended: string | null;
+            /** Remedies */
+            remedies: components["schemas"]["SatRemedy"][];
+            /** Remedy Needed */
+            remedy_needed: boolean;
+            /** Satellites */
+            satellites: number;
+            timeout_s: components["schemas"]["Figure"];
         };
         /** Machine */
         Machine: {
@@ -284,6 +355,76 @@ export interface components {
             subject: string;
             /** Terms */
             terms: components["schemas"]["Term"][];
+        };
+        /** SatHour */
+        SatHour: {
+            /** After */
+            after: number;
+            /** After S */
+            after_s: number | null;
+            /** Cause */
+            cause: string;
+            /** Hour */
+            hour: number;
+            /** Longest Minutes */
+            longest_minutes: number;
+            /** Passes */
+            passes: number;
+            /** Result */
+            result: string;
+            /** Today */
+            today: number;
+            /** Today S */
+            today_s: number | null;
+            /** Why */
+            why: string;
+        };
+        /** SatNetwork */
+        SatNetwork: {
+            /** Change */
+            change: string;
+            /** Cidr */
+            cidr: string;
+            /** Day */
+            day: string;
+            geo?: components["schemas"]["Geo"] | null;
+            /** Kind */
+            kind: string | null;
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
+            low_orbit?: components["schemas"]["LowOrbit"] | null;
+            /** Network */
+            network: string;
+            /** Timezone */
+            timezone: string;
+        };
+        /** SatRemedy */
+        SatRemedy: {
+            /** After */
+            after: number[];
+            /** Cost */
+            cost: number;
+            /** Cost Origin */
+            cost_origin: string;
+            /** Hours With Link */
+            hours_with_link: number;
+            /** Name */
+            name: string;
+            /** Works Hours */
+            works_hours: number;
+        };
+        /** SatelliteView */
+        SatelliteView: {
+            /** Change */
+            change: string;
+            /** Day */
+            day: string;
+            /** Description */
+            description: string;
+            /** Networks */
+            networks: components["schemas"]["SatNetwork"][];
         };
         /** Service */
         Service: {
@@ -608,6 +749,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    satellite_view_api_v1_satellite_get: {
+        parameters: {
+            query?: {
+                change?: string;
+                client_cert?: boolean;
+                day?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SatelliteView"];
                 };
             };
             /** @description Validation Error */

@@ -88,6 +88,9 @@ def build_parser() -> argparse.ArgumentParser:
     from twinlock import simulate_cli
 
     simulate_cli.add_parser(commands)
+    from twinlock import quantum_cli
+
+    quantum_cli.add_parsers(commands)
     return parser
 
 
@@ -108,6 +111,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         from twinlock import simulate_cli
 
         return simulate_cli.run(args)
+    if args.command in ("satellite", "quantum"):
+        from twinlock import quantum_cli
+
+        return quantum_cli.run(args)
     parser.print_help()
     return 0
 

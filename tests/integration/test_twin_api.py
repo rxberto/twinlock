@@ -230,3 +230,21 @@ def test_what_if_covers_every_link_and_says_where_numbers_come_from(client: Test
 
 def test_what_if_refuses_changes_it_does_not_know(client: TestClient) -> None:
     assert client.get("/api/v1/simulate", params={"change": "rot13"}).status_code == 422
+
+
+def test_satellite_hours_of_the_example_cash_machines(client: TestClient) -> None:
+    body = client.get("/api/v1/satellite", params={"day": "2026-12-08"}).raise_for_status().json()
+    low = next(n for n in body["networks"] if n["low_orbit"])["low_orbit"]
+    assert len(low["hours"]) == 24
+    results = {h["result"] for h in low["hours"]}
+    assert "works" in results
+    assert results - {"works"}
+    assert all(h["why"] for h in low["hours"])
+    assert low["timeout_s"]["origin"] == "assumed"
+    geo = next(n for n in body["networks"] if n["geo"])["geo"]
+    assert geo["round_trip_ms"]["origin"] == "modelled"
+
+
+def test_satellite_rejects_a_bad_day(client: TestClient) -> None:
+    assert client.get("/api/v1/satellite", params={"day": "2026-13-40"}).status_code == 422
+    assert client.get("/api/v1/satellite", params={"day": "tomorrow"}).status_code == 422
