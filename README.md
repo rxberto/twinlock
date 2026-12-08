@@ -58,7 +58,7 @@ The capture never leaves your machine. Step by step, with what to look for: [the
 - **Plan:** the migration in waves, servers first, without any AI.
 - **Ask:** your questions in your own words, through any AI assistant or through Claude, with every name pseudonymised, only if you turn it on.
 
-Every command, with pictures: [command by command](docs/guide/commands.md). How each part works and how it is tested: [how it works](docs/guide/how-it-works.md). Next to Zeek and tshark on the same captures: [the comparison](docs/comparison/README.md).
+Every command, with pictures: [command by command](docs/guide/commands.md). How each part works and how it is tested: [how it works](docs/guide/how-it-works.md). Next to Zeek and tshark on the same captures: [the comparison](docs/comparison/README.md). For organisations, with an example case and a first week: [Twinlock for organisations](docs/enterprise.md).
 
 ## In plain words
 
