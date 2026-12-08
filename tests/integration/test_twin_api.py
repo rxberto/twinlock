@@ -98,9 +98,9 @@ def test_every_number_says_where_it_comes_from(client: TestClient) -> None:
     assert summary["origins"]["machines_active"] == "measured"
 
 
-def test_a_missing_extra_is_explained(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    monkeypatch.setitem(sys.modules, "uvicorn", None)
-    with pytest.raises(api.APIMissingError, match="twinlock\\[api\\]"):
+def test_a_broken_install_is_explained(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setitem(sys.modules, "uvicorn", None)  # comes with Twinlock since 1.0
+    with pytest.raises(api.APIMissingError, match="reinstall"):
         api.serve(tmp_path / "t.db", parse_aliases(""), parse_weights(), 9999)
 
 

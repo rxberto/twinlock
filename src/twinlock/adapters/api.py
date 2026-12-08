@@ -92,7 +92,7 @@ def create_app(
         from starlette.staticfiles import StaticFiles
     except ImportError as err:
         raise APIMissingError(
-            "the local API needs: uv sync --extra api (or pip install twinlock[api])"
+            "the local API needs FastAPI and Uvicorn, which come with Twinlock: reinstall it"
         ) from err
 
     from twinlock.adapters.store.twin_db import Twin
@@ -789,7 +789,7 @@ def serve(
         import uvicorn
     except ImportError as err:
         raise APIMissingError(
-            "the local API needs: uv sync --extra api (or pip install twinlock[api])"
+            "the local API needs FastAPI and Uvicorn, which come with Twinlock: reinstall it"
         ) from err
     url = f"http://{HOST}:{port}/" if static else f"http://{HOST}:{port}/api/v1/summary"
     if chat is None:

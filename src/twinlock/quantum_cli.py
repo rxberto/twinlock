@@ -213,8 +213,8 @@ def _keyserver(args: argparse.Namespace) -> int:
 
         from twinlock.adapters.keyserver_api import create_app
     except ImportError:
-        print("twinlock: the key server needs the API extra: pip install 'twinlock[api]'",
-              file=sys.stderr)  # fmt: skip
+        print("twinlock: the key server needs FastAPI and Uvicorn, which come with Twinlock: "
+              "reinstall it", file=sys.stderr)  # fmt: skip
         return 1
     if not 1024 <= args.port <= 65535:
         print("twinlock: --port must be from 1024 to 65535", file=sys.stderr)
