@@ -33,6 +33,6 @@
     "vite": "8.4.1"
   },
   "overrides": {
-    "playwright-core": "1.63.0"
+    "playwright-core": "$@playwright/test"
   }
 }
