@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use Twinlock in your research, please cite it as below."
+type: software
+title: "Twinlock"
+abstract: >-
+  Digital twin that predicts which network connections break when you migrate
+  to post-quantum cryptography. Passive, local, open source.
+authors:
+  - alias: rxberto
+version: 0.1.0
+license: Apache-2.0
+repository-code: "https://github.com/rxberto/twinlock"
+url: "https://github.com/rxberto/twinlock"
+keywords:
+  - post-quantum cryptography
+  - digital twin
+  - network analysis
+  - TLS
+  - ML-KEM
+  - CBOM

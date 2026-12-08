@@ -18,12 +18,11 @@ Al terminar, dame el enlace al PR y para.
 
 ## Para cada fase siguiente
 
-1. Prueba lo que te diga el PR (5 minutos) y, si te convence, pulsa **Merge**. Se puede desde el móvil.
-2. En Claude Code: `/clear`
-3. Mira en la tabla de `PLAN.md` qué modelo toca y cámbialo con `/model` y `/effort`.
-4. `/fase`
+Desde el 8 de diciembre de 2026, Claude Code deja cada PR en verde y revisado y sigue con la siguiente fase sin esperar (decisión 14). Los PR van uno encima de otro, así que se fusionan en orden.
 
-Si algo no te gusta, no fusiones: díselo en la misma conversación y que lo arregle.
+1. Prueba lo que diga el PR de la fase (5 minutos) y, si te convence, pulsa **Merge**. Se puede desde el móvil.
+2. Si algo no te gusta, díselo a Claude Code y lo arregla en la fase en curso.
+3. Para empezar una sesión nueva: `/clear`, el modelo de la tabla de `PLAN.md` con `/model` y `/effort`, y `/fase`.
 
 ## Si se corta a medias
 
