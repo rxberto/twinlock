@@ -1,0 +1,33 @@
+# How long each kind of data must stay secret, and how long migrating takes.
+# Twinlock does not predict when a quantum computer will break today's
+# public-key cryptography: it compares your years with published scenarios.
+# Every number here is yours to change. Run: twinlock quantum risk
+
+year = 2026
+migration_years = 5  # how long moving every system to post-quantum takes (assumed)
+
+[[data]]
+name = "card authorisations"
+secrecy_years = 0.1  # worthless once the payment is settled
+
+[[data]]
+name = "session cookies and one-time codes"
+secrecy_years = 0
+
+[[data]]
+name = "customer records"
+secrecy_years = 10
+
+[[data]]
+name = "mortgage contracts"
+secrecy_years = 30
+
+[[data]]
+name = "health data"
+secrecy_years = 50
+
+# Add your own scenario (it replaces the published ones):
+# [[scenario]]
+# name = "board decision"
+# years = 12
+# source = "risk committee, March 2026"

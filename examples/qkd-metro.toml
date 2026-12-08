@@ -1,0 +1,36 @@
+# A metropolitan quantum key distribution network, inspired by testbeds such
+# as MadQCI (Madrid). Made up: no real places, distances or vendors.
+# Run: twinlock quantum qkd --file examples/qkd-metro.toml
+
+system = "gys"  # fibre QKD system of Ma et al. (2005), table 1: gys or kth
+
+[[link]]
+a = "Node A"
+b = "Node B"
+km = 4.5
+
+[[link]]
+a = "Node B"
+b = "Node C"
+km = 12.0
+
+[[link]]
+a = "Node A"
+b = "Node D"
+km = 27.0
+
+[[link]]
+a = "Node D"
+b = "Node E"
+km = 63.0
+
+[[link]]
+a = "Node C"
+b = "Remote site"
+km = 160.0  # too far for one hop: needs a trusted node
+
+[[link]]
+a = "Node E"
+b = "Ground station"
+kind = "satellite"
+pass_seconds = 300  # one night-time pass of a Micius-like satellite

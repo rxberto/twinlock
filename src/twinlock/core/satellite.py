@@ -7,6 +7,8 @@ each hour of a day, minute by minute, Twinlock works out whether a connection
 started then would get through today and after the change:
 
 - no_link: no satellite in view during the hour, today or after;
+- breaks with "already_fails": a satellite is there, but even today's
+  handshake does not get through;
 - works: after the change, connections get through in (almost) every minute
   they get through today;
 - partial: only in part of the hour (the handshake no longer fits in what is
@@ -33,7 +35,7 @@ from twinlock.core.simulate import Change, simulate
 
 MIN_ELEVATION = 10.0
 PROCESSING_MS = Value(500.0, "assumed", "queueing and processing in a narrowband satellite network")
-STEP = timedelta(minutes=1)
+STEP = timedelta(seconds=20)  # the same step as the passes
 TRIALS = 60
 
 # Cheapest first: a server setting, then both ends' settings, then a library
@@ -120,6 +122,7 @@ def hours(
     day: date,
     timezone: str = "UTC",
     keep_open: bool = False,
+    timeout: Value | None = None,
 ) -> list[Hour]:
     from twinlock.core.simulate import TODAY
 
@@ -127,7 +130,8 @@ def hours(
     start = datetime.combine(day, time(0), tzinfo=zone).astimezone(UTC)
     end = start + timedelta(days=1)
     found, minutes = _sky(stored, site, start, end)
-    limit = links.timeout(kind).value / (1 + links.model_margin.value)
+    waits = timeout or links.timeout(kind)
+    limit = waits.value / (1 + links.model_margin.value)
     today_timer = _Timer(profile, TODAY, limit)
     after_timer = _Timer(profile, change, limit)
     out = []
@@ -160,16 +164,21 @@ def hours(
         today_share, after_share = ok_today / total, ok_after / total
         median_today = sorted(times_today)[len(times_today) // 2] if times_today else None
         median_after = sorted(times_after)[len(times_after) // 2] if times_after else None
-        if ok_today == 0:
+        if not times_today:
             result, cause = "no_link", "no_satellite"
-            why = "No satellite is in view long enough in this hour, today or after the change."
+            why = "No satellite is in view in this hour: no connection, today or after the change."
+        elif ok_today == 0:
+            result, cause = "breaks", "already_fails"
+            why = (
+                f"Already fails today: the handshake takes about {median_today:.0f} s and the "
+                f"machine waits {waits.value:g} s."
+            )
         elif ok_after == 0:
             result = "breaks"
             cause = "timeout" if timeout_hit else "pass_too_short"
             why = (
                 f"The new handshake takes about {median_after:.0f} s and the machine waits "
-                f"{links.timeout(kind).value:g} s (less {links.model_margin.value:.0%} for the "
-                "model's error)."
+                f"{waits.value:g} s (less {links.model_margin.value:.0%} for the model's error)."
                 if timeout_hit
                 else "The new handshake does not fit in what is left of any pass in this hour."
             )
@@ -216,6 +225,7 @@ def remedies(
     kind: str | None,
     day: date,
     timezone: str = "UTC",
+    timeout: Value | None = None,
 ) -> list[Remedy]:
     """Each remedy on top of the change, cheapest first."""
     out = []
@@ -228,7 +238,7 @@ def remedies(
         else:
             variant = change
         found = hours(stored, site, profile, variant, links, kind=kind, day=day,
-                      timezone=timezone, keep_open=keep_open)  # fmt: skip
+                      timezone=timezone, keep_open=keep_open, timeout=timeout)  # fmt: skip
         with_link = [h for h in found if h.result != "no_link"]
         works = sum(1 for h in with_link if h.result == "works")
         out.append(Remedy(name, REMEDY_COST[name], "assumed", works, len(with_link), found))

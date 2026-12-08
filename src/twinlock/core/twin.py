@@ -85,6 +85,7 @@ class Place:
     timezone: str = "UTC"
     orbits: str | None = None  # stored element sets of a low-orbit constellation, by name
     geo_longitude: float | None = None  # longitude of a geostationary satellite
+    timeout_s: float | None = None  # how long its machines wait for a connection (declared)
 
 
 @dataclass(frozen=True, slots=True)
@@ -145,7 +146,7 @@ PROFILES = (
 )  # fmt: skip
 _ALIAS_KEYS = {"machine", "network", "shared"}
 _MACHINE_KEYS = {"name", "addresses", "names", "kind", "secrecy_years"}
-_PLACE_KEYS = {"latitude", "longitude", "timezone", "orbits", "geo_longitude"}
+_PLACE_KEYS = {"latitude", "longitude", "timezone", "orbits", "geo_longitude", "timeout_s"}
 _NETWORK_KEYS = {"cidr", "name", "profile", "kind", *_PLACE_KEYS}
 
 
@@ -234,7 +235,8 @@ def _place(net: dict[str, object], where: str) -> Place | None:
     if orbits is not None and not orbits.replace("-", "").replace("_", "").isalnum():
         raise AliasError(f"{where}: orbits names a stored constellation, such as orbcomm")
     geo = number("geo_longitude", -180, 180) if "geo_longitude" in net else None
-    return Place(latitude, longitude, zone, orbits, geo)
+    timeout = number("timeout_s", 1, 3600) if "timeout_s" in net else None
+    return Place(latitude, longitude, zone, orbits, geo, timeout)
 
 
 def _keys(table: object, allowed: set[str], where: str) -> None:

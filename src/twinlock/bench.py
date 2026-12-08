@@ -56,6 +56,7 @@ latitude = 40.4168
 longitude = -3.7038
 timezone = "Europe/Madrid"
 orbits = "orbcomm"
+timeout_s = 60  # set long: at 2,400 bit/s a handshake already takes seconds
 
 [[network]]
 cidr = "203.0.113.192/27"
