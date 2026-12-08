@@ -1,0 +1,21 @@
+{
+  "capture": "quic_classical.pcapng",
+  "description": "QUIC v1; the client only offers x25519.",
+  "source": "tools/fixtures: Go crypto/tls, golang.org/x/crypto/ssh and quic-go over local sockets",
+  "connections": [
+    {
+      "client": "192.0.2.10",
+      "server": "198.51.100.20",
+      "port": 443,
+      "sni": "quic-classic.example",
+      "protocol": "quic",
+      "version": "QUIC v1",
+      "group": "x25519",
+      "group_code": 29,
+      "state": "classical",
+      "reason": "client",
+      "resumed": false,
+      "ech": false
+    }
+  ]
+}

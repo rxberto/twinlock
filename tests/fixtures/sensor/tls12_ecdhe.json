@@ -1,0 +1,21 @@
+{
+  "capture": "tls12_ecdhe.pcap",
+  "description": "TLS 1.2 with ECDHE: the curve travels in ServerKeyExchange.",
+  "source": "tools/fixtures: Go crypto/tls, golang.org/x/crypto/ssh and quic-go over local sockets",
+  "connections": [
+    {
+      "client": "192.0.2.10",
+      "server": "198.51.100.20",
+      "port": 443,
+      "sni": "tls12-ecdhe.example",
+      "protocol": "tls",
+      "version": "TLS 1.2",
+      "group": "x25519",
+      "group_code": 29,
+      "state": "classical",
+      "reason": "old_protocol",
+      "resumed": false,
+      "ech": false
+    }
+  ]
+}

@@ -35,20 +35,13 @@ def test_committed_readme_is_up_to_date(repo_copy: Path) -> None:
     assert run(repo_copy, "--check").returncode == 0
 
 
-@pytest.mark.parametrize(
-    ("readme", "original", "by_hand"),
-    [
-        ("README.md", "| 0.2.0 | Sensor | Planned |", "| 0.2.0 | Sensor | **Done** |"),
-        ("README.es.md", "| 0.2.0 | Sensor | Pendiente |", "| 0.2.0 | Sensor | **Hecha** |"),
-    ],
-)
-def test_check_fails_when_table_is_edited_by_hand(
-    repo_copy: Path, readme: str, original: str, by_hand: str
-) -> None:
+@pytest.mark.parametrize("readme", ["README.md", "README.es.md"])
+def test_check_fails_when_table_is_edited_by_hand(repo_copy: Path, readme: str) -> None:
     path = repo_copy / readme
     text = path.read_text(encoding="utf-8")
-    assert original in text
-    path.write_text(text.replace(original, by_hand, 1), encoding="utf-8")
+    row = next(line for line in text.splitlines() if line.startswith("| 0.3.0 |"))
+    by_hand = row.rsplit("|", 2)[0] + "| edited by hand |"
+    path.write_text(text.replace(row, by_hand, 1), encoding="utf-8")
 
     result = run(repo_copy, "--check")
 

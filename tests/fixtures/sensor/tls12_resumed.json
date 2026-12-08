@@ -1,0 +1,35 @@
+{
+  "capture": "tls12_resumed.pcap",
+  "description": "TLS 1.2: the second connection resumes, so no ServerKeyExchange is sent.",
+  "source": "tools/fixtures: Go crypto/tls, golang.org/x/crypto/ssh and quic-go over local sockets",
+  "connections": [
+    {
+      "client": "192.0.2.10",
+      "server": "198.51.100.20",
+      "port": 443,
+      "sni": "resume12.example",
+      "protocol": "tls",
+      "version": "TLS 1.2",
+      "group": "x25519",
+      "group_code": 29,
+      "state": "classical",
+      "reason": "old_protocol",
+      "resumed": false,
+      "ech": false
+    },
+    {
+      "client": "192.0.2.10",
+      "server": "198.51.100.20",
+      "port": 443,
+      "sni": "resume12.example",
+      "protocol": "tls",
+      "version": "TLS 1.2",
+      "group": null,
+      "group_code": null,
+      "state": "classical",
+      "reason": "old_protocol",
+      "resumed": true,
+      "ech": false
+    }
+  ]
+}

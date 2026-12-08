@@ -1,0 +1,115 @@
+"""Which key exchanges resist a quantum computer.
+
+TLS codes follow the IANA "TLS Supported Groups" registry. They were checked
+against Go 1.26's crypto/tls and the IETF drafts they come from; CI compares
+them with the live IANA registry (tools/check_iana.py).
+"""
+
+from dataclasses import dataclass
+from enum import Enum
+
+
+class Kind(Enum):
+    PQ = "pq"  # resists a quantum computer (hybrid or pure ML-KEM)
+    PQ_DRAFT = "pq_draft"  # pre-standard Kyber code points: pq, but flagged
+    CLASSICAL = "classical"
+
+
+@dataclass(frozen=True, slots=True)
+class Group:
+    code: int
+    name: str
+    kind: Kind
+
+
+_TLS_GROUPS = [
+    # Classical elliptic curves (RFC 8422, RFC 7748, RFC 8734, RFC 8998)
+    Group(0x0017, "secp256r1", Kind.CLASSICAL),
+    Group(0x0018, "secp384r1", Kind.CLASSICAL),
+    Group(0x0019, "secp521r1", Kind.CLASSICAL),
+    Group(0x001D, "x25519", Kind.CLASSICAL),
+    Group(0x001E, "x448", Kind.CLASSICAL),
+    Group(0x001A, "brainpoolP256r1", Kind.CLASSICAL),
+    Group(0x001B, "brainpoolP384r1", Kind.CLASSICAL),
+    Group(0x001C, "brainpoolP512r1", Kind.CLASSICAL),
+    Group(0x001F, "brainpoolP256r1tls13", Kind.CLASSICAL),
+    Group(0x0020, "brainpoolP384r1tls13", Kind.CLASSICAL),
+    Group(0x0021, "brainpoolP512r1tls13", Kind.CLASSICAL),
+    Group(0x0029, "curveSM2", Kind.CLASSICAL),
+    # Finite-field Diffie-Hellman (RFC 7919)
+    Group(0x0100, "ffdhe2048", Kind.CLASSICAL),
+    Group(0x0101, "ffdhe3072", Kind.CLASSICAL),
+    Group(0x0102, "ffdhe4096", Kind.CLASSICAL),
+    Group(0x0103, "ffdhe6144", Kind.CLASSICAL),
+    Group(0x0104, "ffdhe8192", Kind.CLASSICAL),
+    # ML-KEM alone (draft-ietf-tls-mlkem)
+    Group(0x0200, "MLKEM512", Kind.PQ),
+    Group(0x0201, "MLKEM768", Kind.PQ),
+    Group(0x0202, "MLKEM1024", Kind.PQ),
+    # Hybrids (draft-ietf-tls-ecdhe-mlkem)
+    Group(0x11EB, "SecP256r1MLKEM768", Kind.PQ),
+    Group(0x11EC, "X25519MLKEM768", Kind.PQ),
+    Group(0x11ED, "SecP384r1MLKEM1024", Kind.PQ),
+    # Pre-standard Kyber, still seen on older clients and servers
+    Group(0x6399, "X25519Kyber768Draft00", Kind.PQ_DRAFT),
+    Group(0x639A, "SecP256r1Kyber768Draft00", Kind.PQ_DRAFT),
+    Group(0xFE30, "X25519Kyber512Draft00", Kind.PQ_DRAFT),
+    Group(0xFE31, "X25519Kyber768Draft00 (obsolete)", Kind.PQ_DRAFT),
+]
+
+TLS_GROUPS: dict[int, Group] = {g.code: g for g in _TLS_GROUPS}
+
+
+def tls_group(code: int) -> Group | None:
+    """The group for a code, or None if we do not know it (and so cannot judge it)."""
+    return TLS_GROUPS.get(code)
+
+
+def tls_group_name(code: int) -> str:
+    group = TLS_GROUPS.get(code)
+    return group.name if group else f"0x{code:04x}"
+
+
+# SSH key exchange methods (RFC 9142, draft-ietf-sshm-mlkem-hybrid-kex,
+# draft-ietf-sshm-ntruprime-ssh). Anything not listed is treated as unknown.
+_SSH_PQ = {
+    "mlkem768x25519-sha256",
+    "mlkem768nistp256-sha256",
+    "mlkem1024nistp384-sha384",
+    "sntrup761x25519-sha512",
+    "sntrup761x25519-sha512@openssh.com",
+}
+_SSH_PQ_DRAFT = {
+    "x25519-kyber-512r3-sha256-d00@amazon.com",
+    "ecdh-nistp256-kyber-512r3-sha256-d00@openquantumsafe.org",
+}
+_SSH_CLASSICAL_PREFIXES = (
+    "curve25519-sha256",
+    "curve448-sha512",
+    "ecdh-sha2-",
+    "diffie-hellman-group",
+    "sm2kep-sha2-",
+    "gss-",
+    "rsa1024-sha1",
+    "rsa2048-sha256",
+)
+# Markers that advertise protocol features, not key exchanges (RFC 8308, OpenSSH PROTOCOL).
+_SSH_MARKERS = ("ext-info-", "kex-strict-")
+
+
+def ssh_is_marker(name: str) -> bool:
+    return name.startswith(_SSH_MARKERS)
+
+
+def ssh_kex_kind(name: str) -> Kind | None:
+    if name in _SSH_PQ:
+        return Kind.PQ
+    if name in _SSH_PQ_DRAFT:
+        return Kind.PQ_DRAFT
+    if name.startswith(_SSH_CLASSICAL_PREFIXES):
+        return Kind.CLASSICAL
+    return None
+
+
+def is_pq(kind: Kind | None) -> bool:
+    return kind in (Kind.PQ, Kind.PQ_DRAFT)

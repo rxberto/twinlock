@@ -98,7 +98,7 @@ Only use it on networks you own or have written permission to analyse.
 | Version | Milestone | Status |
 |---|---|---|
 | 0.1.0 | Foundations | **In review** |
-| 0.2.0 | Sensor | Planned |
+| 0.2.0 | Sensor | **In progress** |
 | 0.3.0 | Inventory | Planned |
 | 0.4.0 | Twin | Planned |
 | 0.5.0 | Interface | Planned |

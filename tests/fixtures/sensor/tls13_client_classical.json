@@ -1,0 +1,21 @@
+{
+  "capture": "tls13_client_classical.pcap",
+  "description": "Client offers only x25519 and secp256r1.",
+  "source": "tools/fixtures: Go crypto/tls, golang.org/x/crypto/ssh and quic-go over local sockets",
+  "connections": [
+    {
+      "client": "192.0.2.10",
+      "server": "198.51.100.20",
+      "port": 443,
+      "sni": "classic-client.example",
+      "protocol": "tls",
+      "version": "TLS 1.3",
+      "group": "x25519",
+      "group_code": 29,
+      "state": "classical",
+      "reason": "client",
+      "resumed": false,
+      "ech": false
+    }
+  ]
+}

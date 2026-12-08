@@ -1,0 +1,21 @@
+{
+  "capture": "link_qinq.pcapng",
+  "description": "Hybrid handshake inside two VLAN tags (802.1ad QinQ).",
+  "source": "tools/fixtures: Go crypto/tls, golang.org/x/crypto/ssh and quic-go over local sockets",
+  "connections": [
+    {
+      "client": "192.0.2.10",
+      "server": "198.51.100.20",
+      "port": 443,
+      "sni": "transport.example",
+      "protocol": "tls",
+      "version": "TLS 1.3",
+      "group": "X25519MLKEM768",
+      "group_code": 4588,
+      "state": "pq",
+      "reason": "ok",
+      "resumed": false,
+      "ech": false
+    }
+  ]
+}

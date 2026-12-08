@@ -1,0 +1,35 @@
+{
+  "capture": "noanswer_tls12_resumed.pcap",
+  "description": "Same as tls12_resumed, with every packet the server sent removed.",
+  "source": "tools/fixtures: Go crypto/tls, golang.org/x/crypto/ssh and quic-go over local sockets",
+  "connections": [
+    {
+      "client": "192.0.2.10",
+      "server": "198.51.100.20",
+      "port": 443,
+      "sni": "resume12.example",
+      "protocol": "tls",
+      "version": null,
+      "group": null,
+      "group_code": null,
+      "state": "unknown",
+      "reason": "no_answer",
+      "resumed": false,
+      "ech": false
+    },
+    {
+      "client": "192.0.2.10",
+      "server": "198.51.100.20",
+      "port": 443,
+      "sni": "resume12.example",
+      "protocol": "tls",
+      "version": null,
+      "group": null,
+      "group_code": null,
+      "state": "unknown",
+      "reason": "no_answer",
+      "resumed": false,
+      "ech": false
+    }
+  ]
+}
