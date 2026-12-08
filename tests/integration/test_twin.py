@@ -497,3 +497,22 @@ def _timed(ask: Callable[[], object]) -> float:
     start = time.perf_counter()
     ask()
     return time.perf_counter() - start
+
+
+def test_the_200_machine_bank_simulates_in_under_5_seconds(tmp_path: Path) -> None:
+    from twinlock.core.links import default_links
+    from twinlock.core.simulate import PRESETS, what_if
+
+    with Twin(tmp_path / "bank.db", parse_aliases(bench.ALIASES)) as twin:
+        for month in (1, 2):
+            twin.add(bench.generate(month))
+        snap = twin.snapshot(bench.end_of(2), MONTH)
+        kinds = twin.kinds()
+    assert len(snap.machines) >= 195  # 201 machines, three of them gone by November
+    links = default_links()
+    for change in PRESETS.values():
+        start = time.perf_counter()
+        results = what_if(snap, kinds, links, change)
+        took = time.perf_counter() - start
+        assert len(results) == len(snap.links)
+        assert took < 5, f"{change.name}: {took:.2f} s"
