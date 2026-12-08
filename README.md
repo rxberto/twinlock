@@ -78,7 +78,7 @@ flowchart LR
 | `unknown` | `failed` | the server answered with an alert (`handshake_failure`, `protocol_version`…): the connection never started |
 | `unknown` | `no_answer`, `partial`, `resumed`, `unsupported`, `invalid` | not enough was seen to say, or the answer makes no sense |
 
-When the cause is likely, Twinlock adds a hint: `pq_only` (the client offered nothing but post-quantum, so a server without it has to refuse) or `large_hello` (no answer to a ClientHello that needed more than one packet, which some older equipment drops). Hints say "likely", never "certain".
+When the cause is likely, Twinlock adds a hint: `pq_only` (the client offered nothing but post-quantum, so a server without it has to refuse) or `large_hello` (a ClientHello that needed more than one packet was never acknowledged, and the client gave up: some older equipment drops what does not fit in one). Hints say "likely", never "certain".
 
 A connection is only `pq` or `classical` once the server's answer has been seen: the tests remove every packet the server sent from every capture (and then the SYN as well) and check that nothing is judged. Each situation is a [scenario](tests/scenarios/data): a capture made by real stacks (Go's `crypto/tls`, `x/crypto/ssh`, `quic-go`) with the expected answer next to it, cross-checked with Wireshark's `tshark`. A 100 MB capture of complete handshakes is read in under two seconds with about 30 MB of memory; the test allows up to 60 s and 300 MB (`make test-all`). How the code is organised: [architecture](docs/architecture/README.md); what could go wrong and what stops it: [threat model](docs/security/threat-model.md); where every number and code comes from: [sources](docs/research/sources.md).
 

@@ -67,7 +67,7 @@ def judge_tls(
         r.state, r.reason = UNKNOWN, "no_answer"
         if flight.alert is not None:
             r.reason, r.alert = "failed", alert_name(flight.alert)
-            kinds = [tls_group(g) for c in hellos for g in c.groups]
+            kinds = [tls_group(g) for c in hellos for g in c.groups if not _grease(g)]
             if kinds and all(k is not None and is_pq(k.kind) for k in kinds):
                 r.hint = "pq_only"
         return r
@@ -90,7 +90,7 @@ def judge_tls(
         return r
     r.group_code, r.group = final.group, tls_group_name(final.group)
     group = tls_group(final.group)
-    if client is not None and not any(final.group in c.groups for c in hellos):
+    if client is not None and not _keyed(final.group, hellos):
         r.state, r.reason = UNKNOWN, "invalid"  # a client must reject this answer
     elif group is None:
         r.state, r.reason = UNKNOWN, "unsupported"
@@ -138,3 +138,20 @@ def negotiate(client: KexInit, server: KexInit) -> str | None:
         if not ssh_is_marker(name) and name in offered:
             return name
     return None
+
+
+def _grease(code: int) -> bool:
+    """RFC 8701 reserved values (0x0A0A, 0x1A1A, ...): noise, not an offer."""
+    return code & 0x0F0F == 0x0A0A and code >> 8 == code & 0xFF
+
+
+def _keyed(group: int, hellos: list[ClientHello]) -> bool:
+    """RFC 8446, 4.2.8: the server's share must match one the client sent.
+
+    After a HelloRetryRequest the last ClientHello carries the requested share.
+    Without key_share data (a capture that lost it) supported_groups is checked.
+    """
+    last = hellos[-1]
+    if last.key_shares:
+        return group in last.key_shares
+    return any(group in c.groups for c in hellos)

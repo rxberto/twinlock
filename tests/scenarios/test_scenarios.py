@@ -43,6 +43,7 @@ REQUIRED = {
     "ssh_client_prefers_classical",
     "ssh_without_handshake",
     "tcp_reuse_without_syn",
+    "tcp_synack_other_syn",
     "office",
 }
 

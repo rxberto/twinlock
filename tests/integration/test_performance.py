@@ -89,3 +89,36 @@ def test_100_mb_in_under_60_seconds_and_300_mb(tmp_path: Path) -> None:
     assert pq == connections
     assert elapsed < 60, f"took {elapsed:.1f} s"
     assert peak_mb < 300, f"peak memory {peak_mb} MB"
+
+
+def write_syn_flood(path: Path) -> int:
+    """100 MB of SYNs that nobody answers: a port scan, one connection each."""
+    syn = bytearray(handshake_frames()[0])  # the client's SYN
+    record = struct.Struct("<IIII")
+    count = 0
+    with path.open("wb") as f:
+        f.write(struct.pack("<IHHiIII", 0xA1B2C3D4, 2, 4, 0, 0, 262144, 1))
+        written = 24
+        while written < SIZE:
+            b = bytearray(syn)
+            b[26:30] = struct.pack(">I", 0xC6336400 + count // 65536 % 256)  # 198.51.100.x
+            b[34:36] = struct.pack(">H", 1024 + count % 64000)
+            f.write(record.pack(1_765_000_000, 0, len(b), len(b)))
+            f.write(b)
+            written += 16 + len(b)
+            count += 1
+    return count
+
+
+@pytest.mark.slow
+def test_a_port_scan_does_not_exhaust_memory(tmp_path: Path) -> None:
+    capture = tmp_path / "syn.pcap"
+    write_syn_flood(capture)
+    start = time.monotonic()
+    done = subprocess.run(
+        [sys.executable, "-c", SCRIPT, str(capture)], capture_output=True, text=True, check=True
+    )
+    elapsed = time.monotonic() - start
+    _, _, peak_mb = (int(x) for x in done.stdout.split())
+    assert elapsed < 60, f"took {elapsed:.1f} s"
+    assert peak_mb < 300, f"peak memory {peak_mb} MB"

@@ -59,7 +59,7 @@ def _handshake(kind: int, body: bytes) -> bytes:
 def client_hello(sni: bytes, groups: tuple[int, ...] = (0x11EC, 0x1D)) -> bytes:
     exts = _ext(0, _v2(b"\x00" + _v2(sni)))
     exts += _ext(10, _v2(b"".join(struct.pack(">H", g) for g in groups)))
-    exts += _ext(51, _v2(struct.pack(">H", groups[-1]) + _v2(b"\x11" * 32)))
+    exts += _ext(51, _v2(struct.pack(">H", groups[0]) + _v2(b"\x11" * 32)))
     exts += _ext(43, _v1(b"\x03\x04"))
     body = b"\x03\x03" + b"\x22" * 32 + _v1(b"") + _v2(b"\x13\x01") + _v1(b"\x00") + _v2(exts)
     return record(22, _handshake(1, body))

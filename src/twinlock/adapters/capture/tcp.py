@@ -7,12 +7,14 @@ connection. Only the first 64 KB of each direction is kept: every handshake
 Twinlock reads fits in it with room to spare.
 """
 
+from collections import OrderedDict
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 
 from twinlock.adapters.capture.packets import TCP_ACK, TCP_FIN, TCP_RST, TCP_SYN, Packet
 
 KEEP = 64 * 1024
+MAX_OPEN = 50_000  # open connections; beyond this the oldest is closed (a port scan, say)
 MAX_SEGMENTS = 512  # per direction; enough for 64 KB in tiny segments
 WRAP = 1 << 32
 
@@ -23,6 +25,8 @@ class Direction:
     segments: list[tuple[int, bytes]] = field(default_factory=list)
     stored: int = 0
     fin: bool = False
+    rst: bool = False
+    acked: int = -1  # highest byte of the other side acknowledged, relative to its ISN
 
     def add(self, seq: int, payload: bytes) -> None:
         if not payload or len(self.segments) >= MAX_SEGMENTS or self.stored >= 2 * KEEP:
@@ -48,6 +52,11 @@ class Direction:
         base = self._base()
         starts = {(s - base) % WRAP for s, _ in self.segments}
         return sum(1 for rel in starts if rel < end)
+
+    def gave_up(self) -> bool:
+        """This side sent data again, or closed: what a sender does when nothing comes back."""
+        retransmitted = len({s for s, _ in self.segments}) < len(self.segments)
+        return self.fin or self.rst or retransmitted
 
     def stream(self) -> tuple[bytes, bool]:
         """Contiguous bytes from the start, and whether a hole cut them short."""
@@ -98,10 +107,14 @@ def flow_key(p: Packet) -> FlowKey:
     return (x, y) if x <= y else (y, x)
 
 
-def _new_from_synack(conn: Connection, old: Direction | None) -> bool:
+def _new_from_synack(conn: Connection, old: Direction | None, ack: int) -> bool:
     """A SYN-ACK on a known 4-tuple starts a new connection unless it fits the old one."""
     if conn.closed or any(d.fin for d in conn.dirs.values()):
         return True
+    if conn.client is not None:
+        client = conn.dirs.get(conn.client)
+        if client is not None and client.isn is not None and (ack - 1) % WRAP != client.isn:
+            return True  # it answers a different SYN
     if old is None:
         return False
     return old.isn is not None or bool(old.segments)
@@ -111,7 +124,7 @@ class Reassembler:
     """Feed TCP packets in capture order; collect finished connections."""
 
     def __init__(self) -> None:
-        self.open: dict[FlowKey, Connection] = {}
+        self.open: OrderedDict[FlowKey, Connection] = OrderedDict()
 
     def feed(self, p: Packet) -> Iterator[Connection]:
         key = flow_key(p)
@@ -123,11 +136,13 @@ class Reassembler:
             old = conn.dirs.get(src)
             if old is not None and old.isn == p.seq:
                 pass  # the same SYN or SYN-ACK sent again
-            elif is_syn or _new_from_synack(conn, old):
+            elif is_syn or _new_from_synack(conn, old, p.ack):
                 # The ports are being reused by a new connection.
                 yield self.open.pop(key)
                 conn = None
         if conn is None:
+            if len(self.open) >= MAX_OPEN:
+                yield self.open.popitem(last=False)[1]  # the oldest: memory stays bounded
             conn = Connection(a=src, b=(p.dst, p.dport), first_seen=p.timestamp)
             self.open[key] = conn
         d = conn.direction(src)
@@ -141,12 +156,20 @@ class Reassembler:
                 if client.isn is None:  # the SYN was missed; its number is acked here
                     client.isn = (p.ack - 1) % WRAP
         d.add(p.seq + (1 if p.flags & TCP_SYN else 0), p.payload)
+        if p.flags & TCP_ACK:
+            other = conn.dirs.get(conn.other(src))
+            if other is not None and other.isn is not None:
+                rel = (p.ack - other.isn - 1) % WRAP
+                if rel < WRAP // 2:
+                    d.acked = max(d.acked, rel)
         if p.flags & TCP_FIN:
             d.fin = True
+        if p.flags & TCP_RST:
+            d.rst = True
         if p.flags & TCP_RST or (all(x.fin for x in conn.dirs.values()) and len(conn.dirs) == 2):
             conn.closed = True
             yield self.open.pop(key)  # done: free it now (a late ACK opens an empty one)
 
     def finish(self) -> Iterator[Connection]:
         yield from self.open.values()
-        self.open = {}
+        self.open = OrderedDict()
