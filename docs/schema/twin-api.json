@@ -128,6 +128,177 @@
         "title": "Change",
         "type": "object"
       },
+      "ChatAnswer": {
+        "properties": {
+          "answer": {
+            "title": "Answer",
+            "type": "string"
+          },
+          "answer_sent": {
+            "title": "Answer Sent",
+            "type": "string"
+          },
+          "conversation": {
+            "title": "Conversation",
+            "type": "string"
+          },
+          "cost_usd": {
+            "$ref": "#/components/schemas/Figure"
+          },
+          "sent": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Sent",
+            "type": "array"
+          },
+          "spent_usd": {
+            "title": "Spent Usd",
+            "type": "number"
+          },
+          "stop": {
+            "title": "Stop",
+            "type": "string"
+          },
+          "tools": {
+            "items": {
+              "$ref": "#/components/schemas/ChatCall"
+            },
+            "title": "Tools",
+            "type": "array"
+          },
+          "unsupported": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unsupported",
+            "type": "array"
+          }
+        },
+        "required": [
+          "conversation",
+          "answer",
+          "answer_sent",
+          "tools",
+          "cost_usd",
+          "spent_usd",
+          "unsupported",
+          "stop",
+          "sent"
+        ],
+        "title": "ChatAnswer",
+        "type": "object"
+      },
+      "ChatCall": {
+        "properties": {
+          "arguments": {
+            "additionalProperties": true,
+            "title": "Arguments",
+            "type": "object"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "arguments"
+        ],
+        "title": "ChatCall",
+        "type": "object"
+      },
+      "ChatPreview": {
+        "properties": {
+          "pseudonyms": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Pseudonyms",
+            "type": "object"
+          },
+          "question_sent": {
+            "title": "Question Sent",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question_sent",
+          "pseudonyms"
+        ],
+        "title": "ChatPreview",
+        "type": "object"
+      },
+      "ChatQuestion": {
+        "additionalProperties": false,
+        "properties": {
+          "conversation": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversation"
+          },
+          "question": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Question",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question"
+        ],
+        "title": "ChatQuestion",
+        "type": "object"
+      },
+      "ChatStatus": {
+        "properties": {
+          "cap_usd": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Figure"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "sends": {
+            "title": "Sends",
+            "type": "string"
+          }
+        },
+        "required": [
+          "enabled",
+          "model",
+          "cap_usd",
+          "sends"
+        ],
+        "title": "ChatStatus",
+        "type": "object"
+      },
       "Dependent": {
         "properties": {
           "depth": {
@@ -1257,6 +1428,118 @@
           }
         },
         "summary": "Changes"
+      }
+    },
+    "/api/v1/chat": {
+      "get": {
+        "operationId": "chat_status_api_v1_chat_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Chat Status"
+      },
+      "post": {
+        "operationId": "chat_ask_api_v1_chat_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatQuestion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Chat Ask"
+      }
+    },
+    "/api/v1/chat/preview": {
+      "get": {
+        "operationId": "chat_preview_api_v1_chat_preview_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "question",
+            "required": true,
+            "schema": {
+              "maxLength": 2000,
+              "minLength": 1,
+              "title": "Question",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "conversation",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Conversation"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatPreview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Chat Preview"
       }
     },
     "/api/v1/dependents": {

@@ -21,6 +21,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chat Status */
+        get: operations["chat_status_api_v1_chat_get"];
+        put?: never;
+        /** Chat Ask */
+        post: operations["chat_ask_api_v1_chat_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chat Preview */
+        get: operations["chat_preview_api_v1_chat_preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dependents": {
         parameters: {
             query?: never;
@@ -248,6 +283,63 @@ export interface components {
             kind: string;
             /** Subject */
             subject: string;
+        };
+        /** ChatAnswer */
+        ChatAnswer: {
+            /** Answer */
+            answer: string;
+            /** Answer Sent */
+            answer_sent: string;
+            /** Conversation */
+            conversation: string;
+            cost_usd: components["schemas"]["Figure"];
+            /** Sent */
+            sent: {
+                [key: string]: unknown;
+            }[];
+            /** Spent Usd */
+            spent_usd: number;
+            /** Stop */
+            stop: string;
+            /** Tools */
+            tools: components["schemas"]["ChatCall"][];
+            /** Unsupported */
+            unsupported: string[];
+        };
+        /** ChatCall */
+        ChatCall: {
+            /** Arguments */
+            arguments: {
+                [key: string]: unknown;
+            };
+            /** Name */
+            name: string;
+        };
+        /** ChatPreview */
+        ChatPreview: {
+            /** Pseudonyms */
+            pseudonyms: {
+                [key: string]: string;
+            };
+            /** Question Sent */
+            question_sent: string;
+        };
+        /** ChatQuestion */
+        ChatQuestion: {
+            /** Conversation */
+            conversation?: string | null;
+            /** Question */
+            question: string;
+        };
+        /** ChatStatus */
+        ChatStatus: {
+            cap_usd: components["schemas"]["Figure"] | null;
+            /** Enabled */
+            enabled: boolean;
+            /** Model */
+            model: string | null;
+            /** Sends */
+            sends: string;
         };
         /** Dependent */
         Dependent: {
@@ -644,6 +736,91 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Change"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    chat_status_api_v1_chat_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatStatus"];
+                };
+            };
+        };
+    };
+    chat_ask_api_v1_chat_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatQuestion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatAnswer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    chat_preview_api_v1_chat_preview_get: {
+        parameters: {
+            query: {
+                question: string;
+                conversation?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatPreview"];
                 };
             };
             /** @description Validation Error */

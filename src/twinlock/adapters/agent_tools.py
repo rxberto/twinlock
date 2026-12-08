@@ -154,6 +154,22 @@ class TwinTools:
     def _scores(self, twin: Twin, at: datetime) -> dict[str, float]:
         return {f.subject: score(f, self.weights).total for f in twin.facts(at, self.forget)}
 
+    def names(self) -> list[tuple[str, str]]:
+        """Every machine of the twin as (text, kind): its key (an address) and its label.
+
+        Not a tool: the chat uses it to pseudonymise them before anything is sent.
+        """
+        twin, at = self._open()
+        with twin:
+            snap = twin.snapshot(at, self.forget)
+        machines = dict(snap.machines)
+        for view in snap.services.values():
+            machines.setdefault(view.machine_key, view.machine)
+        out: list[tuple[str, str]] = []
+        for key, label in sorted(machines.items()):
+            out += [(key, "address"), (label, "machine")]
+        return out
+
     def summary(self) -> dict[str, Any]:
         twin, at = self._open()
         with twin:
