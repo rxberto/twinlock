@@ -35,10 +35,30 @@ test("a server name with HTML in it shows as text", async ({ page }) => {
 
   await cell.getByRole("link").click();
   await expect(page.getByRole("heading", { level: 2 })).toHaveText(`${HOSTILE} TLS 443/tcp`);
-  await page.getByText("Detalle técnico").click();
-  await expect(page.locator("main b")).toHaveCount(0);
   await expect(page.locator("main img")).toHaveCount(0);
   expect(await page.title()).toBe("Twinlock");
+
+  // The report the page shows escapes it too.
+  await page.getByRole("link", { name: "Informe" }).click();
+  const report = page.frameLocator("iframe");
+  await expect(report.getByText(HOSTILE).first()).toBeVisible();
+  await expect(report.locator("img")).toHaveCount(0);
+  expect(await page.title()).toBe("Twinlock");
+});
+
+test("the headline counts the services only the probe saw", async ({ page, request }) => {
+  const get = async <T,>(path: string) => (await (await request.get(path)).json()) as T;
+  const summary = await get<{ at: string; links_active: number }>("/api/v1/summary");
+  const at = encodeURIComponent(summary.at);
+  const services = await get<{ id: string; machine: string }[]>(`/api/v1/services?at=${at}`);
+  const links = await get<{ service_id: string }[]>(`/api/v1/links?at=${at}`);
+  const linked = new Set(links.map((l) => l.service_id));
+  const unlinked = services.filter((s) => !linked.has(s.id));
+  // The hostile probe added a classical service with no connection in the captures.
+  expect(unlinked.map((s) => s.machine)).toContain(HOSTILE);
+  await page.goto("/");
+  await expect(page.getByTestId("headline")).toContainText(`De ${summary.links_active + unlinked.length} conexiones`);
+  await expect(page.getByText(/vistos? solo por la sonda/)).toBeVisible();
 });
 
 test("dropping the example capture shows what it holds", async ({ page }) => {
@@ -70,8 +90,21 @@ test("a corrupt capture gives a clear error", async ({ page }) => {
   await drop(page, "broken.pcap", Buffer.from("this is not a capture at all, just words"));
   const alert = page.getByRole("alert");
   await expect(alert).toContainText("No se ha podido leer broken.pcap");
+  await expect(alert).toContainText("No es una captura que Twinlock sepa leer");
   await expect(alert).toContainText("not a capture Twinlock can read");
   await expect(page.getByTestId("scan-result")).toHaveCount(0);
+});
+
+test("a capture cut short says so, and is not taken as the whole story", async ({ page }) => {
+  const whole = readFileSync(OFFICE);
+  await page.goto("/#/open");
+  // Cut in the middle of the file: fewer connections, and a warning.
+  await drop(page, "half.pcapng", whole.subarray(0, Math.floor(whole.length / 2)));
+  await expect(page.getByTestId("truncated")).toContainText("La captura está cortada");
+  // Only the header and a piece of the first packet: nothing to show, still a warning.
+  await drop(page, "head.pcapng", whole.subarray(0, 300));
+  await expect(page.getByRole("heading", { name: /head\.pcapng/ })).toBeVisible();
+  await expect(page.getByTestId("truncated")).toBeVisible();
 });
 
 test("the local report loads and downloads", async ({ page }) => {

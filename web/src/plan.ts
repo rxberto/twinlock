@@ -31,8 +31,14 @@ export interface Plan {
   groups: Group[];
   rows: Row[];
   bands: Band[];
+  /** Connections seen, plus one for each service only a probe saw: what the headline counts. */
   total: number;
+  /** Of those, the ones that are not post-quantum. Never fewer than it should be. */
   need: number;
+  /** The same total split by lock, for the meter. */
+  byState: Record<State, number>;
+  /** Services only a probe saw (counted once each in the total). */
+  probedOnly: number;
 }
 
 // From the least to the most exposed: the order a reader expects, top to bottom.
@@ -50,12 +56,15 @@ export function buildPlan(twin: Twin): Plan {
   const services = new Map(twin.services.map((s) => [s.id, s]));
   const groups = new Map<string, Group & { members: Set<string> }>();
   const bands = new Map<string, Band>();
-  let need = 0;
+  const byState: Record<State, number> = { classical: 0, unknown: 0, pq: 0 };
+  const linked = new Set<string>();
   for (const l of twin.links) {
     const service = services.get(l.service_id);
+    // A link to a service we cannot find is counted as not known, never as safe.
+    const state = service ? asState(service.state) : "unknown";
+    byState[state] += 1;
+    linked.add(l.service_id);
     if (!service) continue;
-    const state = asState(service.state);
-    if (state !== "pq") need += 1;
     const id = groupId(l);
     let g = groups.get(id);
     if (!g) {
@@ -69,6 +78,16 @@ export function buildPlan(twin: Twin): Plan {
     if (band) band.count += 1;
     else bands.set(key, { group: id, service: l.service_id, count: 1, state });
   }
+  // A service only a probe saw has no connection in the captures, but it still
+  // has a lock: it counts once, so the headline never says "all fine" past it.
+  let probedOnly = 0;
+  for (const s of twin.services) {
+    if (linked.has(s.id)) continue;
+    byState[asState(s.state)] += 1;
+    probedOnly += 1;
+  }
+  const total = byState.classical + byState.unknown + byState.pq;
+  const need = byState.classical + byState.unknown;
   const rows: Row[] = twin.services.map((s) => {
     const name = serviceName(s);
     return { service: s, name, state: asState(s.state), priority: priority.get(name) ?? 0, connections: s.clients };
@@ -88,7 +107,7 @@ export function buildPlan(twin: Twin): Plan {
         (a.kind ?? "").localeCompare(b.kind ?? "") ||
         b.connections - a.connections,
     );
-  return { groups: ordered, rows, bands: [...bands.values()], total: twin.links.length, need };
+  return { groups: ordered, rows, bands: [...bands.values()], total, need, byState, probedOnly };
 }
 
 const rank = (profile: string): number => {

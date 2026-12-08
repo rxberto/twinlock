@@ -214,7 +214,21 @@ export function App() {
         </h1>
         {twin && (
           <p className="subline">
-            {t.subline(twin.services.length, new Date(twin.summary.at).toLocaleDateString(lang, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }))}
+            {t.subline(
+              twin.services.length,
+              new Date(twin.summary.at).toLocaleDateString(lang, {
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+                timeZone: "UTC",
+              }),
+            )}
+            {plan && plan.probedOnly > 0 && <> · {t.probedOnly(plan.probedOnly)}</>}
+          </p>
+        )}
+        {twin && twin.summary.origins.links_active && (
+          <p className="subline origin" data-testid="origin">
+            {t.originNote(t.origin[twin.summary.origins.links_active] ?? twin.summary.origins.links_active)}
           </p>
         )}
         {plan && plan.total > 0 && <Meter plan={plan} t={t} />}
@@ -245,9 +259,7 @@ export function App() {
 }
 
 function Meter({ plan, t }: { plan: NonNullable<ReturnType<typeof buildPlan>>; t: Texts }) {
-  const count: Record<State, number> = { classical: 0, unknown: 0, pq: 0 };
-  const byService = new Map(plan.rows.map((r) => [r.service.id, r.state]));
-  for (const b of plan.bands) count[byService.get(b.service) ?? "unknown"] += b.count;
+  const count = plan.byState;
   return (
     <ul className="meter" aria-label={t.colState}>
       {ALL_STATES.map((s) => (

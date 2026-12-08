@@ -81,7 +81,7 @@ export function Connections({
             {header("state", t.colState)}
             {header("connections", t.colClients, true)}
             <th scope="col">{t.sheetWho}</th>
-            {header("priority", t.colScore, true)}
+            {header("priority", t.colScoreOrigin, true)}
           </tr>
         </thead>
         <tbody>

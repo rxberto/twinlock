@@ -18,7 +18,7 @@
 **Twinlock builds a digital twin of your network and tells you which connections will break when you switch to post-quantum cryptography, before you switch.**
 
 > [!NOTE]
-> Version 0.4: Twinlock reads a network capture and tells you, connection by connection, whether the key exchange is already post-quantum and who is holding it back; asks the servers you list about their certificates; puts it all in a report (in Spanish) and a standard inventory (CBOM); remembers the network in a twin on your machine, so it can tell you what changed, what depends on what and what to change first; and now shows it all as a map in your browser. **[Try the demo](https://rxberto.github.io/twinlock/)** (an example bank, nothing to install). The simulator comes next: see the [status table](#status).
+> Version 0.5: Twinlock reads a network capture and tells you, connection by connection, whether the key exchange is already post-quantum and who is holding it back; asks the servers you list about their certificates; puts it all in a report (in Spanish) and a standard inventory (CBOM); remembers the network in a twin on your machine, so it can tell you what changed, what depends on what and what to change first; and now shows it all as a map in your browser. **[Try the demo](https://rxberto.github.io/twinlock/)** (an example bank, nothing to install). The simulator comes next: see the [status table](#status).
 
 ## Try it
 
@@ -89,7 +89,7 @@ uv run twinlock ui --db twin.db      # your own twin
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/ui-map-dark.jpg">
-    <img src="docs/assets/ui-map-light.jpg" alt="The map of the example bank: the headline says that of 504 connections, 201 need a new lock; on the left, groups of computers and cash machines by kind of link; on the right, each service with an open, closed or question-mark lock, joined by bands as wide as their connections" width="800">
+    <img src="docs/assets/ui-map-light.jpg" alt="The map of the example bank: the headline says that of 505 connections, 202 need a new lock; on the left, groups of computers and cash machines by kind of link; on the right, each service with an open, closed or question-mark lock, joined by bands as wide as their connections" width="800">
   </picture>
 </p>
 

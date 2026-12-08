@@ -7,9 +7,16 @@ const demo = (name: string): unknown =>
   JSON.parse(readFileSync(new URL(`../demo-public/demo/${name}.json`, import.meta.url), "utf8"));
 const services = demo("services") as { id: string; machine: string; state: string; reasons: string[] }[];
 const links = demo("links") as { service_id: string }[];
+const summary = demo("summary") as { links_active: number };
 const stateOf = new Map(services.map((s) => [s.id, s.state]));
-const total = links.length;
-const need = links.filter((l) => stateOf.get(l.service_id) !== "pq").length;
+// Every connection seen (the summary counts them with its own query), plus one
+// for each service that only a probe saw: it has a lock too.
+const linked = new Set(links.map((l) => l.service_id));
+const unlinked = services.filter((s) => !linked.has(s.id));
+const total = summary.links_active + unlinked.length;
+const need =
+  links.filter((l) => stateOf.get(l.service_id) !== "pq").length + unlinked.filter((s) => s.state !== "pq").length;
+const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const serverBound = services.find((s) => s.state === "classical" && s.reasons.includes("server"));
 
 test("reads the conclusion, opens a connection to change, sees why and downloads the report", async ({
@@ -18,8 +25,9 @@ test("reads the conclusion, opens a connection to change, sees why and downloads
   if (!serverBound) throw new Error("the example bank has no classical service held back by its server");
   await page.goto("./");
   await expect(page.getByTestId("headline")).toHaveText(`De ${total} conexiones, ${need} necesitan candado nuevo`);
+  await expect(page.getByTestId("origin")).toContainText("Cifras medidas");
 
-  await page.getByRole("link", { name: new RegExp(`^${serverBound.machine.replace(/\./g, "\\.")}`) }).first().click();
+  await page.getByRole("link", { name: new RegExp(`^${escapeRegExp(serverBound.machine)}`) }).first().click();
   const sheet = page.getByRole("article");
   await expect(sheet.getByRole("heading", { level: 2 })).toContainText(serverBound.machine);
   await expect(sheet).toContainText("Candado antiguo");
@@ -36,6 +44,30 @@ test("reads the conclusion, opens a connection to change, sees why and downloads
   expect(download.suggestedFilename()).toBe("informe-twinlock.html");
   const path = await download.path();
   expect(readFileSync(path, "utf8")).toContain("<html");
+});
+
+test("a classical service only a probe saw keeps the headline from saying all is fine", async ({ page }) => {
+  const service = (machine: string, state: string) => ({
+    id: `${machine}|443/tcp/tls`, machine, machine_key: machine, port: 443, transport: "tcp", protocol: "tls",
+    state, reasons: [state === "pq" ? "ok" : "server"], versions: ["TLS 1.3"], groups: [], certificate: null,
+    profiles: [], clients: state === "pq" ? 1 : 0,
+  });
+  const twin = {
+    summary: { at: "2026-11-30T00:00:00Z", forget_after_days: 30, links_active: 1, machines_active: 3,
+      machines_inactive: 0, origins: { links_active: "measured" }, services: { pq: 1, classical: 1 } },
+    services: [service("intranet.example", "pq"), service("core.example", "classical")],
+    links: [{ client: "192.0.2.10", client_key: "c", client_kind: null, profile: "lan",
+      service: "intranet.example TLS 443/tcp", service_id: "intranet.example|443/tcp/tls" }],
+    priorities: [],
+    changes: [],
+  };
+  await page.route("**/demo/*.json", (route) => {
+    const name = new URL(route.request().url()).pathname.split("/").pop()?.replace(".json", "") ?? "";
+    return route.fulfill({ json: twin[name as keyof typeof twin] });
+  });
+  await page.goto("./");
+  await expect(page.getByTestId("headline")).toHaveText("De 2 conexiones, 1 necesitan candado nuevo");
+  await expect(page.getByText("Cuenta también 1 servicio visto solo por la sonda.")).toBeVisible();
 });
 
 test("on a phone the list comes before the map", async ({ page, isMobile }) => {

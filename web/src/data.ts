@@ -99,6 +99,8 @@ export interface Scanned {
 
 export interface ScanResult {
   connections: Scanned[];
+  /** The file ended in the middle of a packet: what was read may be incomplete. */
+  truncated: boolean;
 }
 
 const STATES = new Set(["pq", "classical", "unknown"]);
@@ -138,10 +140,15 @@ export async function scanCapture(file: Blob): Promise<ScanResult> {
     body && typeof body === "object" && "connections" in body && Array.isArray(body.connections)
       ? body.connections
       : null;
-  if (!connections || !connections.every(isScanned)) {
+  const truncated =
+    body && typeof body === "object" && "truncated" in body && typeof body.truncated === "boolean"
+      ? body.truncated
+      : null;
+  if (!connections || !connections.every(isScanned) || truncated === null) {
     throw new LoadError("unexpected answer", 500);
   }
   return {
+    truncated,
     connections: connections.map((c) => ({
       ...c,
       version: c.version ?? null,

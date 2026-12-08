@@ -6,8 +6,8 @@ import { Lock } from "./Lock";
 type Status =
   | { kind: "idle" }
   | { kind: "reading"; name: string }
-  | { kind: "done"; name: string; connections: Scanned[] }
-  | { kind: "error"; name: string; message: string };
+  | { kind: "done"; name: string; connections: Scanned[]; truncated: boolean }
+  | { kind: "error"; name: string; status: number; message: string };
 
 export function OpenCapture({ t, lang }: { t: Texts; lang: Lang }) {
   const [status, setStatus] = useState<Status>({ kind: "idle" });
@@ -18,10 +18,11 @@ export function OpenCapture({ t, lang }: { t: Texts; lang: Lang }) {
     setStatus({ kind: "reading", name: file.name });
     try {
       const result = await scanCapture(file);
-      setStatus({ kind: "done", name: file.name, connections: result.connections });
+      setStatus({ kind: "done", name: file.name, ...result });
     } catch (err) {
       const message = err instanceof LoadError ? err.message : String(err);
-      setStatus({ kind: "error", name: file.name, message });
+      const status = err instanceof LoadError ? err.status : 0;
+      setStatus({ kind: "error", name: file.name, status, message });
     }
   };
 
@@ -76,7 +77,11 @@ export function OpenCapture({ t, lang }: { t: Texts; lang: Lang }) {
             <strong>
               {t.dropError} {status.name}.
             </strong>{" "}
-            {status.message}
+            {status.status === 422 ? t.dropBad : status.status === 413 ? t.dropTooBig : null}
+            <span className="detail">
+              {" "}
+              ({t.dropDetail}: {status.message})
+            </span>
           </p>
         )}
         {status.kind === "done" && (
@@ -84,6 +89,11 @@ export function OpenCapture({ t, lang }: { t: Texts; lang: Lang }) {
             <h3>
               {status.name}: {t.dropResult(status.connections.length)}
             </h3>
+            {status.truncated && (
+              <p className="error" role="alert" data-testid="truncated">
+                {t.dropTruncated}
+              </p>
+            )}
             {status.connections.length === 0 ? (
               <p>{t.dropNone}</p>
             ) : (

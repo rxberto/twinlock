@@ -89,7 +89,7 @@ uv run twinlock ui --db twin.db      # tu propio gemelo
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/ui-map-dark.jpg">
-    <img src="docs/assets/ui-map-light.jpg" alt="El mapa del banco de ejemplo: el titular dice que de 504 conexiones, 201 necesitan candado nuevo; a la izquierda, grupos de equipos y cajeros por tipo de enlace; a la derecha, cada servicio con un candado abierto, cerrado o con interrogación, unidos por bandas tan anchas como sus conexiones" width="800">
+    <img src="docs/assets/ui-map-light.jpg" alt="El mapa del banco de ejemplo: el titular dice que de 505 conexiones, 202 necesitan candado nuevo; a la izquierda, grupos de equipos y cajeros por tipo de enlace; a la derecha, cada servicio con un candado abierto, cerrado o con interrogación, unidos por bandas tan anchas como sus conexiones" width="800">
   </picture>
 </p>
 

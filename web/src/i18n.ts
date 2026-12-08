@@ -19,6 +19,11 @@ const es = {
       ? `Las ${total} conexiones ya usan candado nuevo`
       : `De ${total} conexiones, ${need} necesitan candado nuevo`,
   headlineEmpty: "Todavía no hay conexiones",
+  probedOnly: (n: number) =>
+    n === 1 ? "Cuenta también 1 servicio visto solo por la sonda." : `Cuenta también ${n} servicios vistos solo por la sonda.`,
+  originNote: (o: string) => `Cifras ${o} en tus capturas y sondas; la prioridad es un supuesto que puedes cambiar.`,
+  origin: { measured: "medidas", modelled: "calculadas con un modelo", assumed: "supuestas" },
+  colScoreOrigin: "Prioridad (supuesto)",
   subline: (services: number, at: string) => `${services} servicios · visto hasta el ${at}`,
   navMap: "Mapa",
   navConnections: "Conexiones",
@@ -78,6 +83,11 @@ const es = {
   dropDemo:
     "La demo no lee capturas: para mirar las tuyas, instala Twinlock y abre `twinlock ui`. Así nada sale de tu ordenador.",
   dropError: "No se ha podido leer",
+  dropBad: "No es una captura que Twinlock sepa leer: tiene que ser un archivo .pcap o .pcapng completo.",
+  dropTooBig: "El archivo pasa de 100 MB. Recórtalo o léelo con `twinlock scan`.",
+  dropDetail: "Detalle",
+  dropTruncated:
+    "La captura está cortada: el archivo termina a mitad de un paquete. Lo que sale abajo puede estar incompleto; no lo des por bueno.",
   dropResult: (n: number) => (n === 1 ? "1 conexión encontrada" : `${n} conexiones encontradas`),
   dropNone: "No hay saludos TLS, SSH ni QUIC en esta captura.",
   colClient: "Cliente",
@@ -127,6 +137,11 @@ const en: Texts = {
       ? `All ${total} connections already use the new lock`
       : `Of ${total} connections, ${need} need a new lock`,
   headlineEmpty: "No connections yet",
+  probedOnly: (n) =>
+    n === 1 ? "It also counts 1 service seen only by the probe." : `It also counts ${n} services seen only by the probe.`,
+  originNote: (o) => `Figures ${o} in your captures and probes; the priority is an assumption you can change.`,
+  origin: { measured: "measured", modelled: "worked out by a model", assumed: "assumed" },
+  colScoreOrigin: "Priority (assumed)",
   subline: (services, at) => `${services} services · seen until ${at}`,
   navMap: "Map",
   navConnections: "Connections",
@@ -186,6 +201,11 @@ const en: Texts = {
   dropDemo:
     "The demo does not read captures: to look at yours, install Twinlock and run `twinlock ui`. That way nothing leaves your computer.",
   dropError: "Could not read it",
+  dropBad: "This is not a capture Twinlock can read: it has to be a complete .pcap or .pcapng file.",
+  dropTooBig: "The file is larger than 100 MB. Cut it or read it with `twinlock scan`.",
+  dropDetail: "Detail",
+  dropTruncated:
+    "The capture is cut short: the file ends in the middle of a packet. What is shown below may be incomplete; do not take it as the whole story.",
   dropResult: (n) => (n === 1 ? "1 connection found" : `${n} connections found`),
   dropNone: "There are no TLS, SSH or QUIC handshakes in this capture.",
   colClient: "Client",
