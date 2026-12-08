@@ -38,7 +38,8 @@ gh api -X PUT "repos/$REPO/actions/permissions/selected-actions" --silent --inpu
  "patterns_allowed": ["astral-sh/setup-uv@*", "ossf/scorecard-action@*",
    "pypa/gh-action-pypi-publish@*", "sigstore/gh-action-sigstore-python@*",
    "docker/setup-buildx-action@*", "docker/login-action@*",
-   "docker/metadata-action@*", "docker/build-push-action@*"]}
+   "docker/metadata-action@*", "docker/build-push-action@*",
+   "softprops/action-gh-release@*"]}
 JSON
 gh api -X PUT "repos/$REPO/actions/permissions" --silent \
   -F enabled=true -f allowed_actions=selected -F sha_pinning_required=true \

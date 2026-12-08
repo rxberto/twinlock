@@ -105,7 +105,7 @@ Only use it on networks you own or have written permission to analyse.
 ## Status
 
 <!-- status:start -->
-**8 of 9 milestones done.**
+**9 of 9 milestones done.**
 
 | Version | Milestone | Status |
 |---|---|---|
@@ -117,7 +117,7 @@ Only use it on networks you own or have written permission to analyse.
 | 0.6.0 | Simulator | **Done** |
 | 0.7.0 | Satellites and quantum | **Done** |
 | 0.8.0 | Learning and agent | **Done** |
-| 1.0.0 | Launch | **In review** |
+| 1.0.0 | Launch | **Done** |
 <!-- status:end -->
 
 ## Contributing
