@@ -563,7 +563,7 @@ def create_app(
         answer_sent: str
         tools: list[ChatCall]
         cost_usd: Figure
-        spent_usd: float
+        spent_usd: Figure  # this conversation so far
         unsupported: list[str]  # figures of the answer no tool gave
         stop: str
         sent: list[dict[str, Any]]  # the requests of this answer, exactly as sent
@@ -574,7 +574,7 @@ def create_app(
              "with every address and name replaced by a pseudonym, to Anthropic's API "
              "with your own credentials.")  # fmt: skip
 
-    def _chat_for(conversation: str | None) -> tuple[str, Any]:
+    def _chat_for(conversation: str | None, keep: bool = True) -> tuple[str, Any]:
         from twinlock.adapters.agent_tools import ToolError, TwinTools
         from twinlock.adapters.chat import Chat
 
@@ -588,6 +588,8 @@ def create_app(
             raise HTTPException(404, "the twin file does not exist") from None
         new = Chat(tools, chat.client(), model=chat.model, cap_usd=chat.cap_usd)
         key = uuid.uuid4().hex
+        if not keep:  # a preview: nothing is kept, so it cannot push a conversation out
+            return key, new
         conversations[key] = new
         while len(conversations) > MAX_CONVERSATIONS:
             conversations.pop(next(iter(conversations)))
@@ -610,7 +612,7 @@ def create_app(
         from twinlock.adapters.agent_tools import ToolError
 
         with chat_lock:
-            _, talk = _chat_for(conversation)
+            _, talk = _chat_for(conversation, keep=False)
             try:
                 hidden = talk.preview(question)
             except ToolError:
@@ -641,7 +643,9 @@ def create_app(
             tools=[ChatCall.model_validate(c) for c in answer.tools],
             cost_usd=Figure(value=answer.cost_usd, origin="assumed",
                             source=f"usage reported by the API at {PRICES_SOURCE}"),
-            spent_usd=answer.spent_usd, unsupported=answer.unsupported, stop=answer.stop,
+            spent_usd=Figure(value=answer.spent_usd, origin="assumed",
+                             source=f"this conversation so far, at {PRICES_SOURCE}"),
+            unsupported=answer.unsupported, stop=answer.stop,
             sent=sent,
         )  # fmt: skip
 

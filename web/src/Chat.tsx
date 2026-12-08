@@ -191,7 +191,7 @@ export function Chat({ lang }: { lang: Lang }) {
                 )}
                 <p className="help">
                   {t.answer.tools.length > 0 && w.tools(t.answer.tools.map((c) => c.name).join(", "))}{" "}
-                  {w.cost(money(t.answer.cost_usd.value, lang), money(t.answer.spent_usd, lang), money(cap, lang))}
+                  {w.cost(money(t.answer.cost_usd.value, lang), money(t.answer.spent_usd.value, lang), money(cap, lang))}
                 </p>
                 <details>
                   <summary>{w.sent(t.answer.sent.length)}</summary>

@@ -155,20 +155,14 @@ class TwinTools:
         return {f.subject: score(f, self.weights).total for f in twin.facts(at, self.forget)}
 
     def names(self) -> list[tuple[str, str]]:
-        """Every machine of the twin as (text, kind): its key (an address) and its label.
+        """Every machine the twin ever recorded, as (text, kind): keys, addresses, names, labels.
 
-        Not a tool: the chat uses it to pseudonymise them before anything is sent.
+        Not a tool: the chat uses it to pseudonymise them before anything is sent. The
+        whole history, not one day: compare_dates can name machines that are gone.
         """
-        twin, at = self._open()
+        twin, _ = self._open()
         with twin:
-            snap = twin.snapshot(at, self.forget)
-        machines = dict(snap.machines)
-        for view in snap.services.values():
-            machines.setdefault(view.machine_key, view.machine)
-        out: list[tuple[str, str]] = []
-        for key, label in sorted(machines.items()):
-            out += [(key, "address"), (label, "machine")]
-        return out
+            return sorted(set(twin.every_name()))
 
     def summary(self) -> dict[str, Any]:
         twin, at = self._open()
@@ -287,8 +281,10 @@ class TwinTools:
         def day(text: str) -> datetime:
             try:
                 d = datetime.fromisoformat(text)
-            except ValueError:
+            except (TypeError, ValueError):
                 raise ToolError("dates must be YYYY-MM-DD") from None
+            if not 1970 <= d.year <= 2100:
+                raise ToolError("dates must be between 1970 and 2100")
             return d if d.tzinfo else d.replace(tzinfo=UTC)
 
         twin, at = self._open()

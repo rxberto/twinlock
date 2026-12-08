@@ -158,11 +158,84 @@ def test_figures_ignore_pseudonyms_and_list_marks() -> None:
     assert unsupported("54% less", ['{"gain": 0.544}']) == []
 
 
-def test_without_the_agent_extra_or_a_key_nothing_else_changes(tmp_path: Path) -> None:
-    # The chat is only imported by the commands that use it.
-    import twinlock.adapters.api as api
+def test_without_the_agent_extra_or_a_key_nothing_else_changes() -> None:
+    # The chat and Anthropic's SDK are only imported by the commands that use them.
+    import subprocess
+    import sys
 
-    assert "anthropic" not in api.__dict__
+    code = (
+        "import sys, twinlock.cli, twinlock.adapters.api as a, twinlock.mcp_server; "
+        "a.create_app(__import__('pathlib').Path('x.db')); "
+        "print(sorted(m for m in ('anthropic', 'twinlock.adapters.chat') if m in sys.modules))"
+    )
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
+    assert out.stdout.strip() == "[]"
+
+
+class HistoryModel(FakeModel):
+    """Asks what changed since long ago: machines gone today are named there."""
+
+    def create(self, **request: Any) -> Any:
+        self.requests.append(json.loads(json.dumps(request)))
+        usage = SimpleNamespace(input_tokens=10, output_tokens=10)
+        if not any(m["role"] == "assistant" for m in request["messages"]):
+            use = {"type": "tool_use", "id": "h1", "name": "compare_dates",
+                   "input": {"since": "2026-09-01"}}  # fmt: skip
+            return SimpleNamespace(content=[use], stop_reason="tool_use", usage=usage,
+                                   model="claude-opus-5-5")  # fmt: skip
+        return SimpleNamespace(content=[{"type": "text", "text": "Done."}],
+                               stop_reason="end_turn", usage=usage,
+                               model="claude-opus-5-5")  # fmt: skip
+
+
+def test_machines_gone_today_are_hidden_too(tmp_path: Path) -> None:
+    import sqlite3
+
+    db = tmp_path / "gone.db"
+    early = bench.MONTHS[1] - timedelta(days=20)
+    gone = [
+        Sighting(early, "old.pcapng", "198.51.100.200", 443, "tcp", "tls", "198.51.100.201",
+                 (INJECTION,), "classical", "server", "x25519", "TLS 1.3"),
+        Sighting(early, "old.pcapng", "198.51.100.202", 443, "tcp", "tls", "198.51.100.201",
+                 ("hr",), "classical", "server", "x25519", "TLS 1.3"),
+    ]  # fmt: skip
+    with Twin(db, parse_aliases(bench.ALIASES)) as twin:
+        twin.add([*gone, *bench.generate(2)])
+    tools = TwinTools(db, parse_aliases(bench.ALIASES))
+    model = HistoryModel()
+    Chat(tools, model).ask("What changed? Is payroll.acme-bank.example, or hr, still there?")
+    sent = json.dumps(model.requests, ensure_ascii=False)
+    with sqlite3.connect(db) as raw:  # every name the twin holds, read without Twinlock
+        real = {r[0] for r in raw.execute(
+            "SELECT label FROM machines UNION SELECT key FROM machines "
+            "UNION SELECT address FROM addresses UNION SELECT name FROM names")}  # fmt: skip
+    assert INJECTION not in sent
+    assert not IP.findall(sent)
+    leaked = [n for n in real if n and re.search(rf"(?<![\w.-]){re.escape(n)}(?![\w-])", sent)]
+    assert not leaked, leaked[:5]
+    assert "acme-bank" not in sent
+
+
+def test_a_tool_that_crashes_still_gets_its_result(tools: TwinTools) -> None:
+    class Broken(TwinTools):
+        def call(self, name: str, arguments: dict[str, Any]) -> dict[str, Any]:
+            if name == "list_connections":
+                raise OverflowError("boom")
+            return super().call(name, arguments)
+
+    model = FakeModel("No figures here.")
+    broken = Broken(tools.db, tools.aliases)
+    with pytest.raises(Exception):  # noqa: B017, PT011 - the fake model cannot go on
+        Chat(broken, model).ask("How many?")
+    results = model.requests[1]["messages"][-1]["content"]
+    assert results[0]["is_error"] is True
+    assert "boom" not in json.dumps(results)
+
+
+def test_figures_glued_to_units_are_checked() -> None:
+    assert unsupported("It takes 12ms, 3x more", ['{"a": 1}']) == ["12", "3"]
+    assert unsupported("ML-DSA-65 on X25519 since 2026-11-08", ['{"at": "2026"}']) == []
+    assert unsupported("7 waves", ['{"after_ms": 7000}']) == ["7"]  # not via ms -> s
 
 
 def test_the_chat_route_is_off_unless_asked_for(tools: TwinTools) -> None:

@@ -297,8 +297,7 @@ export interface components {
             sent: {
                 [key: string]: unknown;
             }[];
-            /** Spent Usd */
-            spent_usd: number;
+            spent_usd: components["schemas"]["Figure"];
             /** Stop */
             stop: string;
             /** Tools */

@@ -160,7 +160,7 @@ test("the chat shows what leaves the machine, and answers only as text", async (
         answer_sent: "machine_1 TLS 443/tcp is classical: 12 clients use it.",
         tools: [{ name: "get_connection", arguments: { id: "address_1|443/tcp/tls" } }],
         cost_usd: { value: 0.0123, origin: "assumed", source: "list prices" },
-        spent_usd: 0.0123, unsupported: ["12"], stop: "end_turn", sent,
+        spent_usd: { value: 0.0123, origin: "assumed", source: "list prices" }, unsupported: ["12"], stop: "end_turn", sent,
       },
     });
   });

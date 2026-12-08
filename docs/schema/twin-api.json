@@ -154,8 +154,7 @@
             "type": "array"
           },
           "spent_usd": {
-            "title": "Spent Usd",
-            "type": "number"
+            "$ref": "#/components/schemas/Figure"
           },
           "stop": {
             "title": "Stop",

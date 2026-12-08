@@ -75,10 +75,11 @@ def run(args: argparse.Namespace) -> int:
             "cost_usd": {"value": answer.cost_usd, "origin": "assumed", "source": PRICES_SOURCE},
             "unsupported": answer.unsupported, "stop": answer.stop,
             **({"sent": chat.sent} if args.show_sent else {}),
-        }, indent=1, ensure_ascii=False))  # fmt: skip
+        }, indent=1))  # fmt: skip
+        # (ASCII only: names from the network cannot reach the terminal raw.)
         return 0
     if args.show_sent:
-        print(json.dumps(chat.sent, indent=1, ensure_ascii=False))
+        print(json.dumps(chat.sent, indent=1))  # ASCII only, as above
         print("")
     print(safe(answer.text))
     print("")

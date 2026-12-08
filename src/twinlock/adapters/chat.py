@@ -33,7 +33,14 @@ PRICES = {
     "claude-opus-4-8": (5.0, 25.0, 6.25, 0.50),
 }
 PRICES_SOURCE = "Anthropic list prices, November 2026"
-WORST_PRICE = max(PRICES.values())  # for a model not in the table (a fallback)
+# For a model not in the table (a fallback): the dearest price of each kind.
+_COLUMNS = list(zip(*PRICES.values(), strict=True))
+WORST_PRICE: tuple[float, float, float, float] = (
+    max(_COLUMNS[0]),
+    max(_COLUMNS[1]),
+    max(_COLUMNS[2]),
+    max(_COLUMNS[3]),
+)
 
 SYSTEM = """\
 You answer questions about one organisation's network, as seen by Twinlock: a digital \
@@ -56,7 +63,9 @@ IPV4 = re.compile(r"(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?![\w.])")
 IPV6 = re.compile(r"(?<![\w:])(?:[0-9a-fA-F]{0,4}:){2,7}[0-9a-fA-F]{0,4}(?![\w:])")
 DOMAIN = re.compile(r"(?<![\w.-])(?:[A-Za-z0-9-]+\.)+[A-Za-z][A-Za-z0-9-]*(?![\w-])")
 TOKEN = re.compile(r"\b(?:machine|service|name|address)_\d+\b")
-NUMBER = re.compile(r"(?<![\w.,])\d+(?:[.,]\d+)?(?![\w])")
+# A number, even glued to a unit ("12ms", "3x"); not the digits inside a word or after
+# a dash (X25519, ML-DSA-65, the day of a date).
+NUMBER = re.compile(r"(?<![\w.,-])\d+(?:[.,]\d+)?(?![\d])")
 LIST_MARK = re.compile(r"^\s*\d+[.)]\s", re.MULTILINE)
 
 
@@ -87,11 +96,13 @@ class Pseudonyms:
 
     def _known(self) -> re.Pattern[str] | None:
         if self._pattern is None:
-            names = sorted((n for n in self.hidden if len(n) >= 3), key=len, reverse=True)
+            # Every known name, however short, as a whole word. A dot may follow only
+            # at the end of a sentence: "payroll.bank.example" is a domain, hidden whole.
+            names = sorted(self.hidden, key=len, reverse=True)
             if not names:
                 return None
             self._pattern = re.compile(
-                r"(?<![\w.-])(?:" + "|".join(map(re.escape, names)) + r")(?![\w-])"
+                r"(?<![\w.-])(?:" + "|".join(map(re.escape, names)) + r")(?![\w-]|\.[\w-])"
             )
         return self._pattern
 
@@ -148,13 +159,20 @@ def unsupported(answer: str, sources: Iterable[str]) -> list[str]:
         value = float(n.replace(",", "."))
         decimals = len(n.replace(",", ".").partition(".")[2])
         tolerance = 0.5 * 10**-decimals + 1e-9
-        if not any(
-            abs(k * scale - value) <= tolerance
-            for k in known
-            for scale in (1, 100, 0.01, 1000, 0.001)
-        ):
+
+        if not any(_matches(k, value, decimals, tolerance) for k in known):
             out.append(n)
     return out
+
+
+def _matches(k: float, value: float, decimals: int, tolerance: float) -> bool:
+    """Whether a source figure k, maybe rounded or in other units, is the stated value."""
+    if abs(k - value) <= tolerance:
+        return True
+    fraction = not k.is_integer()  # 0.544 -> 54%, 1.23 s -> 1230 ms
+    if fraction and any(abs(k * s - value) <= tolerance for s in (100, 1000)):
+        return True
+    return decimals > 0 and abs(k / 1000 - value) <= tolerance  # 1234 ms -> 1.2 s
 
 
 def cost(model: str, usage: Any) -> float:
@@ -206,7 +224,8 @@ class Chat:
 
     def _worst_case(self) -> float:
         """The most the next request can cost (input over-estimated: 3 bytes a token)."""
-        p_in, p_out, p_write, _ = PRICES.get(self.model, WORST_PRICE)
+        # The server may answer with a fallback model: price the request at the dearest.
+        p_in, p_out, p_write, _ = WORST_PRICE
         size = len(json.dumps(self.messages)) + len(SYSTEM) + len(json.dumps(_tool_specs()))
         return (size / 3 * max(p_in, p_write) + MAX_TOKENS * p_out) / 1_000_000
 
@@ -263,6 +282,10 @@ class Chat:
                 except ToolError as err:
                     results.append({"type": "tool_result", "tool_use_id": use["id"],
                                     "content": self.names.hide(str(err)),
+                                    "is_error": True})  # fmt: skip
+                except Exception:
+                    results.append({"type": "tool_result", "tool_use_id": use["id"],
+                                    "content": "the tool failed with these arguments",
                                     "is_error": True})  # fmt: skip
             self.messages.append({"role": "user", "content": results})
         raise ChatError(f"no answer after {MAX_ROUNDS} rounds of tools")

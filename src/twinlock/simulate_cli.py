@@ -134,13 +134,17 @@ def _links(path: Path | None) -> "Links":
         raise LinksError(f"{path}: {err}") from err
 
 
-def _learned(profile: "Profile", v: "Verdict") -> dict[str, float] | None:
+def _learned(profile: "Profile", v: "Verdict") -> dict[str, Any] | None:
     from twinlock.adapters.learned_model import published
 
     model = published()
     if model is None or v.today is None or v.after is None:
         return None
-    out: dict[str, float] = {"validation_mean_error": model.validation_mean_error}
+    out: dict[str, Any] = {
+        "validation_mean_error": model.validation_mean_error,
+        "origin": "modelled",
+        "source": "docs/simulator/learning.md (linear correction of the formula)",
+    }
     for name, o in (("today_ms", v.today), ("after_ms", v.after)):
         if math.isinf(o.median_ms):
             return None
