@@ -265,11 +265,11 @@ export interface components {
         Geo: {
             /** Elevation Deg */
             elevation_deg: number;
+            /** Orbital Slot Deg */
+            orbital_slot_deg: number;
             /** Range Km */
             range_km: number;
             round_trip_ms: components["schemas"]["Figure"];
-            /** Satellite Longitude */
-            satellite_longitude: number;
             /** Visible */
             visible: boolean;
         };

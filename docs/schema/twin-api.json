@@ -208,6 +208,10 @@
             "title": "Elevation Deg",
             "type": "number"
           },
+          "orbital_slot_deg": {
+            "title": "Orbital Slot Deg",
+            "type": "number"
+          },
           "range_km": {
             "title": "Range Km",
             "type": "number"
@@ -215,17 +219,13 @@
           "round_trip_ms": {
             "$ref": "#/components/schemas/Figure"
           },
-          "satellite_longitude": {
-            "title": "Satellite Longitude",
-            "type": "number"
-          },
           "visible": {
             "title": "Visible",
             "type": "boolean"
           }
         },
         "required": [
-          "satellite_longitude",
+          "orbital_slot_deg",
           "range_km",
           "elevation_deg",
           "visible",

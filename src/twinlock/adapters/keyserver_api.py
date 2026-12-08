@@ -13,7 +13,7 @@ from fastapi import Body, FastAPI, HTTPException, Query
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from twinlock.core.keyserver import KeyServer, KeyServerError
+from twinlock.core.keyserver import MESSAGES, KeyServer, KeyServerError
 
 
 class KeyRequest(BaseModel):
@@ -46,7 +46,7 @@ def create_app(stored_bits: int = 1_000_000) -> FastAPI:
         return JSONResponse(call, headers={"Cache-Control": "no-store"})
 
     def refuse(err: KeyServerError) -> JSONResponse:
-        return JSONResponse({"message": str(err)}, status_code=400)
+        return JSONResponse({"message": MESSAGES.get(err.kind, "bad request")}, status_code=400)
 
     @app.get("/{kme}/api/v1/keys/{sae}/status")
     def status(kme: str, sae: str) -> JSONResponse:

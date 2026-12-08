@@ -20,8 +20,24 @@ MAX_KEY_PER_REQUEST = 128
 MIN_KEY_SIZE, MAX_KEY_SIZE, DEFAULT_KEY_SIZE = 64, 1024, 256
 
 
+# What the server tells the application, by kind of error: fixed texts, so an
+# answer never carries anything but these.
+MESSAGES = {
+    "peer": "no key is shared with that application",
+    "number": f"number must be from 1 to {MAX_KEY_PER_REQUEST}",
+    "size": f"size must be a multiple of 8 from {MIN_KEY_SIZE} to {MAX_KEY_SIZE} bits",
+    "empty": "not enough key stored",
+    "ids": f"ask for 1 to {MAX_KEY_PER_REQUEST} different key IDs",
+    "unknown_id": "unknown or already used key ID",
+}
+
+
 class KeyServerError(ValueError):
     """An error the server answers with (HTTP 400 in the standard)."""
+
+    def __init__(self, kind: str) -> None:
+        super().__init__(MESSAGES[kind])
+        self.kind = kind
 
 
 @dataclass
@@ -61,7 +77,7 @@ class KeyServer:
 
     def _check_peer(self, sae: str) -> None:
         if sae != self.peer_sae:
-            raise KeyServerError(f"no key is shared with {sae!r}")
+            raise KeyServerError("peer")
 
     def status(self, slave_sae: str) -> dict[str, object]:
         self._check_peer(slave_sae)
@@ -84,13 +100,11 @@ class KeyServer:
     ) -> dict[str, list[dict[str, str]]]:
         self._check_peer(slave_sae)
         if not 1 <= number <= MAX_KEY_PER_REQUEST:
-            raise KeyServerError(f"number must be from 1 to {MAX_KEY_PER_REQUEST}")
+            raise KeyServerError("number")
         if size % 8 or not MIN_KEY_SIZE <= size <= MAX_KEY_SIZE:
-            raise KeyServerError(
-                f"size must be a multiple of 8 from {MIN_KEY_SIZE} to {MAX_KEY_SIZE} bits"
-            )
+            raise KeyServerError("size")
         if number * size > self.pool.bits:
-            raise KeyServerError("not enough key stored")
+            raise KeyServerError("empty")
         keys = []
         for _ in range(number):
             key_id = str(uuid.uuid4())
@@ -103,13 +117,13 @@ class KeyServer:
     def dec_keys(self, master_sae: str, key_ids: list[str]) -> dict[str, list[dict[str, str]]]:
         self._check_peer(master_sae)
         if not 1 <= len(key_ids) <= MAX_KEY_PER_REQUEST:
-            raise KeyServerError(f"ask for 1 to {MAX_KEY_PER_REQUEST} key IDs")
+            raise KeyServerError("ids")
         if len(set(key_ids)) != len(key_ids):
-            raise KeyServerError("the same key ID is asked for twice")
+            raise KeyServerError("ids")
         for k in key_ids:
             # Only the other end may collect a key: the server that gave it never does.
             if k not in self.pool.given or self.pool.given[k][0] == self.kme_id:
-                raise KeyServerError(f"unknown or already used key ID: {k}")
+                raise KeyServerError("unknown_id")
         return {
             "keys": [
                 {"key_ID": k, "key": base64.b64encode(self.pool.given.pop(k)[1]).decode()}

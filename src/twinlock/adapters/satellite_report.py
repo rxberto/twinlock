@@ -53,7 +53,7 @@ def network_report(
     if place.geo_longitude is not None:
         look = orbits.geostationary(site, place.geo_longitude)
         out["geo"] = {
-            "satellite_longitude": place.geo_longitude,
+            "orbital_slot_deg": place.geo_longitude,
             "range_km": round(look.range_km, 1),
             "elevation_deg": round(look.elevation_deg, 1),
             "visible": look.elevation_deg > 0,

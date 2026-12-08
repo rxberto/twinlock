@@ -118,11 +118,11 @@ def _satellite(args: argparse.Namespace) -> int:
         print(f"{safe(str(r['network']))} ({r['cidr']})")
         geo = r.get("geo")
         if isinstance(geo, dict) and not geo["visible"]:
-            print(f"  Geostationary at {geo['satellite_longitude']:g}°: below the horizon from "
+            print(f"  Geostationary at {geo['orbital_slot_deg']:g}°: below the horizon from "
                   "here, so there is no link")  # fmt: skip
         elif isinstance(geo, dict):
             rtt = geo["round_trip_ms"]["value"]
-            print(f"  Geostationary at {geo['satellite_longitude']:g}°: {geo['range_km']:,.0f} km, "
+            print(f"  Geostationary at {geo['orbital_slot_deg']:g}°: {geo['range_km']:,.0f} km, "
                   f"{geo['elevation_deg']:.0f}° above the horizon; distance alone: {rtt:.0f} ms "
                   "round trip (modelled)")  # fmt: skip
         low = r.get("low_orbit")

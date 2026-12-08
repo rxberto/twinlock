@@ -71,7 +71,7 @@ def test_only_the_other_end_collects_a_key_and_ids_are_not_repeated() -> None:
     key = a.enc_keys("SAE_B")["keys"][0]["key_ID"]
     with pytest.raises(KeyServerError):
         a.dec_keys("SAE_B", [key])  # the server that gave it
-    with pytest.raises(KeyServerError, match="twice"):
+    with pytest.raises(KeyServerError, match="different key IDs"):
         b.dec_keys("SAE_A", [key, key])
     assert b.dec_keys("SAE_A", [key])["keys"][0]["key_ID"] == key  # still there
 

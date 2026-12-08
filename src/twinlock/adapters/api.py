@@ -230,7 +230,7 @@ def create_app(
         recommended: str | None  # None with remedy_needed: no remedy on the list helps
 
     class Geo(BaseModel):
-        satellite_longitude: float
+        orbital_slot_deg: float
         range_km: float
         elevation_deg: float
         visible: bool
