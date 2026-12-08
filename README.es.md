@@ -104,7 +104,7 @@ Por qué importa el tamaño: una firma ML-DSA-65 ocupa 3.309 bytes ([FIPS 204](h
 | Versión | Fase | Estado |
 |---|---|---|
 | 0.1.0 | Cimientos | **En revisión** |
-| 0.2.0 | Sensor | **En curso** |
+| 0.2.0 | Sensor | **En revisión** |
 | 0.3.0 | Inventario | Pendiente |
 | 0.4.0 | Gemelo | Pendiente |
 | 0.5.0 | Interfaz | Pendiente |
