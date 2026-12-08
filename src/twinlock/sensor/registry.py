@@ -46,10 +46,14 @@ _TLS_GROUPS = [
     Group(0x0200, "MLKEM512", Kind.PQ),
     Group(0x0201, "MLKEM768", Kind.PQ),
     Group(0x0202, "MLKEM1024", Kind.PQ),
-    # Hybrids (draft-ietf-tls-ecdhe-mlkem)
+    # Hybrids (draft-ietf-tls-ecdhe-mlkem and later IANA registrations)
+    Group(0x11E9, "SecP256r1MLKEM512", Kind.PQ),
+    Group(0x11EA, "MLKEM512X25519", Kind.PQ),
     Group(0x11EB, "SecP256r1MLKEM768", Kind.PQ),
     Group(0x11EC, "X25519MLKEM768", Kind.PQ),
     Group(0x11ED, "SecP384r1MLKEM1024", Kind.PQ),
+    Group(0x11EE, "curveSM2MLKEM768", Kind.PQ),
+    Group(0x11EF, "MLKEM1024X448", Kind.PQ),
     # Pre-standard Kyber, still seen on older clients and servers
     Group(0x6399, "X25519Kyber768Draft00", Kind.PQ_DRAFT),
     Group(0x639A, "SecP256r1Kyber768Draft00", Kind.PQ_DRAFT),

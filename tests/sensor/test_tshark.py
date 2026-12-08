@@ -56,15 +56,19 @@ def tshark_groups(capture: str) -> list[int]:
     """Server-chosen groups, one per connection, as tshark decodes them."""
     binary, options = tshark()
     command = [
-        binary, "-n", "-r", str(FIXTURES / capture), *options,
+        binary, "-n", "-r", "-", *options,
         "-Y", "tls.handshake.type == 2 || tls.handshake.type == 12",
         "-T", "fields", "-E", "occurrence=a", "-E", "separator=|",
         *(arg for field in FIELDS for arg in ("-e", field)),
     ]  # fmt: skip
-    done = subprocess.run(command, capture_output=True, text=True, check=False)
-    assert done.returncode == 0, f"tshark failed ({done.returncode}): {done.stderr.strip()}"
+    # The capture goes in on stdin: Ubuntu's AppArmor profile for tshark does not
+    # let it open files under the CI work folder.
+    with (FIXTURES / capture).open("rb") as stdin:
+        done = subprocess.run(command, stdin=stdin, capture_output=True, check=False)
+    stdout, stderr = done.stdout.decode(), done.stderr.decode()
+    assert done.returncode == 0, f"tshark failed ({done.returncode}): {stderr.strip()}"
     per_stream: dict[str, int] = {}
-    for line in done.stdout.splitlines():
+    for line in stdout.splitlines():
         tcp, udp, share, curve = [*line.split("|"), "", "", ""][:4]
         values = [v for v in (share + "," + curve).split(",") if v]
         if values:  # a HelloRetryRequest has no key share; the later ServerHello wins
