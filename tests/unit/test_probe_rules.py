@@ -6,7 +6,9 @@ from twinlock.adapters.probe.limiter import RateLimiter
 from twinlock.core.probe import (
     ALERT,
     HRR,
+    MALFORMED,
     NO_ANSWER,
+    NOT_TLS,
     SERVER_HELLO,
     CertificateInfo,
     HelloAnswer,
@@ -51,6 +53,35 @@ def test_silence_is_unknown() -> None:
     assert judged(HelloAnswer(NO_ANSWER)).reason == "no_answer"
 
 
+def test_a_tls13_server_hello_to_a_hello_without_keys_is_invalid() -> None:
+    """We sent no key: a correct TLS 1.3 server must ask for one (HRR)."""
+    r = judged(HelloAnswer(SERVER_HELLO, TLS13, 0x11EC))
+    assert (r.state, r.reason) == ("unknown", "invalid")
+    assert judge_pq_support(HelloAnswer(SERVER_HELLO, TLS13, 0x11EC)) is None
+
+
+@pytest.mark.parametrize("missing", [NO_ANSWER, MALFORMED, NOT_TLS, ALERT])
+def test_pq_with_a_missing_answer_is_not_pq(missing: str) -> None:
+    r = judged(HelloAnswer(HRR, TLS13, 0x11EC), HelloAnswer(missing, alert=40))
+    assert (r.state, r.reason) == ("unknown", "unstable")
+
+
+def test_classical_beats_a_missing_answer() -> None:
+    r = judged(HelloAnswer(HRR, TLS13, 0x001D), HelloAnswer(NO_ANSWER))
+    assert (r.state, r.reason) == ("classical", "server")
+
+
+def test_classical_beats_an_answer_that_makes_no_sense() -> None:
+    r = judged(HelloAnswer(HRR, TLS13, 0x11EC), HelloAnswer(HRR, TLS13, 0x001D),
+               HelloAnswer(HRR, TLS13, 0x11EB))  # fmt: skip
+    assert (r.state, r.reason) == ("classical", "mixed")
+
+
+def test_an_answer_that_is_not_tls_is_said() -> None:
+    assert judged(HelloAnswer(NOT_TLS), HelloAnswer(NOT_TLS)).reason == "not_tls"
+    assert judged(HelloAnswer(MALFORMED)).reason == "invalid"
+
+
 def test_tls12_is_old_protocol() -> None:
     r = judged(HelloAnswer(SERVER_HELLO, 0x0303, 0x001D))
     assert (r.state, r.reason) == ("classical", "old_protocol")
@@ -72,6 +103,9 @@ def test_the_chain_is_as_strong_as_its_weakest_signature() -> None:
     assert judge_certificates([_cert("pq"), _cert("pq")]) == "pq"
     assert judge_certificates([_cert("pq"), _cert("classical")]) == "classical"
     assert judge_certificates([_cert("pq"), _cert("unknown")]) == "unknown"
+    # Only the leaf was read: a classical leaf is enough, a pq leaf is not.
+    assert judge_certificates([_cert("classical")], complete=False) == "classical"
+    assert judge_certificates([_cert("pq")], complete=False) == "unknown"
 
 
 @pytest.mark.parametrize(
@@ -107,12 +141,12 @@ class FakeClock:
         self.now += seconds
 
 
-def test_at_most_one_connection_per_second_and_target() -> None:
+def test_at_most_one_connection_per_second_and_host() -> None:
     clock = FakeClock()
     limiter = RateLimiter(clock=clock.time, sleep=clock.sleep)
     for _ in range(3):
-        limiter.wait(("192.0.2.1", 443))
-    limiter.wait(("192.0.2.2", 443))  # another target does not wait
+        limiter.wait("192.0.2.1")  # whatever the port
+    limiter.wait("192.0.2.2")  # another host does not wait
     assert clock.slept == [1.0, 1.0]
 
 

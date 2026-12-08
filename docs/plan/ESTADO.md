@@ -27,6 +27,7 @@ Estados posibles: pendiente, en curso, en revisión, hecha.
 - Roberto: contrastar los campos del informe con la versión vigente de la hoja de ruta del CCN y la guía CCN-TEC 009 (desde la nube ccn.cni.es no responde; decisión 29).
 - Informe en inglés (`--lang en`): ahora solo hay español.
 - Sondas para SSH (algoritmos del servidor) y QUIC; hoy solo TLS sobre TCP.
+- Sondear todas las direcciones de un nombre (balanceo por DNS); hoy solo la primera.
 - Cambiar el Go de los ejecutores por `actions/setup-go` fijado por SHA cuando se pueda consultar ese repositorio (decisión 31).
 
 - Roberto: elegir un correo de contacto para el código de conducta (ahora apunta a su perfil de GitHub).

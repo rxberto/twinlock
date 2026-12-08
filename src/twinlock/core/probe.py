@@ -20,14 +20,15 @@ from twinlock.core.registry import (
 from twinlock.core.verdict import CLASSICAL, PQ, UNKNOWN
 
 # What came back after one ClientHello.
-HRR, SERVER_HELLO, ALERT, NO_ANSWER, CLOSED, REFUSED, MALFORMED = (
+HRR, SERVER_HELLO, ALERT, NO_ANSWER, CLOSED, REFUSED, MALFORMED, NOT_TLS = (
     "hello_retry_request",
     "server_hello",
     "alert",
     "no_answer",
     "closed",
     "refused",
-    "malformed",
+    "malformed",  # looked like TLS, but could not be read
+    "not_tls",  # the server answered with something else (HTTP, a banner...)
 )
 
 
@@ -82,6 +83,7 @@ class ProbeResult:
     alert: str | None = None
     pq_supported: bool | None = None
     certificate_state: str = UNKNOWN
+    chain_complete: bool | None = None  # False: only the leaf could be read (Python < 3.13)
     errors: list[str] = field(default_factory=list)
 
 
@@ -90,50 +92,58 @@ def judge_key_exchange(r: ProbeResult, offered: tuple[int, ...]) -> None:
 
     A server behind a load balancer can answer differently each time: if any
     answer is classical, the connection can be classical, so it is reported
-    as classical ("mixed") and every answer is kept.
+    as classical ("mixed") and every answer is kept. It is post-quantum only
+    if every answer was seen and every one was post-quantum ("unstable" if
+    some answers were missing). Our ClientHello carries no key, so a TLS 1.3
+    server has to ask for one (HelloRetryRequest); a plain TLS 1.3
+    ServerHello cannot be right and is "invalid".
     """
-    useful = [a for a in r.answers if a.kind in (HRR, SERVER_HELLO)]
-    if not useful:
+    verdicts = [_verdict(a, offered) for a in r.answers]
+    judged = [v for v in verdicts if v is not None]
+    if not judged:
         alerts = [a for a in r.answers if a.kind == ALERT and a.alert is not None]
         if alerts:
             r.state, r.reason, r.alert = UNKNOWN, "failed", alert_name(alerts[0].alert or 0)
+        elif any(a.kind == NOT_TLS for a in r.answers):
+            r.state, r.reason = UNKNOWN, "not_tls"
+        elif any(a.kind == MALFORMED for a in r.answers):
+            r.state, r.reason = UNKNOWN, "invalid"
         else:
             r.state, r.reason = UNKNOWN, "no_answer"
         return
-    verdicts = []
-    for a in useful:
-        if a.version is not None and a.version < 0x0304:
-            verdicts.append((CLASSICAL, "old_protocol", a.group))
-        elif a.group is None or a.group not in offered:
-            verdicts.append((UNKNOWN, "invalid", a.group))
-        else:
-            group = tls_group(a.group)
-            if group is None:
-                verdicts.append((UNKNOWN, "unsupported", a.group))
-            elif is_pq(group.kind):
-                verdicts.append((PQ, "ok", a.group))
-            else:
-                verdicts.append((CLASSICAL, "server", a.group))
-    states = {v[0] for v in verdicts}
-    first = verdicts[0]
-    if UNKNOWN in states:
-        state, reason, code = next(v for v in verdicts if v[0] == UNKNOWN)
-    elif states == {PQ}:
-        state, reason, code = first
-    elif PQ in states:  # some answers post-quantum, some not
-        state, reason, code = next((CLASSICAL, "mixed", v[2]) for v in verdicts if v[0] != PQ)
+    states = [v[0] for v in judged]
+    if CLASSICAL in states:
+        classical = next(v for v in judged if v[0] == CLASSICAL)
+        state, reason, code = (CLASSICAL, "mixed", classical[2]) if PQ in states else classical
+    elif UNKNOWN in states:
+        state, reason, code = next(v for v in judged if v[0] == UNKNOWN)
+    elif len(judged) < len(r.answers):  # all post-quantum, but some answers missing
+        state, reason, code = UNKNOWN, "unstable", judged[0][2]
     else:
-        state, reason, code = first
+        state, reason, code = judged[0]
     r.state, r.reason = state, reason
     if code is not None:
         r.group_code, r.group = code, tls_group_name(code)
+
+
+def _verdict(a: HelloAnswer, offered: tuple[int, ...]) -> tuple[str, str, int | None] | None:
+    if a.kind not in (HRR, SERVER_HELLO):
+        return None
+    if a.version is not None and a.version < 0x0304:
+        return (CLASSICAL, "old_protocol", a.group)
+    if a.kind == SERVER_HELLO or a.group is None or a.group not in offered:
+        return (UNKNOWN, "invalid", a.group)
+    group = tls_group(a.group)
+    if group is None:
+        return (UNKNOWN, "unsupported", a.group)
+    return (PQ, "ok", a.group) if is_pq(group.kind) else (CLASSICAL, "server", a.group)
 
 
 def judge_pq_support(answer: HelloAnswer | None) -> bool | None:
     """Did the server accept a ClientHello offering only post-quantum groups?"""
     if answer is None:
         return None
-    if answer.kind in (HRR, SERVER_HELLO) and answer.group is not None:
+    if answer.kind == HRR and answer.group is not None:  # with no key sent, only an HRR is right
         group = tls_group(answer.group)
         if group is not None and answer.version == 0x0304:
             return is_pq(group.kind)
@@ -143,14 +153,18 @@ def judge_pq_support(answer: HelloAnswer | None) -> bool | None:
     return None
 
 
-def judge_certificates(chain: list[CertificateInfo]) -> str:
-    """The chain is as strong as its weakest signature; unknown beats nothing."""
+def judge_certificates(chain: list[CertificateInfo], complete: bool = True) -> str:
+    """The chain is as strong as its weakest signature; unknown beats nothing.
+
+    If only the leaf could be read, a classical leaf still makes the chain
+    classical, but a post-quantum leaf proves nothing about the rest.
+    """
     if not chain:
         return UNKNOWN
     states = {c.state for c in chain}
     if CLASSICAL in states:
         return CLASSICAL
-    if states == {PQ}:
+    if states == {PQ} and complete:
         return PQ
     return UNKNOWN
 

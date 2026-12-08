@@ -6,7 +6,9 @@ else that comes from the network.
 
 import json
 import textwrap
+from collections import Counter
 from dataclasses import asdict
+from datetime import datetime
 
 from twinlock import __version__
 from twinlock.adapters.probe.run import MAX_WORKERS, Step
@@ -24,8 +26,11 @@ REASONS = {
     "old_protocol": "TLS 1.2 or older only",
     "failed": "server refused the handshake",
     "no_answer": "no answer",
-    "invalid": "server chose a group that was not offered",
+    "unstable": "post-quantum when it answered, but some answers were missing",
+    "not_tls": "server answered, but not with TLS",
+    "invalid": "answer makes no sense (a group not offered, or a broken message)",
     "unsupported": "unknown group",
+    "unresolved": "the name did not resolve: nothing was sent",
 }
 
 
@@ -60,10 +65,11 @@ def table(results: list[ProbeResult]) -> str:
 
 def dry_run(endpoints: list[Endpoint], steps: list[Step]) -> str:
     rounds = -(-len(endpoints) // MAX_WORKERS)  # endpoints go in parallel, MAX_WORKERS at a time
-    seconds = rounds * len(steps)  # one connection per second per endpoint
+    per_host = Counter(e.host for e in endpoints)  # ports of one host share its brake
+    seconds = max(rounds, max(per_host.values(), default=0)) * len(steps)
     intro = (
         f"Dry run: nothing will be sent. Twinlock would contact {len(endpoints)} "
-        f"endpoint(s), {len(steps)} connections each, at most one per second per endpoint "
+        f"endpoint(s), {len(steps)} connections each, at most one per second per host "
         f"(about {seconds} s, {MAX_WORKERS} endpoints at a time)."
     )
     lines = [
@@ -101,35 +107,86 @@ class ProbeFileError(ValueError):
 
 
 _STATES = {PQ, CLASSICAL, UNKNOWN}
+_LISTS = {"answers", "pq_only", "certificates", "errors"}  # read apart, or only shown
+_TEXT, _NUMBER, _FLAG = (str,), (int,), (bool,)
+_FIELDS: dict[str, tuple[tuple[type, ...], bool]] = {  # name: (types, may be null)
+    "host": (_TEXT, False), "port": (_NUMBER, False), "sni": (_TEXT, True),
+    "address": (_TEXT, True), "tls13": (_FLAG, True), "tls12": (_FLAG, True),
+    "state": (_TEXT, False), "reason": (_TEXT, False), "group": (_TEXT, True),
+    "group_code": (_NUMBER, True), "alert": (_TEXT, True), "pq_supported": (_FLAG, True),
+    "certificate_state": (_TEXT, False), "chain_complete": (_FLAG, True),
+}  # fmt: skip
+_CERTIFICATE: dict[str, tuple[tuple[type, ...], bool]] = {
+    "subject": (_TEXT, False), "issuer": (_TEXT, False), "signature_algorithm": (_TEXT, False),
+    "key_algorithm": (_TEXT, False), "key_size": (_NUMBER, True), "not_after": (_TEXT, False),
+    "expired": (_FLAG, False), "state": (_TEXT, False),
+}  # fmt: skip
+
+
+def _typed(where: str, data: dict[str, object], spec: dict[str, tuple[tuple[type, ...], bool]]
+           ) -> dict[str, object]:  # fmt: skip
+    if not isinstance(data, dict):
+        raise ProbeFileError(f"{where}: expected an object")
+    extra = set(data) - set(spec) - _LISTS
+    if extra:  # nothing but metadata may ride along (no keys, no bodies)
+        raise ProbeFileError(f"{where}: unexpected field {sorted(extra)[0]!r}")
+    out = {}
+    for name, (types, nullable) in spec.items():
+        value = data[name]
+        ok = (value is None and nullable) or (
+            isinstance(value, types) and not (types != _FLAG and isinstance(value, bool))
+        )
+        if not ok:
+            raise ProbeFileError(f"{where}: {name} has the wrong type")
+        out[name] = value
+    return out
 
 
 def _check(r: ProbeResult) -> None:
     """A probe file can be edited by hand: refuse values the rest of Twinlock cannot use."""
     if not 0 < r.port < 65536:
         raise ProbeFileError(f"{r.host}: port {r.port} out of range")
+    if r.group_code is not None and not 0 <= r.group_code < 65536:
+        raise ProbeFileError(f"{r.host}: group_code out of range")
     if r.state not in _STATES or r.certificate_state not in _STATES:
         raise ProbeFileError(f"{r.host}: unknown state")
     if any(c.state not in _STATES for c in r.certificates):
         raise ProbeFileError(f"{r.host}: unknown certificate state")
     if r.reason not in REASONS:
         raise ProbeFileError(f"{r.host}: unknown reason {r.reason!r}")
-    if r.address is not None and not isinstance(r.address, str):
-        raise ProbeFileError(f"{r.host}: address must be text")
+    for c in r.certificates:
+        try:
+            datetime.fromisoformat(c.not_after)
+        except ValueError:
+            raise ProbeFileError(f"{r.host}: not_after is not a date") from None
+        if c.key_size is not None and not 0 < c.key_size <= 65536:
+            raise ProbeFileError(f"{r.host}: key_size out of range")
 
 
 def from_json(text: str) -> list[ProbeResult]:
-    """Read back what `twinlock probe --json` wrote, for reports and CBOMs."""
+    """Read back what `twinlock probe --json` wrote, for reports and CBOMs.
+
+    Every field is checked: a file edited by hand cannot make the report lie
+    (a "no" read as true) or crash it.
+    """
     try:
         doc = json.loads(text)
         if doc.get("kind") != "probe" or doc.get("schema_version") != SCHEMA_VERSION:
             raise ProbeFileError("not a probe file from this version of Twinlock")
         out = []
-        for e in doc["endpoints"]:
-            r = ProbeResult(host=str(e["host"]), port=int(e["port"]), sni=e["sni"])
-            for name in ("address", "tls13", "tls12", "state", "reason", "group", "group_code",
-                         "alert", "pq_supported", "certificate_state", "errors"):  # fmt: skip
-                setattr(r, name, e[name])
-            r.certificates = [CertificateInfo(**c) for c in e["certificates"]]
+        for n, e in enumerate(doc["endpoints"]):
+            fields = _typed(f"endpoint {n + 1}", e, _FIELDS)
+            r = ProbeResult(**fields)  # type: ignore[arg-type]
+            errors = e["errors"]
+            if not isinstance(errors, list) or not all(isinstance(x, str) for x in errors):
+                raise ProbeFileError(f"endpoint {n + 1}: errors must be a list of text")
+            r.errors = errors
+            if not isinstance(e["certificates"], list):
+                raise ProbeFileError(f"endpoint {n + 1}: certificates must be a list")
+            r.certificates = [
+                CertificateInfo(**_typed(f"endpoint {n + 1}", c, _CERTIFICATE))  # type: ignore[arg-type]
+                for c in e["certificates"]
+            ]
             _check(r)
             out.append(r)
         return out

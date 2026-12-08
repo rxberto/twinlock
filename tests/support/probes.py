@@ -32,4 +32,5 @@ def intranet_probe() -> ProbeResult:
         group_code=0x11EC,
         pq_supported=True,
         certificate_state="classical",
+        chain_complete=True,
     )

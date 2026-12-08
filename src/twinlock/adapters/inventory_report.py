@@ -56,11 +56,25 @@ ACTIONS = {
     "unsupported": "Usa un método que Twinlock no conoce. Hay que revisarlo a mano.",
     "no_answer": "No se vio la respuesta del servidor. Hay que capturar o sondear de nuevo.",
     "resumed": "Solo se vieron sesiones reanudadas. Hay que capturar una conexión nueva.",
+    "unstable": "Cuando contestó eligió postcuántico, pero algunas veces no contestó. "
+    "Hay que sondear de nuevo antes de darlo por bueno.",
+    "not_tls": "Contestó, pero no con TLS. Hay que revisar qué servicio hay en ese puerto.",
+    "unresolved": "El nombre no se pudo resolver y no se contactó. Hay que revisar la lista.",
     "ok": "Ya usa intercambio de claves postcuántico.",
 }
 _PRIORITY = {
     CLASSICAL: ("server", "client", "old_protocol", "mixed", "partial"),
-    UNKNOWN: ("failed", "invalid", "unsupported", "no_answer", "partial", "resumed"),
+    UNKNOWN: (
+        "failed",
+        "invalid",
+        "not_tls",
+        "unsupported",
+        "unstable",
+        "no_answer",
+        "partial",
+        "resumed",
+        "unresolved",
+    ),
     PQ: ("ok",),
 }
 HINTS = {
@@ -109,18 +123,21 @@ def title(a: Asset) -> str:
 
 
 def strength(name: str) -> str:
+    """The algorithm was seen (measured); its strength comes from the standards (assumed)."""
     level = quantum_level(name)
     if level is None:
-        return f"{_name(name)}: fortaleza desconocida"
+        return f"{_name(name)} (medido): fortaleza desconocida"
     if level == 0:
-        return f"{_name(name)}: clásico, no resiste un ordenador cuántico"
-    return f"{_name(name)}: postcuántico, nivel NIST {level} (asumido, según FIPS 203-205)"
+        return f"{_name(name)} (medido): clásico, no resiste un ordenador cuántico (asumido)"
+    return f"{_name(name)} (medido): postcuántico, nivel NIST {level} (asumido, FIPS 203-205)"
 
 
 def card(a: Asset) -> Card:
     why = reason(a)
     example = "mlkem768x25519-sha256" if a.protocols == {"ssh"} else "X25519MLKEM768"
     action = ACTIONS[why].format(example=example)
+    if a.state == UNKNOWN and "ok" in a.reasons:
+        action += " Otras conexiones sí eran postcuánticas, pero no todas se pudieron juzgar."
     if a.alerts:
         action += " El servidor respondió: " + ", ".join(sorted(_name(x) for x in a.alerts)) + "."
     protocols = ", ".join(PROTOCOL.get(p, _name(p)) for p in sorted(a.protocols))
@@ -137,6 +154,10 @@ def card(a: Asset) -> Card:
             )
     elif a.probe:
         certificate.append("la sonda no pudo leer la cadena de certificados")
+    if a.probe and a.probe.chain_complete is False and a.probe.certificates:
+        certificate.append(
+            "solo se leyó el certificado final, no los intermedios (Python anterior a 3.13)"
+        )
     else:
         certificate.append(
             f"{TO_COMPLETE}: SSH no usa certificados X.509"
@@ -162,7 +183,7 @@ def card(a: Asset) -> Card:
             Field("Valor de los datos", [TO_COMPLETE]),
             Field("Clasificación", [TO_COMPLETE]),
             Field("Intercambio de claves", [STATE[a.state]], "measured"),
-            Field("Algoritmos y fortaleza", algorithms or ["no se vio ninguno"], "measured"),
+            Field("Algoritmos y fortaleza", algorithms or ["no se vio ninguno"]),
             Field("Certificado", certificate, "measured" if a.probe else None),
             Field(
                 "Versiones de protocolo",

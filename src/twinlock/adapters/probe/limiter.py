@@ -1,4 +1,4 @@
-"""At most one connection per second to each address and port."""
+"""At most one connection per second to each host, whatever the port."""
 
 import threading
 import time
@@ -17,11 +17,11 @@ class RateLimiter:
         if interval < MIN_INTERVAL:
             raise ValueError(f"the interval cannot be shorter than {MIN_INTERVAL} s")
         self.interval, self.clock, self.sleep = interval, clock, sleep
-        self.last: dict[tuple[str, int], float] = {}
+        self.last: dict[str, float] = {}
         self.lock = threading.Lock()
 
-    def wait(self, key: tuple[str, int]) -> None:
-        """Block until the next connection to `key` is allowed, then book it."""
+    def wait(self, key: str) -> None:
+        """Block until the next connection to the host `key` is allowed, then book it."""
         with self.lock:
             now = self.clock()
             previous = self.last.get(key)

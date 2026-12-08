@@ -39,10 +39,12 @@ class Asset:
 
     @property
     def state(self) -> str:
-        """Any classical answer makes the service classical; pq needs a pq answer."""
+        """Any classical answer makes the service classical. It is post-quantum only
+        if every answer was: one connection that could not be judged is a doubt,
+        and a doubt is unknown."""
         if CLASSICAL in self.states:
             return CLASSICAL
-        if PQ in self.states:
+        if self.states and all(s == PQ for s in self.states):
             return PQ
         return UNKNOWN
 
@@ -94,9 +96,9 @@ class Inventory:
     def add_probe(self, source: str, results: list[ProbeResult]) -> None:
         self.sources.append(source)
         for p in results:
-            if p.address is None:
-                continue  # the name did not resolve: nothing was contacted
-            a = self.asset(p.address, "tcp", p.port)
+            # A name that did not resolve was not contacted, but it is on the
+            # user's list: it stays in the inventory, as unknown, under its name.
+            a = self.asset(p.address or p.host, "tcp", p.port)
             a.sources.add(source)
             a.protocols.add("tls")
             if p.sni:

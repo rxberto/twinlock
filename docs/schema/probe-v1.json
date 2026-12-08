@@ -14,7 +14,7 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["host", "port", "sni", "address", "tls13", "tls12", "answers", "pq_only", "certificates", "state", "reason", "group", "group_code", "alert", "pq_supported", "certificate_state", "errors"],
+        "required": ["host", "port", "sni", "address", "tls13", "tls12", "answers", "pq_only", "certificates", "state", "reason", "group", "group_code", "alert", "pq_supported", "certificate_state", "chain_complete", "errors"],
         "properties": {
           "host": {"type": "string", "description": "Host as written in the targets file."},
           "port": {"type": "integer", "minimum": 1, "maximum": 65535},
@@ -43,12 +43,13 @@
             }
           },
           "state": {"$ref": "#/$defs/state", "description": "Key exchange: what the server chose when offered post-quantum and classical groups."},
-          "reason": {"enum": ["ok", "server", "mixed", "old_protocol", "failed", "no_answer", "invalid", "unsupported"]},
+          "reason": {"enum": ["ok", "server", "mixed", "old_protocol", "failed", "no_answer", "unstable", "not_tls", "invalid", "unsupported", "unresolved"], "description": "pq only if every answer was seen and post-quantum; unstable: post-quantum when it answered, but some answers were missing; unresolved: the name did not resolve and nothing was sent."},
           "group": {"type": ["string", "null"]},
           "group_code": {"type": ["integer", "null"], "minimum": 0, "maximum": 65535},
           "alert": {"type": ["string", "null"]},
           "pq_supported": {"type": ["boolean", "null"], "description": "The server accepted an offer of post-quantum groups only."},
           "certificate_state": {"$ref": "#/$defs/state", "description": "Weakest signature or key in the chain: a second axis, separate from the key exchange."},
+          "chain_complete": {"type": ["boolean", "null"], "description": "false: only the leaf certificate could be read (Python older than 3.13), so a post-quantum leaf does not make the chain post-quantum."},
           "errors": {"type": "array", "items": {"type": "string"}}
         }
       }

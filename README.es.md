@@ -78,7 +78,7 @@ Todo lo que haces en internet va protegido por candados hechos de matemáticas. 
 - **Nadie sabe dónde están todos los candados.** Una red grande tiene miles de conexiones, y cada una elige su candado al empezar.
 - **Los candados nuevos son mucho más grandes.** En una fibra rápida no se nota. En un enlace por satélite o en un cajero antiguo, el candado grande puede no caber, y la conexión no llega a empezar.
 
-Twinlock escucha cómo empiezan tus conexiones y pregunta a los servidores que le digas cómo son sus candados (hoy), hace una copia de tu red en tu propio ordenador, prueba los candados nuevos en la copia y te dice qué se rompería y qué cambiar primero (lo siguiente). La red de verdad no se toca nunca.
+Twinlock escucha cómo empiezan tus conexiones y pregunta a los servidores que le digas cómo son sus candados (hoy), hace una copia de tu red en tu propio ordenador, prueba los candados nuevos en la copia y te dice qué se rompería y qué cambiar primero (lo siguiente). La copia nunca toca la red de verdad; lo único que la toca es la sonda opcional, y solo en los servidores de tu lista.
 
 ## Explicado en detalle
 
@@ -117,7 +117,7 @@ Por qué importa el tamaño: una firma ML-DSA-65 ocupa 3.309 bytes ([FIPS 204](h
 
 - Lee capturas; todavía no captura tráfico en vivo.
 - En TLS 1.3 el certificado va cifrado en la captura; las firmas se ven con `twinlock probe`, solo en los servidores de tu lista.
-- Las sondas hablan TLS sobre TCP; SSH y QUIC solo se ven en capturas. Si un servidor solo acepta un grupo postcuántico que el `ssl` de Python no ofrece, la sonda no puede leer su cadena de certificados.
+- Las sondas hablan TLS sobre TCP; SSH y QUIC solo se ven en capturas. Si un servidor solo acepta un grupo postcuántico que el `ssl` de Python no ofrece, la sonda no puede leer su cadena de certificados. Con Python 3.12 solo se lee el certificado final (el informe lo dice). Si un nombre tiene varias direcciones, solo se sondea la primera.
 - El informe sigue los campos de la hoja de ruta del CCN, pero no se ha podido contrastar con la versión vigente del documento.
 - Con Encrypted Client Hello el nombre visible es una tapadera; Twinlock lo marca con `(ECH)`.
 - Un saludo QUIC que falla sale como "sin respuesta" (su alerta viaja en una trama que Twinlock aún no lee), y la pista del tamaño de paquete solo cubre TLS sobre TCP.

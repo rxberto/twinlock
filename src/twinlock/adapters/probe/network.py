@@ -16,6 +16,7 @@ from twinlock.core.probe import (
     HRR,
     MALFORMED,
     NO_ANSWER,
+    NOT_TLS,
     REFUSED,
     SERVER_HELLO,
     HelloAnswer,
@@ -85,7 +86,7 @@ def _answer(data: bytes) -> HelloAnswer | None:
     if len(data) < 5:
         return None
     if not _is_tls(data):
-        return HelloAnswer(MALFORMED)
+        return HelloAnswer(NOT_TLS)
     flight = tls.server_flight(data)
     if flight.alert is not None and not flight.hellos:
         return HelloAnswer(ALERT, alert=flight.alert)
@@ -124,14 +125,17 @@ def handshake_works(address: str, port: int, sni: str | None, version: ssl.TLSVe
         return None
 
 
-def certificate_chain(address: str, port: int, sni: str | None, timeout: float) -> list[bytes]:
-    """The certificates the server sent, leaf first, as DER. Raises OSError."""
+def certificate_chain(
+    address: str, port: int, sni: str | None, timeout: float
+) -> tuple[list[bytes], bool]:
+    """The certificates the server sent, leaf first, as DER, and whether that is
+    the whole chain (Python 3.13+) or only the leaf. Raises OSError."""
     with (
         socket.create_connection((address, port), timeout=timeout) as raw,
         _context().wrap_socket(raw, server_hostname=sni) as conn,
     ):
         chain = conn.get_unverified_chain() if hasattr(conn, "get_unverified_chain") else None
         if chain:  # Python 3.13+
-            return [bytes(c) for c in chain]
+            return [bytes(c) for c in chain], True
         leaf = conn.getpeercert(binary_form=True)
-        return [leaf] if leaf else []
+        return ([leaf] if leaf else []), False

@@ -55,6 +55,10 @@ class _Builder:
                         nist_quantum_security_level=quantum_level(name),
                     ),
                 ),
+                properties=[  # seen on the network; its level comes from the standards
+                    _prop("seen_origin", "measured"),
+                    _prop("nist_quantum_security_level_origin", "assumed"),
+                ],
             )
         ref_obj = self.components[ref].bom_ref
         return ref_obj
@@ -85,6 +89,8 @@ class _Builder:
                         _prop("key_size", c.key_size if c.key_size else "unknown"),
                         _prop("expired", str(c.expired).lower()),
                         _prop("state", c.state),
+                        _prop("origin", "measured"),
+                        _prop("chain_complete", str(a.probe.chain_complete).lower()),
                     ],
                 )
                 cert_refs.append(self.components[ref].bom_ref)

@@ -78,7 +78,7 @@ Everything you do online is protected by locks made of maths. Future quantum com
 - **Nobody knows where all the locks are.** A big network has thousands of connections, and each one picks its lock when it starts.
 - **The new locks are much bigger.** On a fast fibre line nobody notices. On a satellite link or an old cash machine, the bigger lock may not fit through, and the connection never starts.
 
-Twinlock listens to how your connections start and asks the servers you name what their locks are like (today), makes a copy of your network on your own computer, tries the new locks on the copy, and tells you what would break and what to change first (coming next). Your real network is never touched.
+Twinlock listens to how your connections start and asks the servers you name what their locks are like (today), makes a copy of your network on your own computer, tries the new locks on the copy, and tells you what would break and what to change first (coming next). The copy never touches your real network; the only thing that does is the optional probe, and only on the servers you list.
 
 ## In detail
 
@@ -117,7 +117,7 @@ Why size matters: an ML-DSA-65 signature is 3,309 bytes ([FIPS 204](https://doi.
 
 - It reads captures; it does not capture live traffic yet.
 - In TLS 1.3 the certificate is encrypted in a capture; signatures are seen with `twinlock probe`, only on the servers you list.
-- Probes speak TLS over TCP; SSH and QUIC are only seen in captures. If a server only accepts a post-quantum group that Python's `ssl` does not offer, the probe cannot read its certificate chain.
+- Probes speak TLS over TCP; SSH and QUIC are only seen in captures. If a server only accepts a post-quantum group that Python's `ssl` does not offer, the probe cannot read its certificate chain. With Python 3.12 only the leaf certificate is read (the report says so). A name that resolves to several addresses is probed at the first one only.
 - The report follows the fields of the Spanish roadmap, but they could not be checked against the current version of the document.
 - With Encrypted Client Hello the visible name is a cover; Twinlock marks it `(ECH)`.
 - A QUIC handshake that fails shows as "no answer" (its alert travels in a frame Twinlock does not read yet), and the packet-size hint covers TLS over TCP only.

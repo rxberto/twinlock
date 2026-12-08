@@ -13,6 +13,8 @@ from twinlock.adapters import cbom
 from twinlock.adapters.probe.output import from_json
 from twinlock.adapters.probe.output import to_json as probe_json
 from twinlock.core.inventory import Inventory, needs_change
+from twinlock.core.probe import ProbeResult
+from twinlock.core.verdict import Result
 from twinlock.scan import scan
 
 OFFICE = EXPECTED = json.loads((EXAMPLES / "office.json").read_text(encoding="utf-8"))
@@ -71,3 +73,28 @@ def test_the_cbom_says_what_cyclonedx_cannot(tmp_path: Path) -> None:
     props = {p["name"]: p["value"] for p in tls["properties"]}
     assert props["twinlock:key_exchange_state"] == "pq"
     assert props["twinlock:connections_seen_origin"] == "measured"
+
+
+def _result(state: str, reason: str) -> Result:
+    return Result(client="192.0.2.15", server="198.51.100.10", port=443, sni=None,
+                  protocol="tls", version="TLS 1.3", group=None, group_code=None,
+                  state=state, reason=reason)  # fmt: skip
+
+
+def test_one_doubt_makes_the_service_unknown() -> None:
+    """Pq needs every connection to be pq: unjudged connections are not counted as safe."""
+    inv = Inventory()
+    inv.add_scan("c", [_result("pq", "ok"), _result("unknown", "no_answer"),
+                       _result("unknown", "partial")])  # fmt: skip
+    asset = inv.assets[("198.51.100.10", "tcp", 443)]
+    assert asset.state == "unknown"
+    inv.add_scan("d", [_result("classical", "server")])
+    assert asset.state == "classical"
+
+
+def test_a_name_that_did_not_resolve_stays_on_the_list() -> None:
+    inv = Inventory()
+    inv.add_probe("p", [ProbeResult(host="gone.example", port=443, sni="gone.example",
+                                    reason="unresolved")])  # fmt: skip
+    asset = inv.assets[("gone.example", "tcp", 443)]
+    assert asset.state == "unknown"

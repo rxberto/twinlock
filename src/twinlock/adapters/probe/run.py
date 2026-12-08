@@ -46,14 +46,15 @@ def probe(
 ) -> ProbeResult:
     r = ProbeResult(host=endpoint.host, port=endpoint.port, sni=endpoint.sni)
     try:
-        r.address = network.resolve(endpoint.host, endpoint.port)
+        address = r.address = network.resolve(endpoint.host, endpoint.port)
     except OSError as err:
+        r.reason = "unresolved"
         r.errors.append(f"could not resolve the name: {err.strerror or err}")
         return r
-    key = (r.address, endpoint.port)
+    key = (address, endpoint.port)
 
     def connect[T](call: Callable[[], T]) -> T:
-        limiter.wait(key)
+        limiter.wait(address)  # one connection per second per host, whatever the port
         return call()
 
     for _ in range(repeat):
@@ -70,11 +71,13 @@ def probe(
         lambda: network.handshake_works(*key, endpoint.sni, ssl.TLSVersion.TLSv1_2, timeout)
     )
     try:
-        chain = connect(lambda: network.certificate_chain(*key, endpoint.sni, timeout))
+        chain, r.chain_complete = connect(
+            lambda: network.certificate_chain(*key, endpoint.sni, timeout)
+        )
         r.certificates = [certificates.describe(der) for der in chain]
     except (OSError, ValueError) as err:
         r.errors.append(f"could not read the certificate chain: {err}")
-    r.certificate_state = judge_certificates(r.certificates)
+    r.certificate_state = judge_certificates(r.certificates, r.chain_complete is not False)
     return r
 
 
