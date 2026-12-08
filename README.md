@@ -20,6 +20,8 @@
 > [!NOTE]
 > Version 0.8: Twinlock reads a network capture and tells you, connection by connection, whether the key exchange is already post-quantum and who is holding it back; asks the servers you list about their certificates; puts it all in a report (in Spanish) and a standard inventory (CBOM); remembers the network in a twin on your machine, so it can tell you what changed, what depends on what and what to change first; shows it all as a map in your browser; predicts what breaks before you change anything, even hour by hour on a satellite link; and now **gives you the migration plan in waves, and answers your questions** through any AI assistant, or through Claude with every name pseudonymised, only if you turn it on. **[Try the demo](https://rxberto.github.io/twinlock/)** (an example bank, nothing to install). See the [status table](#status) for what comes next.
 
+<p align="center"><a href="docs/assets/twinlock-explained-es.mp4"><img src="docs/assets/video-poster-es.jpg" alt="One-minute video, in Spanish: what Twinlock is and why it matters, without jargon" width="640"></a><br><sub>What it does, in one minute and without jargon (video in Spanish, 9 MB). Every screen is from the demo and every figure from the example bank.</sub></p>
+
 ## Try it
 
 ```bash

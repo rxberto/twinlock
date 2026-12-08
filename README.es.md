@@ -20,6 +20,8 @@
 > [!NOTE]
 > Versión 0.8: Twinlock lee una captura de red y te dice, conexión a conexión, si el intercambio de claves ya es postcuántico y quién lo está frenando; pregunta a los servidores que tú le digas por sus certificados; lo junta todo en un informe en español y en un inventario estándar (CBOM); recuerda la red en un gemelo en tu ordenador, para decirte qué cambió, qué depende de qué y qué cambiar primero; te lo enseña como un mapa en el navegador; predice qué se rompe antes de que cambies nada, incluso hora a hora en un enlace por satélite; y ahora **te da el plan de migración por oleadas y responde a tus preguntas** desde cualquier asistente de IA, o con Claude y todos los nombres cambiados por seudónimos, solo si lo enciendes. **[Prueba la demo](https://rxberto.github.io/twinlock/)** (un banco de ejemplo, sin instalar nada). Lo que viene después, en la [tabla de estado](#estado).
 
+<p align="center"><a href="docs/assets/twinlock-explained-es.mp4"><img src="docs/assets/video-poster-es.jpg" alt="Vídeo de un minuto: qué es Twinlock y para qué sirve, sin tecnicismos" width="640"></a><br><sub>Qué hace, en un minuto y sin tecnicismos (vídeo, 9 MB). Todas las pantallas son de la demo y todas las cifras, del banco de ejemplo.</sub></p>
+
 ## Pruébalo
 
 ```bash

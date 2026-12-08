@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root {
+        --yellow: #ffd60a;
+        --paper: #f6f4ee;
+        --ink: #14140f;
+        --red: #b3261e;
+        --green: #1f6f3f;
+        --olive: #6b6500;
+        --font: "Inter", sans-serif;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--paper); }
+      #root { position: relative; width: 100%; height: 100%; font-family: var(--font); color: var(--ink); }
+      .scene { position: absolute; inset: 0; overflow: hidden; }
+      .ground { position: absolute; inset: 0; }
+      .yellow { background: var(--yellow); }
+      .paper { background: var(--paper); }
+      .ink { background: var(--ink); }
+      .title { position: absolute; font-weight: 900; letter-spacing: -0.02em; line-height: 1.02; }
+      .body { position: absolute; font-weight: 700; font-size: 44px; line-height: 1.25; }
+      .w { display: inline-block; }
+      svg.lock { position: absolute; overflow: visible; }
+      .shot { position: absolute; left: 160px; top: 48px; width: 1600px; height: 900px; overflow: hidden;
+              border-radius: 18px; box-shadow: 0 18px 40px rgba(0,0,0,.18); background: #fff; }
+      .cam { position: absolute; inset: 0; }
+      .cam img { width: 1600px; height: 900px; display: block; }
+      .band { position: absolute; left: 0; right: 0; bottom: 0; height: 200px; background: var(--ink);
+              color: var(--paper); display: flex; align-items: center; padding: 0 160px; gap: 40px; }
+      .num { width: 110px; height: 110px; border-radius: 50%; background: var(--yellow); color: var(--ink);
+             font-weight: 900; font-size: 64px; display: flex; align-items: center; justify-content: center; flex: none; }
+      .band .t1 { font-weight: 900; font-size: 64px; letter-spacing: -0.02em; }
+      .band .t2 { font-weight: 700; font-size: 38px; color: var(--yellow); margin-top: 6px; }
+      .bubble { position: absolute; border-radius: 28px; padding: 36px 44px; font-weight: 700; font-size: 52px; }
+      .tag { font-size: 30px; font-weight: 700; letter-spacing: 0.02em; margin-bottom: 14px; opacity: .75; }
+      .col { position: absolute; top: 300px; width: 250px; }
+      .col h3 { font-size: 36px; font-weight: 900; margin-bottom: 18px; }
+      .blk { height: 40px; border-radius: 8px; margin-bottom: 10px; }
+      .blk.server { background: var(--ink); }
+      .blk.client { background: #b9b5a8; }
+      .blk.check { background: transparent; border: 4px dashed var(--olive); }
+      .legend { position: absolute; left: 160px; top: 930px; font-size: 32px; font-weight: 700; display: flex; gap: 48px; align-items: center; }
+      .legend i { display: inline-block; width: 44px; height: 28px; border-radius: 6px; margin-right: 14px; vertical-align: -4px; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="66" data-width="1920" data-height="1080">
+
+      <!-- 1 · Hook: every connection has a lock -->
+      <div id="s1" class="scene clip" data-start="0" data-duration="6" data-track-index="0">
+        <div class="ground yellow"></div>
+        <div id="s1-title" class="title" style="left:160px; top:120px; width:1600px; font-size:112px;">
+          <span class="w">Cada</span> <span class="w">conexión</span> <span class="w">de</span> <span class="w">tu</span> <span class="w">red</span><br>
+          <span class="w">lleva</span> <span class="w">un</span> <span class="w">candado</span> <span class="w">digital</span>
+        </div>
+        <div id="s1-grid" style="position:absolute; left:160px; top:470px; width:1600px; height:520px;"></div>
+      </div>
+
+      <!-- 2 · Tension: quantum opens it -->
+      <div id="s2" class="scene clip" data-start="6" data-duration="6" data-track-index="0">
+        <div class="ground ink"></div>
+        <svg id="s2-lock" class="lock" viewBox="0 0 100 120" style="left:200px; top:250px; width:420px; height:504px;">
+          <path id="s2-shackle" d="M28 56 V36 a22 22 0 0 1 44 0 V56" fill="none" stroke="#ffd60a" stroke-width="11" />
+          <rect id="s2-body" x="12" y="52" width="76" height="60" rx="10" fill="#ffd60a" />
+          <circle cx="50" cy="78" r="7" fill="#14140f" /><rect x="46.5" y="80" width="7" height="16" rx="3" fill="#14140f" />
+        </svg>
+        <div id="s2-title" class="title" style="left:760px; top:220px; width:1000px; font-size:104px; color:var(--paper);">
+          <span class="w">Un</span> <span class="w">ordenador</span> <span class="w">cuántico</span><br><span class="w">podrá</span> <span class="w" style="color:var(--yellow)">abrirlo</span>
+        </div>
+        <div id="s2-sub" class="body" style="left:760px; top:640px; width:960px; color:var(--paper); font-size:48px;">
+          Hay que cambiarlos todos por candados nuevos, que resisten.
+        </div>
+      </div>
+
+      <!-- 3 · The new lock does not fit -->
+      <div id="s3" class="scene clip" data-start="12" data-duration="8" data-track-index="0">
+        <div class="ground paper"></div>
+        <div id="s3-title" class="title" style="left:160px; top:96px; width:1600px; font-size:96px;">Pero los candados nuevos son más grandes</div>
+        <div id="s3-title2" data-hold class="title" style="left:160px; top:96px; width:1600px; font-size:96px; opacity:0;">Y no caben por todas partes</div>
+        <div class="body" style="left:560px; top:470px; font-size:34px; color:#5a584f;">Enlace por satélite de un cajero</div>
+        <div style="position:absolute; left:540px; top:530px; width:900px; height:16px; background:var(--ink); border-radius:8px;"></div>
+        <div style="position:absolute; left:540px; top:714px; width:900px; height:16px; background:var(--ink); border-radius:8px;"></div>
+        <!-- cash machine -->
+        <div style="position:absolute; left:1480px; top:440px; width:230px; height:380px; background:var(--ink); border-radius:22px;">
+          <div style="position:absolute; left:30px; top:34px; width:170px; height:120px; background:#3a3a33; border-radius:10px;"></div>
+          <div id="s3-screen" style="position:absolute; left:30px; top:34px; width:170px; height:120px; background:var(--green); border-radius:10px;"></div>
+          <div style="position:absolute; left:50px; top:200px; width:130px; height:14px; background:#55554c; border-radius:7px;"></div>
+          <div style="position:absolute; left:50px; top:250px; width:130px; height:90px; background:#2b2b25; border-radius:8px;"></div>
+        </div>
+        <svg id="s3-small" class="lock" viewBox="0 0 100 120" style="left:420px; top:560px; width:110px; height:132px;">
+          <path d="M28 56 V36 a22 22 0 0 1 44 0 V56" fill="none" stroke="#14140f" stroke-width="11" />
+          <rect x="12" y="52" width="76" height="60" rx="10" fill="#14140f" />
+        </svg>
+        <svg id="s3-big" class="lock" viewBox="0 0 100 120" style="left:80px; top:470px; width:260px; height:312px;">
+          <path d="M28 56 V36 a22 22 0 0 1 44 0 V56" fill="none" stroke="#1f6f3f" stroke-width="11" />
+          <rect x="12" y="52" width="76" height="60" rx="10" fill="#1f6f3f" />
+          <circle cx="50" cy="78" r="7" fill="#f6f4ee" /><rect x="46.5" y="80" width="7" height="16" rx="3" fill="#f6f4ee" />
+        </svg>
+        <div id="s3-x" style="position:absolute; white-space:nowrap; left:1380px; top:850px; font-size:52px; font-weight:900; color:var(--red);">✕ Fuera de servicio</div>
+      </div>
+
+      <!-- 4 · Reveal -->
+      <div id="s4" class="scene clip" data-start="20" data-duration="6" data-track-index="0">
+        <div class="ground yellow"></div>
+        <svg id="s4-lock" class="lock" viewBox="0 0 100 120" style="left:420px; top:250px; width:200px; height:240px;">
+          <path d="M28 56 V36 a22 22 0 0 1 44 0 V56" fill="none" stroke="#14140f" stroke-width="11" />
+          <rect x="12" y="52" width="76" height="60" rx="10" fill="#14140f" />
+          <circle cx="50" cy="78" r="7" fill="#ffd60a" /><rect x="46.5" y="80" width="7" height="16" rx="3" fill="#ffd60a" />
+        </svg>
+        <div id="s4-name" class="title" style="left:680px; top:270px; font-size:190px; letter-spacing:-0.04em;">Twinlock</div>
+        <div id="s4-sub" data-hold class="title" style="left:420px; top:600px; width:1300px; font-size:70px; font-weight:800;">
+          Prueba el cambio en una <span style="text-decoration: underline; text-decoration-thickness: 8px; text-underline-offset: 10px;">copia</span> de tu red, antes de tocar la de verdad
+        </div>
+      </div>
+
+      <!-- 5 · Find every lock (real UI) -->
+      <div id="s5" class="scene clip" data-start="26" data-duration="7" data-track-index="0">
+        <div class="ground paper"></div>
+        <div class="shot"><div id="s5-cam" class="cam"><img src="assets/map.jpg" alt="Mapa de la demo"></div></div>
+        <div id="s5-band" class="band">
+          <div class="num">1</div>
+          <div><div class="t1">Encuentra cada candado</div><div class="t2">Escucha tu red y te dice cuáles son antiguos</div></div>
+        </div>
+      </div>
+
+      <!-- 6 · Test on the copy (real UI) -->
+      <div id="s6" class="scene clip" data-start="33" data-duration="7" data-track-index="0">
+        <div class="ground paper"></div>
+        <div class="shot" data-layout-allow-overflow>
+          <div id="s6-cam" class="cam">
+            <img src="assets/whatif.jpg" alt="¿Y si lo cambio? en la demo">
+            <div id="s6-unk" style="position:absolute; left:200px; top:272px; width:1200px; height:166px; border:6px dashed var(--olive); border-radius:12px;"></div>
+            <div id="s6-mark" style="position:absolute; left:200px; top:194px; width:1200px; height:78px; border:6px solid var(--red); border-radius:12px;"></div>
+          </div>
+        </div>
+        <div id="s6-band" class="band">
+          <div class="num">2</div>
+          <div><div class="t1">Prueba el cambio en la copia</div><div class="t2">7 conexiones de cajeros por satélite se romperían. Lo sabes antes.</div></div>
+        </div>
+      </div>
+
+      <!-- 7 · The plan in waves (real output of twinlock plan) -->
+      <div id="s7" class="scene clip" data-start="40" data-duration="7" data-track-index="0">
+        <div class="ground paper"></div>
+        <div id="s7-title" class="title" style="left:160px; top:96px; font-size:96px;">
+          <span class="num" style="display:inline-flex; vertical-align:middle; margin-right:28px;">3</span>Te da el plan, por oleadas
+        </div>
+        <div id="s7-cols"></div>
+        <div class="legend" id="s7-legend" data-hold>
+          <span><i style="background:var(--ink)"></i>Servidores</span>
+          <span><i style="background:#b9b5a8"></i>Sus clientes</span>
+          <span><i style="border:4px dashed var(--olive)"></i>Comprobar antes</span>
+          <span style="color:#5a584f">45 tareas en 5 oleadas · banco de ejemplo</span>
+        </div>
+      </div>
+
+      <!-- 8 · Ask, pseudonymised (real preview output) -->
+      <div id="s8" class="scene clip" data-start="47" data-duration="7" data-track-index="0">
+        <div class="ground yellow"></div>
+        <div id="s8-title" class="title" style="left:160px; top:96px; width:1600px; font-size:80px;">
+          <span class="num" style="background:var(--ink); color:var(--yellow); display:inline-flex; vertical-align:middle; margin-right:28px;">4</span>Pregúntale, sin enseñar tus nombres
+        </div>
+        <div id="s8-q" class="bubble" style="left:160px; top:290px; white-space:nowrap; background:var(--paper);">
+          <div class="tag">Tu pregunta</div>¿Por qué <span style="text-decoration:underline">atm-switch.example</span> va primero?
+        </div>
+        <div id="s8-arrow" style="position:absolute; left:220px; top:500px; font-size:100px; font-weight:900;">↓</div>
+        <div id="s8-out" class="bubble" style="left:160px; top:640px; white-space:nowrap; background:var(--ink); color:var(--paper);">
+          <div class="tag">Lo que sale hacia la IA</div>¿Por qué <span style="color:var(--yellow)">machine_1</span> va primero?
+        </div>
+        <div id="s8-note" data-hold class="body" style="left:160px; top:930px; font-size:36px; color:#3a382f;">Opcional. Tú ves lo que sale, y pones un límite de gasto.</div>
+      </div>
+
+      <!-- 9 · Claims, one at a time -->
+      <div id="s9" class="scene clip" data-start="54" data-duration="7" data-track-index="0">
+        <div class="ground ink"></div>
+        <div id="s9-a" class="title" style="left:160px; top:420px; width:1600px; font-size:120px; color:var(--paper);">Sin sorpresas el día del <span style="color:var(--yellow)">cambio</span></div>
+        <div id="s9-b" class="title" style="left:160px; top:420px; width:1600px; font-size:120px; color:var(--paper); opacity:0;">Tus datos se quedan en <span style="color:var(--yellow)">tu ordenador</span></div>
+        <div id="s9-c" class="title" style="left:160px; top:420px; width:1600px; font-size:120px; color:var(--paper); opacity:0;">Gratis y de <span style="color:var(--yellow)">código abierto</span></div>
+      </div>
+
+      <!-- 10 · End card -->
+      <div id="s10" class="scene clip" data-start="61" data-duration="5" data-track-index="0">
+        <div class="ground yellow"></div>
+        <svg id="s10-lock" class="lock" viewBox="0 0 100 120" style="left:430px; top:280px; width:220px; height:264px;">
+          <path id="s10-shackle" d="M28 56 V36 a22 22 0 0 1 44 0 V56" fill="none" stroke="#14140f" stroke-width="11" />
+          <rect x="12" y="52" width="76" height="60" rx="10" fill="#14140f" />
+          <circle cx="50" cy="78" r="7" fill="#ffd60a" /><rect x="46.5" y="80" width="7" height="16" rx="3" fill="#ffd60a" />
+        </svg>
+        <div id="s10-name-wrap" style="position:absolute; left:690px; top:300px; height:230px; width:900px; overflow:hidden;">
+          <div id="s10-name" class="title" style="left:0; top:0; font-size:190px; letter-spacing:-0.04em;">Twinlock</div>
+        </div>
+        <div id="s10-cta" style="position:absolute; left:360px; width:1200px; text-align:center; white-space:nowrap; top:640px; background:var(--ink); color:var(--yellow); border-radius:20px; padding:28px 44px; font-weight:900; font-size:46px;">
+          Prueba la demo · rxberto.github.io/twinlock
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // Static layout built once, before the timeline (no randomness, no clock).
+      const grid = document.getElementById("s1-grid");
+      const LOCK = '<path d="M28 56 V36 a22 22 0 0 1 44 0 V56" fill="none" stroke="#14140f" stroke-width="11"/><rect x="12" y="52" width="76" height="60" rx="10" fill="#14140f"/>';
+      for (let r = 0; r < 4; r++) for (let c = 0; c < 16; c++) {
+        const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        s.setAttribute("viewBox", "0 0 100 120"); s.setAttribute("class", "lock s1-lock");
+        s.style.left = c * 100 + "px"; s.style.top = r * 130 + "px"; s.style.width = "72px"; s.style.height = "86px";
+        s.innerHTML = LOCK; grid.appendChild(s);
+      }
+      // twinlock plan --budget 10 on the example bank: 5 waves, task kinds in order.
+      const WAVES = [
+        Array(10).fill("server"),
+        ["client","client","server","server","server","server","client","client","client","client"],
+        Array(10).fill("client"),
+        Array(10).fill("client"),
+        ["client","client","server","check","check"],
+      ];
+      const cols = document.getElementById("s7-cols");
+      WAVES.forEach((w, i) => {
+        const col = document.createElement("div");
+        col.className = "col"; col.style.left = 160 + i * 330 + "px";
+        col.innerHTML = `<h3>Oleada ${i + 1}</h3>` + w.map((k) => `<div class="blk ${k} s7-blk"></div>`).join("");
+        cols.appendChild(col);
+      });
+
+      const tl = gsap.timeline({ paused: true });
+      const words = (sel, at, gap = 0.07) =>
+        tl.fromTo(sel, { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.16, stagger: gap, ease: "power2.out" }, at);
+
+      // 1 — title is there on frame 0; the locks fill the wall
+      tl.fromTo(".s1-lock", { opacity: 0, scale: 0.5 }, { opacity: 1, scale: 1, duration: 0.5, ease: "expo.out", stagger: { each: 0.025, from: "start" } }, 0.3);
+      tl.to(".s1-lock:nth-child(3n+2) path", { y: -10, attr: { stroke: "#b3261e" }, duration: 0.3, stagger: 0.04, ease: "back.out(2)" }, 2.6);
+      tl.to(".s1-lock:nth-child(3n+2) rect", { attr: { fill: "#b3261e" }, duration: 0.3, stagger: 0.04 }, 2.6);
+      tl.to("#s1-title", { opacity: 0, filter: "blur(8px)", duration: 0.2, ease: "power3.in" }, 5.7);
+
+      // 2 — one lock, then it opens and turns red
+      tl.fromTo("#s2-lock", { scale: 0.7, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.6, ease: "expo.out" }, 6.0);
+      words("#s2-title .w", 6.5);
+      tl.fromTo("#s2-shackle", { y: 0 }, { y: -18, duration: 0.35, ease: "back.out(2)" }, 8.0);
+      tl.to("#s2-body", { attr: { fill: "#b3261e" }, duration: 0.25 }, 8.0);
+      tl.to("#s2-shackle", { attr: { stroke: "#b3261e" }, duration: 0.25 }, 8.0);
+      tl.fromTo("#s2-sub", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2 }, 9.0);
+
+      // 3 — small old lock passes, big new one gets stuck, the cash machine goes red
+      tl.fromTo("#s3-small", { x: 0 }, { x: 980, duration: 1.6, ease: "power2.inOut" }, 12.4);
+      tl.to("#s3-small", { opacity: 0, duration: 0.2 }, 13.9);
+      tl.fromTo("#s3-big", { x: -300 }, { x: 180, duration: 1.0, ease: "power2.in" }, 14.4);
+      tl.to("#s3-big", { x: 150, duration: 0.12, ease: "power2.out" }, 15.4);
+      tl.to("#s3-big", { x: 168, duration: 0.1 }, 15.52);
+      tl.to("#s3-big", { x: 160, duration: 0.1 }, 15.62);
+      tl.to("#s3-title", { opacity: 0, filter: "blur(8px)", duration: 0.2 }, 15.7);
+      tl.fromTo("#s3-title2", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2 }, 15.9);
+      tl.to("#s3-screen", { backgroundColor: "#b3261e", duration: 0.2 }, 16.0);
+      tl.fromTo("#s3-x", { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2)" }, 16.1);
+
+      // 4 — the name
+      tl.fromTo("#s4-lock", { y: -500 }, { y: 0, duration: 0.7, ease: "back.out(1.3)" }, 20.0);
+      tl.fromTo("#s4-name", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.6, ease: "expo.out" }, 20.5);
+      tl.fromTo("#s4-sub", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.25 }, 21.4);
+
+      // 5 — the map, push to its headline
+      tl.fromTo("#s5-band", { y: 200 }, { y: 0, duration: 0.5, ease: "expo.out" }, 26.2);
+      tl.fromTo("#s5-cam", { scale: 1, transformOrigin: "0% 0%" }, { scale: 1.45, duration: 1.4, ease: "power2.inOut" }, 27.4);
+      tl.to("#s5-cam", { scale: 1, duration: 1.2, ease: "power2.inOut" }, 30.6);
+
+      // 6 — the what-if table, the broken row marked
+      tl.fromTo("#s6-band", { y: 200 }, { y: 0, duration: 0.5, ease: "expo.out" }, 33.2);
+      tl.fromTo("#s6-mark", { opacity: 0, scale: 1.08 }, { opacity: 1, scale: 1, duration: 0.35, ease: "expo.out" }, 34.4);
+      tl.fromTo("#s6-cam", { scale: 1, transformOrigin: "35% 18%" }, { scale: 1.35, duration: 1.3, ease: "power2.inOut" }, 35.0);
+
+      tl.fromTo("#s6-unk", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 36.6);
+      // 7 — waves fill
+      words("#s7-title", 40.1);
+      tl.fromTo(".col h3", { opacity: 0 }, { opacity: 1, duration: 0.2, stagger: 0.08 }, 40.5);
+      tl.fromTo(".s7-blk", { opacity: 0, scaleX: 0, transformOrigin: "0% 50%" }, { opacity: 1, scaleX: 1, duration: 0.25, ease: "expo.out", stagger: 0.05 }, 41.0);
+      tl.fromTo("#s7-legend", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 43.4);
+
+      // 8 — the question leaves with a pseudonym
+      words("#s8-title", 47.1);
+      tl.fromTo("#s8-q", { opacity: 0, x: -40 }, { opacity: 1, x: 0, duration: 0.5, ease: "expo.out" }, 47.7);
+      tl.fromTo("#s8-arrow", { opacity: 0, y: -30 }, { opacity: 1, y: 0, duration: 0.3, ease: "expo.out" }, 49.0);
+      tl.fromTo("#s8-out", { opacity: 0, x: -40 }, { opacity: 1, x: 0, duration: 0.5, ease: "expo.out" }, 49.2);
+      tl.fromTo("#s8-note", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 50.4);
+
+      // 9 — three claims, one after another
+      tl.fromTo("#s9-a", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2 }, 54.0);
+      tl.to("#s9-a", { opacity: 0, filter: "blur(8px)", duration: 0.15 }, 56.2);
+      tl.fromTo("#s9-b", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2 }, 56.35);
+      tl.to("#s9-b", { opacity: 0, filter: "blur(8px)", duration: 0.15 }, 58.6);
+      tl.fromTo("#s9-c", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2 }, 58.75);
+
+      // 10 — the lock drops in and closes; the name wipes in; the call to action holds
+      tl.fromTo("#s10-lock", { y: -600 }, { y: 0, duration: 0.7, ease: "back.out(1.2)" }, 61.0);
+      tl.fromTo("#s10-shackle", { y: -18 }, { y: 0, duration: 0.25, ease: "power3.in" }, 61.8);
+      tl.fromTo("#s10-name", { x: -900 }, { x: 0, duration: 0.6, ease: "expo.out" }, 62.0);
+      tl.fromTo("#s10-cta", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.4, ease: "expo.out" }, 62.7);
+      tl.set({}, {}, 66.0);
+
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

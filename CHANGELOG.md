@@ -13,6 +13,7 @@ All notable changes to Twinlock are documented here. The format follows [Keep a 
 - `twinlock mcp`: a read-only Model Context Protocol server over stdio with six tools (summary, list_connections, get_connection, simulate_change, migration_plan, compare_dates), for any assistant on the same machine.
 - `twinlock ask` and `twinlock ui --chat` (an "Ask" page): questions answered by Claude through the same read-only tools, with your own Anthropic credentials. Off by default. Every address and name is pseudonymised before it leaves the machine, and you can see the question as it will be sent and every request as it was sent. Each conversation has a spending cap; the cost of each answer is shown; figures that no tool gave are flagged.
 - `make evals`: twenty questions about the example bank, with a server named like an instruction, a money cap and the cost per question. It spends money, so it never runs in CI.
+- A one-minute video in Spanish for people who decide without reading code ([docs/assets/twinlock-explained-es.mp4](docs/assets/twinlock-explained-es.mp4)), linked from both READMEs. Its screens are the Spanish demo's and its figures the example bank's.
 - New optional extra `agent` (`mcp`, MIT; `anthropic`, Apache-2.0). [docs/agent.md](docs/agent.md) explains all three.
 
 ## [0.7.0] - 2026-12-08
