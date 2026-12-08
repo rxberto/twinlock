@@ -1,0 +1,113 @@
+{
+ "what": "machine learning against the simulator's formula, leave one link profile out",
+ "runs": 48,
+ "profiles": [
+  "4g",
+  "5g",
+  "adsl",
+  "cal-far",
+  "cal-lossy",
+  "cal-narrow",
+  "cal-near",
+  "fibre",
+  "geo",
+  "internet",
+  "iot_satellite",
+  "leo"
+ ],
+ "needed": 0.1,
+ "errors": {
+  "formula": {
+   "mean": 0.0834,
+   "median": 0.0978,
+   "max": 0.1432
+  },
+  "ridge": {
+   "mean": 0.038,
+   "median": 0.0329,
+   "max": 0.0842
+  },
+  "trees": {
+   "mean": 0.0161,
+   "median": 0.0114,
+   "max": 0.06
+  }
+ },
+ "gain": {
+  "ridge": 0.5444,
+  "trees": 0.807
+ },
+ "published": "ridge",
+ "per_profile": {
+  "4g": {
+   "formula": 0.1006,
+   "ridge": 0.0113,
+   "trees": 0.0108
+  },
+  "5g": {
+   "formula": 0.1277,
+   "ridge": 0.0352,
+   "trees": 0.0046
+  },
+  "adsl": {
+   "formula": 0.091,
+   "ridge": 0.0349,
+   "trees": 0.0249
+  },
+  "cal-far": {
+   "formula": 0.0232,
+   "ridge": 0.0248,
+   "trees": 0.0037
+  },
+  "cal-lossy": {
+   "formula": 0.0798,
+   "ridge": 0.0568,
+   "trees": 0.0116
+  },
+  "cal-narrow": {
+   "formula": 0.047,
+   "ridge": 0.0327,
+   "trees": 0.026
+  },
+  "cal-near": {
+   "formula": 0.1174,
+   "ridge": 0.017,
+   "trees": 0.0091
+  },
+  "fibre": {
+   "formula": 0.1162,
+   "ridge": 0.0365,
+   "trees": 0.0195
+  },
+  "geo": {
+   "formula": 0.0085,
+   "ridge": 0.0692,
+   "trees": 0.0555
+  },
+  "internet": {
+   "formula": 0.1289,
+   "ridge": 0.0334,
+   "trees": 0.0089
+  },
+  "iot_satellite": {
+   "formula": 0.0355,
+   "ridge": 0.0802,
+   "trees": 0.0132
+  },
+  "leo": {
+   "formula": 0.1245,
+   "ridge": 0.0237,
+   "trees": 0.0059
+  }
+ },
+ "range": {
+  "rtt_ms": [
+   10,
+   1000
+  ],
+  "loss": [
+   0.0,
+   0.01
+  ]
+ }
+}

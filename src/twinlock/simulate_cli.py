@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Any, cast
 from twinlock.adapters.report import safe
 
 if TYPE_CHECKING:
-    from twinlock.core.links import Links
+    from twinlock.core.links import Links, Profile
     from twinlock.core.simulate import Change, Outcome, Verdict
 
 
@@ -38,6 +38,9 @@ def add_parser(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") 
     p.add_argument("--kind", help="with --profile: kind of machine (its timeout, e.g. atm)")
     p.add_argument("--links", type=Path, help="link profiles file (see examples/links.toml)")
     p.add_argument("--seed", type=int, default=0, help="seed of the random losses (default 0)")
+    p.add_argument("--learned", action="store_true",
+                   help="with --profile: also show the time corrected by the learned model "
+                        "(docs/simulator/learning.md); verdicts still use the formula")  # fmt: skip
     p.add_argument("--json", action="store_true", help="print JSON")
 
 
@@ -131,6 +134,27 @@ def _links(path: Path | None) -> "Links":
         raise LinksError(f"{path}: {err}") from err
 
 
+def _learned(profile: "Profile", v: "Verdict") -> dict[str, float] | None:
+    from twinlock.adapters.learned_model import published
+
+    model = published()
+    if model is None or v.today is None or v.after is None:
+        return None
+    out: dict[str, float] = {"validation_mean_error": model.validation_mean_error}
+    for name, o in (("today_ms", v.today), ("after_ms", v.after)):
+        if math.isinf(o.median_ms):
+            return None
+        factor = model.factor(profile, o.bytes_up, o.bytes_down)
+        if factor is None:
+            return None
+        out[name] = round(o.median_ms * factor, 1)
+    return out
+
+
+def _shown(ms: float) -> str:
+    return f"{ms / 1000:.2f} s" if ms >= 1000 else f"{ms:.0f} ms"
+
+
 def _ms(o: "Outcome | None") -> str:
     if o is None or math.isinf(o.median_ms):
         return "-"
@@ -152,8 +176,12 @@ def _run(args: argparse.Namespace) -> int:
             return 2
         v = compare(links, profile, change, kind=args.kind,
                     split_hello_dropped=args.split_hellos_dropped, seed=args.seed)  # fmt: skip
+        learned = _learned(profile, v) if args.learned else None
         if args.json:
-            print(json.dumps(_verdict_json(v, profile.name, args.kind, title), indent=1))
+            out = _verdict_json(v, profile.name, args.kind, title)
+            if args.learned:
+                out["learned"] = learned
+            print(json.dumps(out, indent=1))
             return 0
         print(f"Change: {title}")
         print(f"Link: {profile.name} ({profile.description})")
@@ -161,6 +189,15 @@ def _run(args: argparse.Namespace) -> int:
             source = f": {value.source}" if value.source else ""
             print(f"  {name} = {value.value:g} ({value.origin}{safe(source)})")
         print(f"Today: {_ms(v.today)}   After: {_ms(v.after)}   (modelled)")
+        if args.learned:
+            if learned is None:
+                print("Learned correction: none for this link (outside the links it learned "
+                      "from, or no model published)")  # fmt: skip
+            else:
+                print(f"Learned correction: today {_shown(learned['today_ms'])}, after "
+                      f"{_shown(learned['after_ms'])} (modelled; mean error on unseen links "
+                      f"{learned['validation_mean_error']:.1%}; "
+                      "the verdict uses the formula)")  # fmt: skip
         print(f"Result: {v.result.upper()}: {CAUSES.get(v.cause, v.cause)}")
         return 0
     return _twin(args, links, change, title)

@@ -135,3 +135,18 @@ Una entrada por decisión que no se deduzca del código: qué se decidió, por q
   - el servidor de claves rechaza repetir un `key_ID`, que lo recoja el mismo servidor que lo dio, `size: 0` y las extensiones;
   - un geoestacionario bajo el horizonte sale "sin enlace".
 - **La postura de la NSA.** `docs/quantum.md` resume su postura sin citarla entre comillas, porque su página no se pudo leer directamente (respondía 403). Las citas del NCSC y de ANSSI sí se leyeron en sus páginas.
+
+**60. Plan de migración sin IA.** `twinlock plan` reparte en oleadas el paso al intercambio de claves híbrido (lo primero que recomiendan todas las agencias).
+- **Servidores antes que sus clientes.** Un servidor que ofrece el híbrido no rompe a ningún cliente: los que no lo ofrecen siguen con el clásico. En cambio, el cambio de un cliente solo surte efecto cuando su servidor ya lo ofrece.
+- **Los enlaces que el simulador dice que se rompen** se arreglan antes del extremo que cambia el último. Los que dice "no se sabe" se revisan antes, por la regla de no dar nada por seguro.
+- **Dentro de lo que está listo, primero lo de más prioridad,** según la puntuación del gemelo.
+- **El presupuesto son tareas por oleada:** supuesto, lo pone el usuario (por defecto 10). No se modela cuánto cuesta cada tarea.
+- **Prueba:** 100 redes al azar con semilla fija.
+
+**61. Aprendizaje automático: se publica el modelo lineal.** scikit-learn (BSD-3-Clause, compatible con Apache 2.0) va solo en el grupo `ml`: lo usa `scripts/learning.py` y nunca se instala para usar Twinlock.
+- **Cómo se validó:** se deja fuera un perfil de enlace cada vez (12 veces).
+- **Resultado:** la corrección lineal sobre la fórmula baja el error medio del 8,3 % al 3,8 % (54 % menos), por encima del 10 % que se exigía. Así que se publica, en JSON (nada de pickle), y se aplica con aritmética en `core/learned.py`.
+- **Lo que no cambia:** la fórmula sigue decidiendo los veredictos, con su margen del 15 %. La corrección solo se enseña al lado, con `--learned`, y solo dentro del rango de enlaces de los que aprendió.
+- **Dónde no conviene:** en los enlaces largos (geo, satélite de banda estrecha) el modelo lineal empeora a la fórmula, y la ficha lo dice.
+- **Los árboles:** mejoran aún más (80 %), pero solo se pueden guardar en formatos que ejecutan código al abrirse, así que no se publican.
+- **Fallos:** ninguna ejecución del laboratorio falló, así que no hay nada que aprender sobre fallos.

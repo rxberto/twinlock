@@ -50,6 +50,8 @@ dev = [
     "ruff>=0.17",
     "uvicorn>=0.38",
 ]
+# Only for scripts/learning.py (the model-versus-formula comparison); never at run time.
+ml = ["scikit-learn>=1.8,<2"]
 
 [build-system]
 requires = ["hatchling>=1.27"]
@@ -85,6 +87,11 @@ ignore_missing_imports = true
 [[tool.mypy.overrides]]
 # sgp4 ships no type information; core/orbits.py wraps it and converts to floats.
 module = ["sgp4", "sgp4.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# scikit-learn is only in the `ml` group (scripts/learning.py) and ships no types.
+module = ["sklearn", "sklearn.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
