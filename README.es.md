@@ -58,7 +58,7 @@ La captura nunca sale de tu ordenador. Paso a paso, con qué mirar en cada uno: 
 - **Plan:** la migración por oleadas, primero los servidores, sin IA.
 - **Preguntar:** tus preguntas con tus palabras, desde cualquier asistente de IA o con Claude, con todos los nombres cambiados por seudónimos, solo si lo enciendes.
 
-Cada orden, con imágenes: [orden a orden](docs/guide/commands.es.md). Cómo funciona cada parte y cómo se prueba: [cómo funciona](docs/guide/how-it-works.es.md).
+Cada orden, con imágenes: [orden a orden](docs/guide/commands.es.md). Cómo funciona cada parte y cómo se prueba: [cómo funciona](docs/guide/how-it-works.es.md). Junto a Zeek y tshark con las mismas capturas: [la comparación](docs/comparison/README.es.md).
 
 ## Explicado fácil
 
