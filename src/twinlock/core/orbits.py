@@ -159,7 +159,7 @@ def parse(text: str, source: str = "") -> Stored:
         if line.startswith("1 ") and i + 1 < len(lines) and lines[i + 1].startswith("2 "):
             try:
                 satellites.append(Satellite.from_tle(name or line[2:7].strip(), line, lines[i + 1]))
-            except (ValueError, IndexError) as err:
+            except (ValueError, IndexError, OverflowError) as err:
                 raise OrbitsError(f"{source}: bad element set near {name!r}: {err}") from None
             name = ""
             i += 2

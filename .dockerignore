@@ -1,0 +1,14 @@
+**
+!pyproject.toml
+!uv.lock
+!README.md
+!LICENSE
+!src/**
+!web/**
+!docs/assets/social-preview.png
+web/node_modules
+web/dist-demo
+web/test-results
+web/playwright-report
+src/twinlock/ui
+**/__pycache__

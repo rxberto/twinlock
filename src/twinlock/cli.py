@@ -85,6 +85,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     twin_cli.add_parser(commands)
     twin_cli.add_ui_parser(commands)
+    twin_cli.add_demo_parser(commands)
     from twinlock import simulate_cli
 
     simulate_cli.add_parser(commands)
@@ -110,7 +111,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _probe(args)
     if args.command in ("report", "cbom"):
         return _inventory(args)
-    if args.command in ("twin", "ui"):
+    if args.command in ("twin", "ui", "demo"):
         from twinlock import twin_cli
 
         return twin_cli.run(args)

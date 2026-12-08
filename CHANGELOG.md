@@ -4,6 +4,32 @@ All notable changes to Twinlock are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-08
+
+The launch: Twinlock can be installed with one command, its releases are signed, and it has been through an hour of hostile inputs, a 1 GB capture and a dependency audit.
+
+### Added
+
+- `twinlock demo`: the example bank in your browser, from your own computer, with nothing to set up (`uvx twinlock demo`). Kept in a temporary folder that is removed when it stops.
+- Releases to PyPI through Trusted Publishing (no stored password), every file signed with Sigstore and with its build provenance, and a container image on `ghcr.io/rxberto/twinlock` (command line only, as an unprivileged user, base images pinned by digest). Each release carries Twinlock's own SBOM (its dependencies) and CBOM ([its cryptography](docs/security/twinlock.cbom.json), which a test keeps in step with the code). How to check them: [docs/deploy.md](docs/deploy.md#checking-a-release).
+- `scripts/fuzz.py` (`make fuzz`): hostile inputs on every way in (captures, probe files, every configuration file, the protocol readers, the local API), 30 minutes every week in CI. Before this release it ran for an hour and found three crashes, all fixed.
+- Guides in English and Spanish: [the first five minutes](docs/guide/first-5-minutes.md), [every command](docs/guide/commands.md), [how it works](docs/guide/how-it-works.md), and [security and privacy](docs/security/faq.md), for the questions a security officer asks first.
+- [A comparison with Zeek and tshark](docs/comparison/README.md) on the same 74 reference captures, with its caveats first, run again with `make compare`.
+- [A page for organisations](docs/enterprise.md), with the example bank as a case and a first week, and launch drafts in `docs/launch`.
+- CI: a dependency audit of every Python and web dependency (pip-audit, npm audit), every command of the README run on Ubuntu and macOS from a clean install, and a dry run of the release whenever the packaging changes.
+
+### Changed
+
+- The interface (FastAPI and Uvicorn) is now part of the base install; `twinlock[api]` still installs, and installs nothing more.
+- The README starts with `uvx twinlock demo` and the five commands for your own network; the detail moved to the guides.
+
+### Fixed
+
+- A capture with a packet dated after the year 9999 stopped the twin with an error trace; it is now a clean error.
+- An orbit file with an impossible date stopped `twinlock satellite` with an error trace; it is now a clean error.
+- A learned model file with absurd numbers made `simulate --learned` crash; such a correction is now "not known".
+- The leak test now also searches the twin file for key material.
+
 ## [0.8.0] - 2026-12-08
 
 ### Added
@@ -115,7 +141,9 @@ All notable changes to Twinlock are documented here. The format follows [Keep a 
 - README in English and Spanish, each with a plain-words explanation and a detailed one.
 - Contributing guide, security policy with private reporting, code of conduct, issue templates and citation file.
 
-[Unreleased]: https://github.com/rxberto/twinlock/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/rxberto/twinlock/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/rxberto/twinlock/compare/v0.8.0...v1.0.0
+[0.8.0]: https://github.com/rxberto/twinlock/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/rxberto/twinlock/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/rxberto/twinlock/releases/tag/v0.6.0
 [0.5.0]: https://github.com/rxberto/twinlock/releases/tag/v0.5.0

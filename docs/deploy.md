@@ -32,11 +32,33 @@ git log --format='%an <%ae>%n%cn <%ce>%n%B' origin/main..HEAD | grep -iE 'claude
 
 ## Publishing a version
 
-Only once the phase's pull request is in `main`:
+Only once the phase's pull request is in `main`. Creating the release is the only manual step; `.github/workflows/release.yml` does the rest and cannot start on its own.
 
 1. Take the notes for the version from `CHANGELOG.md`.
-2. `gh release create vX.Y.0 --target main --title "vX.Y.0: <public name>" --notes-file <notes>`
-3. In `docs/plan/ESTADO.md`, on the next phase's branch, mark the phase "hecha" and run `python3 scripts/repo_status.py`.
+2. `gh release create vX.Y.Z --target main --title "vX.Y.Z: <public name>" --notes-file <notes>`
+3. The release workflow then checks that the tag matches `pyproject.toml`, builds the interface, the wheel and the source archive, installs the wheel alone and runs it, writes Twinlock's own SBOM (dependencies) and CBOM (its cryptography), signs every file with Sigstore and attaches the files, signatures and provenance to the release, publishes to PyPI and pushes the image to `ghcr.io/rxberto/twinlock`.
+4. In `docs/plan/ESTADO.md`, on the next phase's branch, mark the phase "hecha" and run `python3 scripts/repo_status.py`.
+
+To build and check all of it without publishing anything: Actions > Release > Run workflow.
+
+### Before the first PyPI release (once)
+
+PyPI is reached with **Trusted Publishing**: no password or token is stored in GitHub. PyPI trusts this one workflow of this one repository instead.
+
+1. On [pypi.org](https://pypi.org), signed in, go to *Your account > Publishing > Add a new pending publisher* and fill in: PyPI project name `twinlock`, owner `rxberto`, repository `twinlock`, workflow `release.yml`, environment `pypi`. (The name `twinlock` was free on 8 December 2026.)
+2. On GitHub, *Settings > Environments > New environment* `pypi`. Under *Deployment protection rules*, tick *Required reviewers* and add yourself: every upload to PyPI then waits for your click.
+3. Run `./scripts/configure_github.sh` again, so the release's actions are allowed.
+4. After the first release: on GitHub, *Packages > twinlock > Package settings > Change visibility > Public*. A package first pushed to ghcr.io from a personal account is private, and `docker run ghcr.io/rxberto/twinlock` would fail for everyone else.
+
+A version published on PyPI cannot be published again with other content, even if it is deleted, so check the dry run first.
+
+### Checking a release
+
+```bash
+pip download twinlock==X.Y.Z --no-deps -d check/ && cd check
+gh attestation verify twinlock-X.Y.Z-py3-none-any.whl --repo rxberto/twinlock
+gh attestation verify oci://ghcr.io/rxberto/twinlock:X.Y.Z --repo rxberto/twinlock
+```
 
 ## Repository settings that are done by hand
 

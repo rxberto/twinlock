@@ -98,6 +98,58 @@ jobs:
       - name: Lab against the model
         run: uv run --locked pytest -q --tb=short tests/integration/test_lab.py -rs
 
+  readme:
+    # Phase 9: every command the README and the first-five-minutes guide show
+    # runs here, from a fresh folder and a fresh virtual environment.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    name: readme commands (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.11.32"
+          python-version: "3.12"
+          enable-cache: false
+      - name: The wheel a release would publish
+        run: |
+          node --version
+          make setup web
+          uv build -o dist  # as the release does: the wheel is built from the source archive
+      - name: Every command of the README
+        run: uv run --locked python scripts/readme_commands.py --wheel dist/*.whl
+
+  audit:
+    # Known vulnerabilities in every dependency, Python and web, on every change.
+    # pip-audit (Apache 2.0, by PyPA) asks the PyPI and OSV databases about the
+    # exact versions in uv.lock; npm audit does the same for web/package-lock.json.
+    name: dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.11.32"
+          python-version: "3.12"
+          enable-cache: false
+      - name: Python dependencies (pip-audit)
+        run: |
+          uv export --locked --no-hashes --all-extras --all-groups --no-emit-project \
+            --format requirements.txt -q > "$RUNNER_TEMP/requirements.txt"
+          uvx pip-audit==2.10.1 -r "$RUNNER_TEMP/requirements.txt" --no-deps --disable-pip \
+            --progress-spinner off
+      - name: Web dependencies (npm audit)
+        run: npm --prefix web audit --audit-level=low
+
   repo-status:
     name: repo status
     runs-on: ubuntu-latest

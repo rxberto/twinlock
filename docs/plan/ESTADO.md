@@ -9,10 +9,10 @@ Estados posibles: pendiente, en curso, en revisión, hecha.
 | 3 | Inventario | Inventory | hecha | 0.3.0 |
 | 4 | Gemelo | Twin | hecha | 0.4.0 |
 | 5 | Interfaz | Interface | hecha | 0.5.0 |
-| 6 | Simulador | Simulator | en revisión | 0.6.0 |
-| 7 | Satélites y cuántica | Satellites and quantum | en revisión | 0.7.0 |
-| 8 | Aprendizaje y agente | Learning and agent | en revisión | 0.8.0 |
-| 9 | Lanzamiento | Launch | pendiente | 1.0.0 |
+| 6 | Simulador | Simulator | hecha | 0.6.0 |
+| 7 | Satélites y cuántica | Satellites and quantum | hecha | 0.7.0 |
+| 8 | Aprendizaje y agente | Learning and agent | hecha | 0.8.0 |
+| 9 | Lanzamiento | Launch | en revisión | 1.0.0 |
 
 ## Avisos para la próxima sesión
 
@@ -27,16 +27,23 @@ Estados posibles: pendiente, en curso, en revisión, hecha.
 - GitHub Pages activado el 8 dic 2026 desde la rama `gh-pages`; descripción, web, temas y Discussions del repo puestos.
 - Roberto: volver a ejecutar `scripts/configure_github.sh` para que la regla de `main` exija también las comprobaciones nuevas (`interface (browser tests)` y `analyze (javascript-typescript)`).
 
+- **Parada obligatoria de la fase 9: publicar es cosa de Roberto.** Nada se ha publicado en PyPI ni se ha creado la versión 1.0.0. Cuando estén fusionados los PR #7 a #10, en este orden:
+  1. Una vez: el "pending publisher" en PyPI y el entorno `pypi` en GitHub, con Roberto como revisor obligatorio (`docs/deploy.md`, "Before the first PyPI release").
+  2. Volver a ejecutar `scripts/configure_github.sh`: permite las acciones nuevas de la publicación (pypa, sigstore, docker) y exige las comprobaciones nuevas (`dependency audit`, `readme commands`). Sin esto, el flujo de publicación no arranca.
+  3. Actions > Release > Run workflow (prueba sin publicar) y, si sale verde, `gh release create v1.0.0 --target main --title "v1.0.0: Launch" --notes-file <notas del CHANGELOG>`.
+  4. Hacer pública la imagen en ghcr.io (la primera vez sale privada; `docs/deploy.md`, paso 4). Desde un ordenador limpio: `uvx twinlock demo` y `docker run --rm ghcr.io/rxberto/twinlock --version`. Después, los borradores de `docs/launch/` (Show HN, LinkedIn, cinco issues).
+- **OpenSSF Scorecard: 6,5 el 8 dic 2026; el criterio pide 7.** No se puede llegar desde aquí. Sube sola al fusionar y publicar: "Packaging" (hay flujo de publicación), "Signed-Releases" (la 1.0 lleva firmas de Sigstore) y "Fuzzing" puede contar el fuzzer semanal. Depende de Roberto: "Branch-Protection" (`scripts/configure_github.sh`), "Code-Review" (que los cambios entren por PR revisados) y, si quiere, la insignia de buenas prácticas de OpenSSF (bestpractices.dev, un formulario). Mirar la puntuación una semana después de publicar.
+
 ## Para después
 
-- Fase 9: además de la revisión de seguridad de la fase, **recomendar a Roberto una auditoría externa** (una empresa especializada) antes de que un banco lo use en serio. Nadie puede prometer cero vulnerabilidades; una mirada de fuera es lo que da confianza a quien compra.
-- Vídeo de un minuto para quien decide (`docs/assets/twinlock-explained-es.mp4`, fuente en `docs/video/`): rehacerlo si cambian las cifras del banco de ejemplo o las pantallas de la demo; en la fase 9, valorar una versión en inglés, otra vertical para el móvil y música (necesita cuenta de HeyGen, gratuita). Sirve como base del GIF de 30 s.
+- **Recomendado a Roberto (fase 9): una auditoría externa** (una empresa especializada) antes de que un banco lo use en serio. Nadie puede prometer cero vulnerabilidades; una mirada de fuera es lo que da confianza a quien compra.
+- Vídeo de un minuto para quien decide (`docs/assets/twinlock-explained-es.mp4`, fuente en `docs/video/`): rehacerlo si cambian las cifras del banco de ejemplo o las pantallas de la demo; en la fase 9, valorar una versión en inglés, otra vertical para el móvil y música (necesita cuenta de HeyGen, gratuita). El GIF de 30 s (`docs/assets/twinlock-30s.gif`) sale de él.
 - Roberto: las 20 preguntas de evaluación del chat (`make evals`) **no se han pasado**, porque gastan dinero de tu cuenta de Anthropic (como mucho 5 $; con `EVALS_CAP=2 make evals`, 2 $). Cuando quieras: `ant auth login` (o `ANTHROPIC_API_KEY`) y `make evals`. Tiene que acertar al menos 18 de 20; escribe el coste de cada pregunta. Si falla, mira las preguntas marcadas FAIL.
 - Chat: una página del plan de migración en la interfaz (hoy, solo en la línea de órdenes y en la API).
 - Chat: guardar conversaciones entre arranques (hoy viven en memoria y se pierden al cerrar).
 - Aprendizaje: con más perfiles de laboratorio (sobre todo enlaces largos), repetir `scripts/learning.py`; hoy el modelo lineal empeora a la fórmula en geo y en satélite de banda estrecha.
 
-- Roberto: en el PR #8, CodeQL avisa de dos "datos privados en claro" en `src/twinlock/quantum_cli.py` (alertas 11 y 12). Son falsas alarmas: la orden imprime, en tu propia terminal, la distancia a un satélite geoestacionario calculada a partir del sitio que tú pusiste en tu archivo de alias, y nada sale del equipo. Para cerrarlas: Security → Code scanning → cada alerta → Dismiss → "False positive". Claude Code no tiene permiso para hacerlo.
+- Roberto: en el PR #8 (ya en `main`), CodeQL avisa de dos "datos privados en claro" en `src/twinlock/quantum_cli.py` (alertas 11 y 12). Son falsas alarmas: la orden imprime, en tu propia terminal, la distancia a un satélite geoestacionario calculada a partir del sitio que tú pusiste en tu archivo de alias, y nada sale del equipo. Para cerrarlas: Security → Code scanning → cada alerta → Dismiss → "False positive". Claude Code no tiene permiso para hacerlo.
 
 - Roberto: contrastar los campos del informe con la versión vigente de la hoja de ruta del CCN y la guía CCN-TEC 009 (desde la nube ccn.cni.es no responde; decisión 29).
 - Informe en inglés (`--lang en`): ahora solo hay español.
@@ -52,6 +59,7 @@ Estados posibles: pendiente, en curso, en revisión, hecha.
 - Gemelo: `twinlock twin forget` para borrar de verdad lo que ya no existe (hoy lo inactivo se queda con su historia) y una opción para borrar avistamientos anteriores a una fecha.
 - Gemelo: aplicar un archivo de alias nuevo a un gemelo ya hecho (hoy se aplica al importar; hay que importar de nuevo en otro archivo).
 - Gemelo: el banco de ejemplo tiene un tercer mes (diciembre) que solo usan las pruebas; `twinlock twin bench` importa octubre y noviembre.
+- Comparar la sonda con testssl.sh y sslyze, con servidores de configuración conocida en contenedores (decisión 68).
 - Rendimiento con muchas conexiones abiertas en segmentos pequeños: el revisor midió 11 s y 219 MB con 100 MB (dentro del límite de 300 MB, pero cerca).
 - Interfaz: el informe que enseña está solo en español; la ficha muestra la cuenta de la prioridad en inglés (viene de la API). Traducir cuando exista el informe en inglés.
 - Interfaz: en el móvil el mapa se ve en pequeño y se desplaza de lado; un mapa propio para pantallas estrechas sería mejor.

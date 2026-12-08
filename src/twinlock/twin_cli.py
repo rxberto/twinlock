@@ -73,7 +73,7 @@ def add_ui_parser(commands: "argparse._SubParsersAction[argparse.ArgumentParser]
         help="open the twin in your browser (127.0.0.1 only)",
         description=(
             "Serves the interface and the twin's API on 127.0.0.1 and opens your browser. "
-            "Nothing leaves this machine. Needs: pip install twinlock[api]."
+            "Nothing leaves this machine."
         ),
     )
     ui.add_argument("--db", type=Path, default=DEFAULT_DB, help="twin file (default twin.db)")
@@ -98,6 +98,41 @@ def add_ui_parser(commands: "argparse._SubParsersAction[argparse.ArgumentParser]
 
 
 UI_STATIC = Path(__file__).parent / "ui"
+
+
+def add_demo_parser(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
+    demo = commands.add_parser(
+        "demo",
+        help="see Twinlock at work on an example bank, in your browser (nothing to set up)",
+        description=(
+            "Builds an invented bank of about 200 machines over two months in a temporary "
+            "folder and opens it in the interface on 127.0.0.1. Nothing leaves this machine, "
+            "and nothing is kept when you stop it (Ctrl-C)."
+        ),
+    )
+    demo.add_argument("--port", type=int, default=DEFAULT_PORT, help="port on 127.0.0.1")
+    demo.add_argument("--no-browser", action="store_true", help="do not open the browser")
+
+
+def _demo(args: argparse.Namespace) -> int:
+    import tempfile
+
+    from twinlock import bench
+    from twinlock.adapters import api
+    from twinlock.adapters.store.twin_db import TwinError
+    from twinlock.core.priority import parse_weights
+    from twinlock.core.twin import parse_aliases
+
+    if not (UI_STATIC / "index.html").exists():
+        raise TwinError("the interface is not built in this copy of Twinlock: run `make web` first")
+    with tempfile.TemporaryDirectory(prefix="twinlock-demo-") as folder:
+        db = Path(folder) / "example-bank.db"
+        _bench(db, hint=False)
+        print("This is an invented example bank: no real network, no real names.")
+        api.serve(db, parse_aliases(bench.ALIASES), parse_weights(None, "default weights"),
+                  args.port, static=UI_STATIC, browser=not args.no_browser,
+                  scanner=scan_to_json, chat=None)  # fmt: skip
+    return 0
 
 
 def _ui(args: argparse.Namespace) -> int:
@@ -181,6 +216,8 @@ def _run(args: argparse.Namespace) -> int:
 
     if args.command == "ui":
         return _ui(args)
+    if args.command == "demo":
+        return _demo(args)
     command = args.twin_command
     if command == "bench":
         return _bench(args.db)
@@ -222,7 +259,7 @@ def _run(args: argparse.Namespace) -> int:
     return 0
 
 
-def _bench(db: Path) -> int:
+def _bench(db: Path, hint: bool = True) -> int:
     from twinlock import bench
     from twinlock.adapters.store.twin_db import Twin
     from twinlock.core.twin import parse_aliases
@@ -235,7 +272,8 @@ def _bench(db: Path) -> int:
         f"Example bank in {db}: {counts['machines']} machines, {counts['services']} services, "
         f"{counts['links']} links, two months (October and November 2026)."
     )
-    print(f"Try: twinlock twin changes --db {db} --from 2026-10-31 --to 2026-11-30")
+    if hint:
+        print(f"Try: twinlock twin changes --db {db} --from 2026-10-31 --to 2026-11-30")
     return 0
 
 

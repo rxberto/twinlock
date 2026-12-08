@@ -74,3 +74,27 @@ def test_no_correction_outside_what_it_learned() -> None:
 def test_a_bad_model_file_is_refused(bad: object) -> None:
     with pytest.raises(LearnedError):
         Correction.from_json(bad)
+
+
+def _shipped() -> dict[str, object]:
+    path = Path(__file__).parents[2] / "src/twinlock/data/learning/model.json"
+    data: dict[str, object] = json.loads(path.read_text())
+    return data
+
+
+@pytest.mark.parametrize("value", [math.nan, math.inf, -math.inf])
+def test_a_model_with_a_number_that_is_not_finite_is_refused(value: float) -> None:
+    data = _shipped()
+    data["intercept"] = value
+    with pytest.raises(LearnedError):
+        Correction.from_json(data)
+
+
+def test_a_correction_no_real_fit_could_give_is_not_known() -> None:
+    """Found by the fuzzer: a huge weight made exp() overflow instead of answering."""
+    data = _shipped()
+    data["intercept"] = 1e6
+    fibre = default_links().profiles["fibre"]
+    assert Correction.from_json(data).factor(fibre, 1600, 12000) is None
+    data["intercept"] = -1e6  # nearly zero would mean a free handshake
+    assert Correction.from_json(data).factor(fibre, 1600, 12000) is None

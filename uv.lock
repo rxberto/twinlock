@@ -1694,22 +1694,20 @@ wheels = [
 
 [[package]]
 name = "twinlock"
-version = "0.8.0"
+version = "1.0.0"
 source = { editable = "." }
 dependencies = [
     { name = "cryptography" },
     { name = "cyclonedx-python-lib" },
+    { name = "fastapi" },
     { name = "sgp4" },
+    { name = "uvicorn" },
 ]
 
 [package.optional-dependencies]
 agent = [
     { name = "anthropic" },
     { name = "mcp" },
-]
-api = [
-    { name = "fastapi" },
-    { name = "uvicorn" },
 ]
 
 [package.dev-dependencies]
@@ -1734,10 +1732,10 @@ requires-dist = [
     { name = "anthropic", marker = "extra == 'agent'", specifier = ">=2.18,<3" },
     { name = "cryptography", specifier = ">=46" },
     { name = "cyclonedx-python-lib", specifier = ">=11.14,<12" },
-    { name = "fastapi", marker = "extra == 'api'", specifier = ">=0.120" },
+    { name = "fastapi", specifier = ">=0.120" },
     { name = "mcp", marker = "extra == 'agent'", specifier = ">=2.3,<3" },
     { name = "sgp4", specifier = ">=2.24,<3" },
-    { name = "uvicorn", marker = "extra == 'api'", specifier = ">=0.38" },
+    { name = "uvicorn", specifier = ">=0.38" },
 ]
 provides-extras = ["api", "agent"]
 

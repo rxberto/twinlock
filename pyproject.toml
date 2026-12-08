@@ -1,8 +1,8 @@
 [project]
 name = "twinlock"
-version = "0.8.0"
+version = "1.0.0"
 description = "Digital twin that predicts which network connections break when you migrate to post-quantum cryptography."
-readme = "README.md"
+dynamic = ["readme"]
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 requires-python = ">=3.12"
@@ -24,12 +24,14 @@ classifiers = [
 dependencies = [
     "cryptography>=46",
     "cyclonedx-python-lib>=11.14,<12",
+    "fastapi>=0.120",  # the local interface (`twinlock ui`, `twinlock demo`); decision 66
     "sgp4>=2.24,<3",  # orbit propagation (MIT), Vallado's reference SGP4
+    "uvicorn>=0.38",
 ]
 
 [project.optional-dependencies]
-# The local API (`twinlock twin serve`). Kept apart so the scanner stays small.
-api = ["fastapi>=0.120", "uvicorn>=0.38"]
+# Kept so `pip install 'twinlock[api]'` still works: the API is now in the base install.
+api = []
 # `twinlock mcp` (MCP server for assistants) and the optional chat with Claude.
 agent = ["mcp>=2.3,<3", "anthropic>=2.18,<3"]
 
@@ -58,11 +60,35 @@ dev = [
 ml = ["scikit-learn>=1.8,<2"]
 
 [build-system]
-requires = ["hatchling>=1.27"]
+requires = ["hatchling>=1.27", "hatch-fancy-pypi-readme==25.1.0"]
 build-backend = "hatchling.build"
+
+# On PyPI the README's relative links and pictures would be broken: point them
+# at the repository instead (decision 69). GitHub still shows the file as is.
+[tool.hatch.metadata.hooks.fancy-pypi-readme]
+content-type = "text/markdown"
+fragments = [{ path = "README.md" }]
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = '(src|srcset)="(docs/[^"]+)"'
+replacement = '\1="https://raw.githubusercontent.com/rxberto/twinlock/main/\2"'
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = 'href="(?!https?:|#)([^"]+)"'
+replacement = 'href="https://github.com/rxberto/twinlock/blob/main/\1"'
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = '\]\((?!https?:|#)([^)]+)\)'
+replacement = '](https://github.com/rxberto/twinlock/blob/main/\1)'
 
 [tool.hatch.build.targets.wheel]
 # The built interface (make web) is ignored by git but ships in the wheel.
+artifacts = ["src/twinlock/ui/**"]
+
+[tool.hatch.build.targets.sdist]
+# Only the package: a wheel built from this archive must be the same as one
+# built from the repository, interface included.
+only-include = ["src/twinlock"]
 artifacts = ["src/twinlock/ui/**"]
 
 [tool.ruff]

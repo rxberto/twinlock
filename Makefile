@@ -2,7 +2,7 @@
 # Every target is quiet when things go well and prints the tool output when they do not.
 
 .SILENT:
-.PHONY: help setup check fix test-all test-python demo report twin web web-demo web-test screenshots ui evals
+.PHONY: help setup check fix test-all test-python demo report twin web web-demo web-test screenshots ui evals fuzz compare
 
 UV := $(shell command -v uv 2>/dev/null || echo $(HOME)/.local/bin/uv)
 RUN := $(UV) run --locked --quiet
@@ -23,6 +23,8 @@ help:
 	echo "make web-test  browser tests of the interface (Playwright, Chromium)"
 	echo "make evals     20 questions to Claude about the example bank (SPENDS MONEY, cap \$$5; not in CI)"
 	echo "make screenshots  the README pictures of the interface, light and dark"
+	echo "make fuzz      hostile inputs on every way in (FUZZ_MINUTES=60 for the full hour)"
+	echo "make compare   Twinlock, Zeek and tshark on the same captures (needs Docker)"
 
 setup:
 	if [ ! -x "$(UV)" ]; then \
@@ -89,3 +91,12 @@ ui: web twin
 EVALS_CAP ?= 5
 evals:
 	$(RUN) --extra agent python scripts/evals.py --cap $(EVALS_CAP)
+
+# Hostile inputs on every way in; findings go to fuzz-findings/ (see scripts/fuzz.py).
+FUZZ_MINUTES ?= 2
+FUZZ_SEED ?= 1
+fuzz:
+	$(RUN) python scripts/fuzz.py --minutes $(FUZZ_MINUTES) --seed $(FUZZ_SEED)
+
+compare:
+	$(RUN) python scripts/compare.py

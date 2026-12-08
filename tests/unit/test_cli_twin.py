@@ -225,3 +225,45 @@ def test_plan_command(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> Non
     assert "SERVER" in out
     assert main(["plan", "--db", str(db), "--budget", "0"]) == 2
     assert main(["plan", "--db", str(tmp_path / "none.db")]) == 2
+
+
+def test_demo_serves_the_example_bank_on_this_machine_only(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from twinlock import twin_cli
+    from twinlock.adapters import api
+    from twinlock.adapters.store.twin_db import Twin
+
+    (tmp_path / "ui").mkdir()
+    (tmp_path / "ui" / "index.html").write_text("<!doctype html>", encoding="utf-8")
+    monkeypatch.setattr(twin_cli, "UI_STATIC", tmp_path / "ui")
+    seen: dict[str, object] = {}
+
+    def fake_serve(db: Path, aliases: object, weights: object, port: int, **kw: object) -> None:
+        with Twin(db) as twin:
+            seen["counts"] = twin.counts()
+        seen.update(port=port, aliases=aliases, **kw)
+
+    monkeypatch.setattr(api, "serve", fake_serve)
+    code, out, _ = run(capsys, "demo", "--no-browser", "--port", "8799")
+    assert code == 0
+    counts = seen["counts"]
+    assert isinstance(counts, dict)
+    assert counts["machines"] == 201
+    assert seen["port"] == 8799
+    assert seen["browser"] is False
+    assert seen["chat"] is None  # the demo never talks to an AI
+    assert seen["aliases"] is not None  # names, not bare addresses
+    assert "example bank" in out.lower()
+    assert "Try:" not in out  # its folder is gone when the demo stops
+
+
+def test_demo_without_the_built_interface_says_what_to_do(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from twinlock import twin_cli
+
+    monkeypatch.setattr(twin_cli, "UI_STATIC", tmp_path / "missing")
+    code, _, err = run(capsys, "demo", "--no-browser")
+    assert code != 0
+    assert "make web" in err

@@ -8,17 +8,20 @@ file header survives).
 
 import contextlib
 import signal
+import struct
 import tempfile
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
+import pytest
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 from support.scenarios import FIXTURES
 
 from twinlock.adapters.capture.files import CaptureError
 from twinlock.scan import scan
+from twinlock.sources import SourceError, sightings
 
 SOURCES = sorted(p for p in FIXTURES.iterdir() if p.suffix in (".pcap", ".pcapng"))
 BLOBS = [p.read_bytes() for p in SOURCES]
@@ -88,3 +91,19 @@ def test_random_bytes_after_a_valid_magic(header: bytes, body: bytes) -> None:
         path.write_bytes(header + body)
         with time_limit(5), contextlib.suppress(CaptureError):
             scan(path)
+
+
+def test_a_packet_from_after_year_9999_is_a_clean_error_for_the_twin(tmp_path: Path) -> None:
+    # Found by scripts/fuzz.py: pcapng times are 64-bit, so a damaged one can be
+    # past what a date can hold. The twin needs dates; the capture is refused.
+    data = bytearray((FIXTURES / "tls13_hybrid.pcapng").read_bytes())
+    pos = 0
+    while pos < len(data):
+        kind, length = struct.unpack("<II", data[pos : pos + 8])
+        if kind == 6:  # enhanced packet block: timestamp high word
+            data[pos + 12 : pos + 16] = b"\xff\xff\xff\x7f"
+        pos += length
+    path = tmp_path / "future.pcapng"
+    path.write_bytes(bytes(data))
+    with pytest.raises(SourceError, match="time"):
+        sightings([path])

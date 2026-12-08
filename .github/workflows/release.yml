@@ -1,0 +1,188 @@
+name: Release
+
+# Runs when Roberto publishes a GitHub release (vX.Y.Z). Nothing here can publish
+# on its own: a release is a person's decision (phase 9, "Parada obligatoria").
+#
+# - PyPI through Trusted Publishing: no password or token is stored anywhere.
+#   GitHub proves to PyPI which workflow is asking, and the upload carries
+#   attestations (PEP 740).
+# - Every file of the release is signed with Sigstore; the signatures and the
+#   build provenance go with it.
+# - The container image goes to ghcr.io with its provenance and SBOM.
+# - The release also carries Twinlock's own inventories: the SBOM of what it
+#   depends on and the CBOM of the cryptography it uses.
+#
+# Run it by hand (workflow_dispatch), or open a pull request that changes the
+# packaging, to build and check everything without publishing anything.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+  pull_request: # a dry run whenever packaging changes
+    paths: [Dockerfile, .dockerignore, pyproject.toml, uv.lock, .github/workflows/release.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build and check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.11.32"
+          python-version: "3.12"
+          enable-cache: false
+      - name: The tag is the version in pyproject.toml
+        if: github.event_name == 'release'
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version=$(python3 -c "import tomllib; print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")
+          test "$TAG" = "v$version" || { echo "tag $TAG but pyproject says $version"; exit 1; }
+      - name: Interface, then the wheel and the source archive
+        run: |
+          node --version
+          make setup web
+          uv build -o dist
+      - name: Install the wheel alone and run the demo's bank
+        run: |
+          uv venv /tmp/clean --python 3.12
+          VIRTUAL_ENV=/tmp/clean uv pip install dist/*.whl
+          /tmp/clean/bin/twinlock --version
+          /tmp/clean/bin/twinlock twin bench --db /tmp/bank.db
+          test -f "$(/tmp/clean/bin/python -c 'import twinlock, pathlib; print(pathlib.Path(twinlock.__file__).parent / "ui" / "index.html")')"
+      - name: Twinlock's own inventories (SBOM and CBOM)
+        run: |
+          version=$(uv run --locked python -c "import twinlock; print(twinlock.__version__)")
+          uv export --locked --no-dev --no-emit-project --format requirements.txt -q > "$RUNNER_TEMP/runtime.txt"
+          uvx --from cyclonedx-bom==9.0.2 cyclonedx-py requirements "$RUNNER_TEMP/runtime.txt" \
+            --spec-version 1.6 --output-format JSON -o "dist/twinlock-$version.sbom.cdx.json"
+          cp docs/security/twinlock.cbom.json "dist/twinlock-$version.cbom.cdx.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/
+          retention-days: 7
+
+  sign:
+    name: sign and attach to the release
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # attach the files and signatures to the release
+      id-token: write # Sigstore signs with the workflow's identity
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist/
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*
+      - uses: sigstore/gh-action-sigstore-python@790bc6befb9d733738f18d8f895854b453640ec9 # v3.5.0
+        with:
+          inputs: ./dist/*
+          release-signing-artifacts: true
+
+  pypi:
+    name: publish to PyPI
+    if: github.event_name == 'release'
+    needs: [build, sign]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: pypi
+      url: https://pypi.org/p/twinlock
+    permissions:
+      id-token: write # Trusted Publishing: no stored password
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: all/
+      - name: Only the wheel and the source archive go to PyPI
+        run: mkdir dist && cp all/*.whl all/*.tar.gz dist/
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+
+  image:
+    # Every run builds the image and runs it, with read-only permissions. Only a
+    # published release goes on to `publish-image`, which pushes the same build.
+    name: container image
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          tags: twinlock:check
+          cache-to: type=gha,mode=max,scope=image
+      - name: The image runs, as a user without privileges
+        run: |
+          docker run --rm twinlock:check --version
+          test "$(docker run --rm --entrypoint id twinlock:check -u)" = "10001"
+          # The README's own command, on the example capture
+          cp examples/office.pcapng my-network.pcap
+          docker run --rm -v "$PWD:/data" twinlock:check scan my-network.pcap
+
+  publish-image:
+    name: push the image to ghcr.io
+    if: github.event_name == 'release'
+    needs: [image, sign]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write # push to ghcr.io
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=raw,value=latest
+      - id: push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: true
+          cache-from: type=gha,scope=image # the layers the image job built and ran
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          provenance: mode=max
+          sbom: true
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ghcr.io/${{ github.repository }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
