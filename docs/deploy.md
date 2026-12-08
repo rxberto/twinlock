@@ -39,4 +39,13 @@ Only once the phase's pull request is in `main`:
 
 ## Repository settings that are done by hand
 
+Claude Code's cloud sessions cannot change repository settings, so Roberto applies them once from his Mac:
+
+```bash
+gh auth login        # only if gh is not logged in yet
+./scripts/configure_github.sh
+```
+
+It sets the description, the topics, Discussions, private vulnerability reporting and the ruleset on `main` (pull request and green CI required, zero approvals). It is safe to run again whenever those settings change.
+
 - **Social preview image**: Settings > General > Social preview, upload `docs/assets/social-preview.png`.
