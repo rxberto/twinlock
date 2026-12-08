@@ -125,3 +125,37 @@ def test_the_example_report_takes_well_under_five_seconds() -> None:
     report = build(inv)
     to_html(report), to_markdown(report)
     assert time.perf_counter() - start < 5
+
+
+def _certificate_field(inv: Inventory, title: str) -> str:
+    page = to_markdown(build(inv, NOW))
+    card = page[page.index(f"### {title}") :]
+    card = card[: card.index("- **Versiones")]
+    return card[card.index("**Certificado") :]
+
+
+def test_a_probed_service_never_says_it_was_not_probed() -> None:
+    inv = office()
+    inv.add_probe("probe.json", [intranet_probe()])
+    field = _certificate_field(inv, "intranet.example")
+    assert "CN=intranet.example" in field
+    assert "no se sondeó" not in field
+    assert "solo se leyó" not in field
+    leaf_only = intranet_probe()
+    leaf_only.chain_complete = False
+    inv.add_probe("probe2.json", [leaf_only])
+    field = _certificate_field(inv, "intranet.example")
+    assert "solo se leyó el certificado final" in field
+    assert "no se sondeó" not in field
+    failed = intranet_probe()
+    failed.certificates = []
+    other = Inventory()
+    other.add_probe("probe.json", [failed])
+    field = _certificate_field(other, "intranet.example")
+    assert "no pudo leer la cadena" in field
+    assert "no se sondeó" not in field
+
+
+def test_an_unprobed_service_says_what_is_missing() -> None:
+    field = _certificate_field(office(), "mail.example")
+    assert f"{TO_COMPLETE}: no se sondeó" in field

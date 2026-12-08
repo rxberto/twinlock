@@ -152,12 +152,12 @@ def card(a: Asset) -> Card:
                 f"{_name(c.key_algorithm)}{size}, caduca {_name(c.not_after)}{expired} "
                 f"({CERTIFICATE.get(c.state, CERTIFICATE[UNKNOWN])})"
             )
+        if a.probe.chain_complete is False:
+            certificate.append(
+                "solo se leyó el certificado final, no los intermedios (Python anterior a 3.13)"
+            )
     elif a.probe:
         certificate.append("la sonda no pudo leer la cadena de certificados")
-    if a.probe and a.probe.chain_complete is False and a.probe.certificates:
-        certificate.append(
-            "solo se leyó el certificado final, no los intermedios (Python anterior a 3.13)"
-        )
     else:
         certificate.append(
             f"{TO_COMPLETE}: SSH no usa certificados X.509"
