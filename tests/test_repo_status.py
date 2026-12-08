@@ -84,3 +84,39 @@ def test_unknown_state_is_rejected(repo_copy: Path) -> None:
     result = run(repo_copy, "--check")
     assert result.returncode != 0
     assert "estado desconocido" in result.stderr
+
+
+def test_markers_in_wrong_order_are_rejected_without_writing(repo_copy: Path) -> None:
+    readme = repo_copy / "README.md"
+    text = readme.read_text(encoding="utf-8")
+    start, end = "<!-- status:start -->", "<!-- status:end -->"
+    swapped = text.replace(start, "@@START@@").replace(end, start).replace("@@START@@", end)
+    readme.write_text(swapped, encoding="utf-8")
+
+    result = run(repo_copy)
+
+    assert result.returncode != 0
+    assert readme.read_text(encoding="utf-8") == swapped
+
+
+def test_misspelt_option_does_not_rewrite(repo_copy: Path) -> None:
+    readme = repo_copy / "README.md"
+    original = readme.read_text(encoding="utf-8")
+    readme.write_text(original.replace("| Planned |", "| **Done** |", 1), encoding="utf-8")
+
+    result = run(repo_copy, "--chek")
+
+    assert result.returncode != 0
+    assert "Usage" in result.stderr
+    assert "| **Done** |" in readme.read_text(encoding="utf-8")
+
+
+def test_row_with_wrong_column_count_is_rejected(repo_copy: Path) -> None:
+    estado = repo_copy / "docs" / "plan" / "ESTADO.md"
+    text = estado.read_text(encoding="utf-8")
+    estado.write_text(text.replace("| 0.2.0 |", "| 0.2.0 | extra |", 1), encoding="utf-8")
+
+    result = run(repo_copy, "--check")
+
+    assert result.returncode != 0
+    assert "5 columnas" in result.stderr

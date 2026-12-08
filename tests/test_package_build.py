@@ -1,5 +1,6 @@
 """Building the wheel: what `pip install twinlock` would get. Slow, so only in `make test-all`."""
 
+import os
 import shutil
 import subprocess
 import tomllib
@@ -14,7 +15,8 @@ PROJECT = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["
 
 @pytest.mark.slow
 def test_wheel_has_version_licence_and_command(tmp_path: Path) -> None:
-    uv = shutil.which("uv")
+    # `uv run` sets UV; on a fresh machine uv lives in ~/.local/bin, often not on PATH yet.
+    uv = os.environ.get("UV") or shutil.which("uv")
     assert uv, "uv is needed to build the wheel"
     subprocess.run(
         [uv, "build", "--wheel", "--quiet", "--out-dir", str(tmp_path), str(ROOT)], check=True

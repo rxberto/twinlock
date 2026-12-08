@@ -30,11 +30,17 @@ usage: twinlock [-h] [--version]
 
 Twinlock builds a digital twin of your network and tells you which connections
 will break when you switch to post-quantum cryptography.
+
+options:
+  -h, --help  show this help message and exit
+  --version   show program's version number and exit
+
+Early development: only --version and --help work for now.
 ```
 
 ## Install
 
-You need `git`, `make` and `curl` on macOS or Linux. `make setup` installs [uv](https://docs.astral.sh/uv/), which brings the right Python (3.12 or newer) and the dependencies, all inside the project folder.
+You need `git`, `make` and `curl` on macOS or Linux. `make setup` installs [uv](https://docs.astral.sh/uv/) in `~/.local/bin` if you do not have it (its installer may add that folder to your shell profile). uv brings the right Python (3.12 or newer) and puts the dependencies in the project's `.venv` folder.
 
 ```bash
 git clone https://github.com/rxberto/twinlock.git
@@ -89,7 +95,7 @@ Only use it on networks you own or have written permission to analyse.
 
 | Version | Milestone | Status |
 |---|---|---|
-| 0.1.0 | Foundations | **In progress** |
+| 0.1.0 | Foundations | **In review** |
 | 0.2.0 | Sensor | Planned |
 | 0.3.0 | Inventory | Planned |
 | 0.4.0 | Twin | Planned |
@@ -102,9 +108,9 @@ Only use it on networks you own or have written permission to analyse.
 
 ## Contributing
 
-Ideas, questions and bug reports are welcome in [Issues](https://github.com/rxberto/twinlock/issues) and [Discussions](https://github.com/rxberto/twinlock/discussions). [CONTRIBUTING.md](CONTRIBUTING.md) explains how to set up, test and propose a change in one page. Security problems go through [SECURITY.md](SECURITY.md), not public issues. The detailed plan is in [docs/plan](docs/plan/PLAN.md) (in Spanish).
+Ideas, questions and bug reports are welcome, in English or Spanish, in [Issues](https://github.com/rxberto/twinlock/issues) and [Discussions](https://github.com/rxberto/twinlock/discussions). [CONTRIBUTING.md](CONTRIBUTING.md) explains how to set up, test and propose a change in one page. Security problems go through [SECURITY.md](SECURITY.md), not public issues. The detailed plan is in [docs/plan](docs/plan/PLAN.md) (in Spanish).
 
-Most of the code is written with [Claude Code](https://claude.com/claude-code) and approved by a person before it is merged. The instructions it follows are in [CLAUDE.md](CLAUDE.md).
+Most of the code is written with [Claude Code](https://claude.com/claude-code). Before anything reaches `main` it has to pass CI on Ubuntu and macOS, CodeQL and an independent review against the phase's acceptance criteria; the maintainer steers the plan and reviews the result. The instructions it follows are in [CLAUDE.md](CLAUDE.md).
 
 ## License
 

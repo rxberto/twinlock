@@ -30,11 +30,17 @@ usage: twinlock [-h] [--version]
 
 Twinlock builds a digital twin of your network and tells you which connections
 will break when you switch to post-quantum cryptography.
+
+options:
+  -h, --help  show this help message and exit
+  --version   show program's version number and exit
+
+Early development: only --version and --help work for now.
 ```
 
 ## Instalación
 
-Necesitas `git`, `make` y `curl` en macOS o Linux. `make setup` instala [uv](https://docs.astral.sh/uv/), que trae el Python adecuado (3.12 o posterior) y las dependencias, todo dentro de la carpeta del proyecto.
+Necesitas `git`, `make` y `curl` en macOS o Linux. Si no tienes [uv](https://docs.astral.sh/uv/), `make setup` lo instala en `~/.local/bin` (su instalador puede añadir esa carpeta al perfil de tu terminal). uv trae el Python adecuado (3.12 o posterior) y deja las dependencias en la carpeta `.venv` del proyecto.
 
 ```bash
 git clone https://github.com/rxberto/twinlock.git
@@ -89,7 +95,7 @@ Reglas que sigue el código: cada número dice si es `measured` (medido), `model
 
 | Versión | Fase | Estado |
 |---|---|---|
-| 0.1.0 | Cimientos | **En curso** |
+| 0.1.0 | Cimientos | **En revisión** |
 | 0.2.0 | Sensor | Pendiente |
 | 0.3.0 | Inventario | Pendiente |
 | 0.4.0 | Gemelo | Pendiente |
@@ -104,7 +110,7 @@ Reglas que sigue el código: cada número dice si es `measured` (medido), `model
 
 Ideas, preguntas y errores son bienvenidos en [Issues](https://github.com/rxberto/twinlock/issues) y [Discussions](https://github.com/rxberto/twinlock/discussions), en inglés o en español. [CONTRIBUTING.md](CONTRIBUTING.md) explica en una página cómo montarlo, probarlo y proponer un cambio. Los problemas de seguridad van por [SECURITY.md](SECURITY.md), no por incidencias públicas. El plan detallado está en [docs/plan](docs/plan/PLAN.md).
 
-Casi todo el código lo escribe [Claude Code](https://claude.com/claude-code) y una persona lo aprueba antes de fusionarlo. Las instrucciones que sigue están en [CLAUDE.md](CLAUDE.md).
+Casi todo el código lo escribe [Claude Code](https://claude.com/claude-code). Antes de llegar a `main` tiene que pasar el CI en Ubuntu y macOS, CodeQL y una revisión independiente contra los criterios de aceptación de la fase; el responsable del proyecto marca el rumbo y revisa el resultado. Las instrucciones que sigue están en [CLAUDE.md](CLAUDE.md).
 
 ## Licencia
 

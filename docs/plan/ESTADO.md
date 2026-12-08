@@ -4,7 +4,7 @@ Estados posibles: pendiente, en curso, en revisión, hecha.
 
 | Fase | Nombre | Public name | Estado | Versión |
 |---|---|---|---|---|
-| 1 | Cimientos | Foundations | en curso | 0.1.0 |
+| 1 | Cimientos | Foundations | en revisión | 0.1.0 |
 | 2 | Sensor | Sensor | pendiente | 0.2.0 |
 | 3 | Inventario | Inventory | pendiente | 0.3.0 |
 | 4 | Gemelo | Twin | pendiente | 0.4.0 |
@@ -16,8 +16,12 @@ Estados posibles: pendiente, en curso, en revisión, hecha.
 
 ## Avisos para la próxima sesión
 
-- Nada todavía. Empieza por la fase 1.
+- Commits siempre como `Roberto <64033763+rxberto@users.noreply.github.com>`, sin rastro de IA (`docs/deploy.md`).
+- Esta sesión en la nube no puede cambiar ajustes del repo: Roberto ejecuta `scripts/configure_github.sh` una vez en su Mac y sube la imagen social a mano.
+- `scripts/repo_status.py` corre con el `python3` del sistema: debe seguir funcionando en Python 3.9.
+- IANA no es accesible desde la nube; los códigos de grupo se contrastan con Go y con el CI.
 
 ## Para después
 
-- Nada todavía.
+- Roberto: elegir un correo de contacto para el código de conducta (ahora apunta a su perfil de GitHub).
+- Dependabot no actualiza la versión de uv fijada en `ci.yml` (`version: "0.11.32"`): subirla a mano de vez en cuando.

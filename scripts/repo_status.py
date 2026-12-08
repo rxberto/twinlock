@@ -3,7 +3,11 @@
 
 python3 scripts/repo_status.py          rewrite the tables
 python3 scripts/repo_status.py --check  fail if any is out of date (used in CI)
+
+Runs on the system python3 too, so it must keep working on Python 3.9 (macOS).
 """
+
+from __future__ import annotations
 
 import sys
 from pathlib import Path
@@ -25,13 +29,23 @@ class Language(NamedTuple):
 LANGUAGES = {
     "README.md": Language(
         use_spanish_name=False,
-        states=dict(zip(STATES, ("Planned", "In progress", "In review", "Done"), strict=True)),
+        states={
+            "pendiente": "Planned",
+            "en curso": "In progress",
+            "en revisión": "In review",
+            "hecha": "Done",
+        },
         summary="**{done} of {total} milestones done.**",
         header="| Version | Milestone | Status |",
     ),
     "README.es.md": Language(
         use_spanish_name=True,
-        states=dict(zip(STATES, ("Pendiente", "En curso", "En revisión", "Hecha"), strict=True)),
+        states={
+            "pendiente": "Pendiente",
+            "en curso": "En curso",
+            "en revisión": "En revisión",
+            "hecha": "Hecha",
+        },
         summary="**{done} de {total} fases hechas.**",
         header="| Versión | Fase | Estado |",
     ),
@@ -44,14 +58,19 @@ def milestones() -> list[Row]:
     rows = []
     for line in PLAN.read_text(encoding="utf-8").splitlines():
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if len(cells) == 5 and cells[0].isdigit():
-            state = cells[3].lower()
-            if state not in STATES:
-                sys.exit(
-                    f"ESTADO.md, fase {cells[0]}: estado desconocido '{cells[3]}'. "
-                    f"Usa: {', '.join(STATES)}."
-                )
-            rows.append((cells[4], cells[1], cells[2], state))
+        if not cells[0].isdigit():
+            continue
+        if len(cells) != 5:
+            sys.exit(
+                f"ESTADO.md, fase {cells[0]}: la fila debe tener 5 columnas y tiene {len(cells)}."
+            )
+        state = cells[3].lower()
+        if state not in STATES:
+            sys.exit(
+                f"ESTADO.md, fase {cells[0]}: estado desconocido '{cells[3]}'. "
+                f"Usa: {', '.join(STATES)}."
+            )
+        rows.append((cells[4], cells[1], cells[2], state))
     if not rows:
         sys.exit("ESTADO.md: no encuentro la tabla de fases.")
     return rows
@@ -69,13 +88,17 @@ def table(rows: list[Row], readme: str) -> str:
 
 
 def main() -> None:
+    args = sys.argv[1:]
+    if args not in ([], ["--check"]):
+        sys.exit("Usage: python3 scripts/repo_status.py [--check]")
+    check = args == ["--check"]
     rows = milestones()
     stale = []
     for readme in LANGUAGES:
         path = ROOT / readme
         old = path.read_text(encoding="utf-8")
-        if START not in old or END not in old:
-            sys.exit(f"{readme}: faltan las marcas {START} y {END}.")
+        if old.count(START) != 1 or old.count(END) != 1 or old.index(START) > old.index(END):
+            sys.exit(f"{readme}: hace falta una marca {START} y, después, una {END}.")
         block = f"{START}\n{table(rows, readme)}\n{END}"
         before, _, rest = old.partition(START)
         _, _, after = rest.partition(END)
@@ -83,9 +106,9 @@ def main() -> None:
         if new == old:
             continue
         stale.append(readme)
-        if "--check" not in sys.argv[1:]:
+        if not check:
             path.write_text(new, encoding="utf-8")
-    if stale and "--check" in sys.argv[1:]:
+    if stale and check:
         sys.exit(
             f"The status table in {' and '.join(stale)} is out of date. "
             "Run: python3 scripts/repo_status.py"

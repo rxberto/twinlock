@@ -19,7 +19,11 @@ help:
 setup:
 	if [ ! -x "$(UV)" ]; then \
 		echo "Installing uv from https://astral.sh/uv ..."; \
-		curl -LsSf https://astral.sh/uv/install.sh | sh >/dev/null || exit 1; \
+		installer=$$(mktemp) || exit 1; \
+		curl -LsSf https://astral.sh/uv/install.sh -o "$$installer" \
+			|| { echo "make: could not download the uv installer"; rm -f "$$installer"; exit 1; }; \
+		sh "$$installer" >/dev/null || { rm -f "$$installer"; exit 1; }; \
+		rm -f "$$installer"; \
 	fi
 	$(call QUIET,$(UV) sync --locked,uv sync)
 
