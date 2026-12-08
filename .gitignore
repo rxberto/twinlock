@@ -48,3 +48,4 @@ node_modules/
 /web/test-results/
 /web/playwright-report/
 docs/video/assets/
+fuzz-findings/

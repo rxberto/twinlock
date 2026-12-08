@@ -116,3 +116,13 @@ def test_stored_elements_say_how_old_they_are() -> None:
     assert stored.age_days(later) >= 30
     assert stored.stale(later)
     assert not stored.stale(stored.newest_epoch + timedelta(days=1))
+
+
+def test_an_element_set_with_an_impossible_epoch_is_a_clean_error() -> None:
+    # Found by scripts/fuzz.py: a damaged epoch field put the date past year 9999.
+    text = (
+        "1 25982U 99065C   2630000622  00000+0  25353-3 0  9994\n"
+        "2 25118  45.0144 296.2357 0002189 326.4402  70.5430 14.47931061519563\n"
+    )
+    with pytest.raises(orbits.OrbitsError):
+        orbits.parse(text, "broken.tle")

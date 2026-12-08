@@ -46,7 +46,11 @@ def sightings(paths: list[Path], at: datetime | None = None) -> list[Sighting]:
                     raise SourceError(f"{path}: this probe file has no date; give one with --at")
                 out += [_from_probe(path.name, when, p) for p in from_json(text)]
             else:
-                out += [_from_scan(path.name, r) for r in scan(path).results]
+                results = scan(path).results
+                try:
+                    out += [_from_scan(path.name, r) for r in results]
+                except (ValueError, OverflowError) as err:  # a time no date can hold
+                    raise SourceError(f"{path}: a packet has an impossible time ({err})") from err
         except (OSError, CaptureError, ProbeFileError, UnicodeDecodeError) as err:
             raise SourceError(f"{path}: {err}") from err
     return out
