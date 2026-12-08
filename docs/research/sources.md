@@ -32,4 +32,11 @@ A post-quantum ClientHello is about 1.5 KB (1,501 bytes for Go's default offer i
 
 ## Policy
 
-- Spain: "Hoja de ruta de la transición a criptografía postcuántica" and guide CCN-TEC 009, from [ccn.cni.es](https://www.ccn.cni.es/). The phase 3 report follows their inventory fields.
+- Spain: "Hoja de ruta de la transición a criptografía postcuántica" and guide CCN-TEC 009, from [ccn.cni.es](https://www.ccn.cni.es/). The report (`twinlock report`) follows their inventory fields: asset type, location, data value, classification, algorithms and strength, protocol versions and dependency map. The site could not be reached from the development sandbox, so the fields come from the project plan and still have to be checked against the current documents (see decision 29 in `docs/plan/DECISIONES.md`).
+
+## Formats and levels
+
+- CBOM: [CycloneDX 1.6](https://cyclonedx.org/docs/1.6/json/), written and validated with `cyclonedx-python-lib`.
+- NIST quantum security levels: ML-KEM in [FIPS 203](https://doi.org/10.6028/NIST.FIPS.203) (section 8), ML-DSA in [FIPS 204](https://doi.org/10.6028/NIST.FIPS.204) (section 4), SLH-DSA in [FIPS 205](https://doi.org/10.6028/NIST.FIPS.205) (section 11). A hybrid takes the level of its ML-KEM part; a classical algorithm is level 0.
+- Signature algorithm OIDs: ML-DSA `2.16.840.1.101.3.4.3.17`–`.19` and SLH-DSA `.20`–`.31`, from the NIST Computer Security Objects Register.
+- HelloRetryRequest without a key share: [RFC 8446](https://www.rfc-editor.org/rfc/rfc8446), section 4.1.4: a server that supports a group the client named but sent no key for must ask for it, which tells us the group it prefers.

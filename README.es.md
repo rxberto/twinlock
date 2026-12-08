@@ -10,7 +10,7 @@
   <a href="https://scorecard.dev/viewer/?uri=github.com/rxberto/twinlock"><img alt="OpenSSF Scorecard" src="https://api.scorecard.dev/projects/github.com/rxberto/twinlock/badge"></a>
   <a href="LICENSE"><img alt="Licencia: Apache 2.0" src="https://img.shields.io/badge/licencia-Apache%202.0-blue"></a>
   <img alt="Python 3.12+" src="https://img.shields.io/badge/python-3.12%2B-blue">
-  <img alt="Versión 0.2" src="https://img.shields.io/badge/versi%C3%B3n-0.2-orange">
+  <img alt="Versión 0.3" src="https://img.shields.io/badge/versi%C3%B3n-0.3-orange">
 </p>
 
 <p align="center"><a href="README.md">English</a> · <b>Español</b></p>
@@ -18,7 +18,7 @@
 **Twinlock hace una copia digital de tu red y te dice qué conexiones se romperán al pasar a criptografía postcuántica, antes de hacer el cambio.**
 
 > [!NOTE]
-> Versión 0.2: Twinlock lee una captura de red y te dice, conexión a conexión, si el intercambio de claves ya es postcuántico y quién lo está frenando. El gemelo y el simulador vienen después: mira la [tabla de estado](#estado).
+> Versión 0.3: Twinlock lee una captura de red y te dice, conexión a conexión, si el intercambio de claves ya es postcuántico y quién lo está frenando; pregunta a los servidores que tú le digas por sus certificados; y lo junta todo en un informe en español y en un inventario estándar (CBOM). El gemelo y el simulador vienen después: mira la [tabla de estado](#estado).
 
 ## Pruébalo
 
@@ -34,6 +34,29 @@ El ejemplo es una oficina pequeña inventada. La intranet ya usa candados postcu
 sudo tcpdump -i en0 -w ~/Desktop/mi-red.pcap 'tcp port 443 or tcp port 22 or udp port 443'
 uv run twinlock scan ~/Desktop/mi-red.pcap               # añade --json para programas
 ```
+
+### Un informe para enseñar
+
+```bash
+make report      # o: uv run twinlock report examples/office.pcapng examples/probe.json -o informe.html
+```
+
+<p align="center"><img src="docs/assets/report-es.png" alt="Primera página del informe de ejemplo: 8 servicios, 5 por cambiar, 2 ya postcuánticos, y las cinco conexiones más urgentes con qué hacer en cada una" width="700"></p>
+
+Un solo archivo HTML (o Markdown con `-o informe.md`) que se abre en cualquier navegador, se lee bien en el móvil y se imprime limpio. La primera página es para quien decide; después va una ficha por servicio con los campos de la hoja de ruta del CCN. Lo que Twinlock no puede saber, como el valor de los datos, queda «por completar». No certifica nada, y lo dice. Para el inventario en formato estándar: `uv run twinlock cbom ... -o cbom.json`.
+
+### Preguntar a tus servidores
+
+Lo que no se ve en una captura (los certificados de TLS 1.3 van cifrados) se puede preguntar. Escribe en un archivo los servidores que son tuyos, como en [`examples/targets.toml`](examples/targets.toml), y mira primero qué haría:
+
+```bash
+uv run twinlock probe --targets mis-servidores.toml --dry-run
+uv run twinlock probe --targets mis-servidores.toml --json > sondas.json
+```
+
+<p align="center"><img src="docs/assets/probe-dry-run.svg" alt="twinlock probe --dry-run: la lista de equipos que contactaría y los cinco pasos con cada uno, sin enviar nada" width="700"></p>
+
+Sin lista no pregunta a nadie, rechaza redes mayores que /24 y va despacio: como mucho una conexión por segundo a cada servidor.
 
 ## Instalación
 
@@ -55,7 +78,7 @@ Todo lo que haces en internet va protegido por candados hechos de matemáticas. 
 - **Nadie sabe dónde están todos los candados.** Una red grande tiene miles de conexiones, y cada una elige su candado al empezar.
 - **Los candados nuevos son mucho más grandes.** En una fibra rápida no se nota. En un enlace por satélite o en un cajero antiguo, el candado grande puede no caber, y la conexión no llega a empezar.
 
-Twinlock escucha cómo empiezan tus conexiones (hoy), hace una copia de tu red en tu propio ordenador, prueba los candados nuevos en la copia y te dice qué se rompería y qué cambiar primero (lo siguiente). La red de verdad no se toca nunca.
+Twinlock escucha cómo empiezan tus conexiones y pregunta a los servidores que le digas cómo son sus candados (hoy), hace una copia de tu red en tu propio ordenador, prueba los candados nuevos en la copia y te dice qué se rompería y qué cambiar primero (lo siguiente). La red de verdad no se toca nunca.
 
 ## Explicado en detalle
 
@@ -82,14 +105,20 @@ Cuando la causa es probable, Twinlock añade una pista: `pq_only` (el cliente so
 
 Una conexión solo es `pq` o `classical` cuando se ha visto la respuesta del servidor: las pruebas quitan de todas las capturas cada paquete que envió el servidor (y después también el SYN) y comprueban que no se juzga nada. Cada situación es un [escenario](tests/scenarios/data): una captura hecha por pilas reales (`crypto/tls` de Go, `x/crypto/ssh`, `quic-go`) con la respuesta esperada al lado, contrastada con `tshark` de Wireshark. Una captura de 100 MB con saludos completos se lee en menos de dos segundos con unos 30 MB de memoria; la prueba admite hasta 60 s y 300 MB (`make test-all`). Cómo está organizado el código: [arquitectura](docs/architecture/README.md); qué puede salir mal y qué lo impide: [modelo de amenazas](docs/security/threat-model.md); de dónde sale cada número y código: [fuentes](docs/research/sources.md) (en inglés).
 
-**Lo siguiente.** Inventario con sondas opcionales a los equipos que pongas en una lista y exportación CBOM (0.3); el gemelo en un archivo SQLite con historial (0.4); un mapa en el navegador (0.5); un simulador de saludos postcuánticos por fibra, 4G y satélite (0.6–0.7); un plan de migración explicado (0.8).
+**Inventariar (0.3, disponible).** `twinlock probe` pregunta solo a los equipos de tu lista. Para no implementar criptografía, manda un ClientHello que anuncia grupos sin enviar ninguna clave: el servidor contesta con un HelloRetryRequest que revela cuál prefiere. Con cada servidor prueba la oferta completa (dos veces, por si un balanceador contesta distinto; si lo hace, sale `classical` + `mixed`), una oferta solo postcuántica, TLS 1.2 y la cadena de certificados (algoritmo de firma, tipo y tamaño de clave, caducidad). El intercambio de claves y el certificado son dos ejes distintos y se muestran por separado: lo normal hoy es intercambio postcuántico con firma clásica. Las respuestas se comprobaron contra servidores locales de Go con configuración conocida, incluidos uno que cuelga la conexión y otro con el certificado caducado.
+
+`twinlock report` y `twinlock cbom` juntan capturas y sondas en un inventario, un servicio por dirección y puerto aunque lo hayan visto varias fuentes. El CBOM es CycloneDX 1.6, validado contra el esquema oficial en las pruebas; lo que el formato no sabe decir (qué se negoció, de dónde sale cada dato) va en propiedades `twinlock:`. Cada dato dice su origen: `medido` (visto) o `asumido` (una regla, como el orden de urgencia o el nivel NIST de un algoritmo). Una prueba busca en cada archivo que genera Twinlock cualquier trozo de las claves, aleatorios y certificados de las fuentes, en bruto, en hex y en base64. Esquemas: [escaneo](docs/schema/scan-v1.json) y [sonda](docs/schema/probe-v1.json).
+
+**Lo siguiente.** El gemelo en un archivo SQLite con historial (0.4); un mapa en el navegador (0.5); un simulador de saludos postcuánticos por fibra, 4G y satélite (0.6–0.7); un plan de migración explicado (0.8).
 
 Por qué importa el tamaño: una firma ML-DSA-65 ocupa 3.309 bytes ([FIPS 204](https://doi.org/10.6028/NIST.FIPS.204), tabla 2) y una clave pública ML-KEM-768, 1.184 bytes ([FIPS 203](https://doi.org/10.6028/NIST.FIPS.203), tabla 3). La firma ECDSA P-256 y la clave pública X25519 a las que sustituyen ocupan unos 72 y 32 bytes.
 
 ## Límites
 
 - Lee capturas; todavía no captura tráfico en vivo.
-- En TLS 1.3 el certificado va cifrado, así que no se ven las firmas; para eso están las sondas de la versión 0.3.
+- En TLS 1.3 el certificado va cifrado en la captura; las firmas se ven con `twinlock probe`, solo en los servidores de tu lista.
+- Las sondas hablan TLS sobre TCP; SSH y QUIC solo se ven en capturas. Si un servidor solo acepta un grupo postcuántico que el `ssl` de Python no ofrece, la sonda no puede leer su cadena de certificados.
+- El informe sigue los campos de la hoja de ruta del CCN, pero no se ha podido contrastar con la versión vigente del documento.
 - Con Encrypted Client Hello el nombre visible es una tapadera; Twinlock lo marca con `(ECH)`.
 - Un saludo QUIC que falla sale como "sin respuesta" (su alerta viaja en una trama que Twinlock aún no lee), y la pista del tamaño de paquete solo cubre TLS sobre TCP.
 - No rompe cifrados ni lee lo que llevan las conexiones, no envía datos a ningún sitio, no cambia tu red y no certifica el cumplimiento de ninguna norma.
@@ -105,7 +134,7 @@ Por qué importa el tamaño: una firma ML-DSA-65 ocupa 3.309 bytes ([FIPS 204](h
 |---|---|---|
 | 0.1.0 | Cimientos | **En revisión** |
 | 0.2.0 | Sensor | **En revisión** |
-| 0.3.0 | Inventario | Pendiente |
+| 0.3.0 | Inventario | **En revisión** |
 | 0.4.0 | Gemelo | Pendiente |
 | 0.5.0 | Interfaz | Pendiente |
 | 0.6.0 | Simulador | Pendiente |
