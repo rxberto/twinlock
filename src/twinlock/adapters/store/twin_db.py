@@ -40,7 +40,11 @@ def stamp(at: datetime) -> str:
 
 
 def unstamp(text: str) -> datetime:
-    return datetime.strptime(text, TIME).replace(tzinfo=UTC)
+    # fromisoformat reads TIME (with its Z) about 40 times faster than strptime.
+    when = datetime.fromisoformat(text)
+    if when.utcoffset() is None:
+        raise TwinError(f"a stored time has no time zone: {text!r}")
+    return when.astimezone(UTC)
 
 
 @dataclass(slots=True)
@@ -88,6 +92,11 @@ class Twin:
             fd = os.open(self.path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
             os.close(fd)
         self.db = sqlite3.connect(self.path)
+        # A twin file may come from someone else: whatever its schema holds
+        # (triggers, views) must not run functions with side effects, and SQL
+        # must not be able to corrupt the file on purpose.
+        self.db.setconfig(sqlite3.SQLITE_DBCONFIG_DEFENSIVE, True)
+        self.db.setconfig(sqlite3.SQLITE_DBCONFIG_TRUSTED_SCHEMA, False)
         self.db.execute("PRAGMA foreign_keys = ON")
         try:
             self.version = self._migrate()
@@ -369,15 +378,22 @@ class Twin:
         return out
 
     def machines(self, at: datetime, forget: timedelta) -> list[MachineRow]:
-        seen: dict[int, list[str]] = {}
-        for machine_id, when in self.db.execute(
-            "SELECT s.machine_id, o.at FROM observations o JOIN services s ON s.id = o.service_id"
-            " WHERE o.at <= ?"
-            " UNION ALL SELECT l.client_id, o.at FROM observations o"
-            " JOIN links l ON l.id = o.link_id WHERE o.at <= ?",
-            (stamp(at), stamp(at)),
+        # Moments are fixed-width UTC text, so MIN and MAX order them correctly.
+        seen: dict[int, tuple[str, str]] = {}
+        for machine_id, first, last in self.db.execute(
+            "SELECT machine_id, MIN(at), MAX(at) FROM ("
+            " SELECT s.machine_id, MIN(o.at) AS at FROM observations o"
+            " JOIN services s ON s.id = o.service_id WHERE o.at <= ? GROUP BY s.machine_id"
+            " UNION ALL SELECT s.machine_id, MAX(o.at) FROM observations o"
+            " JOIN services s ON s.id = o.service_id WHERE o.at <= ? GROUP BY s.machine_id"
+            " UNION ALL SELECT l.client_id, MIN(o.at) FROM observations o"
+            " JOIN links l ON l.id = o.link_id WHERE o.at <= ? GROUP BY l.client_id"
+            " UNION ALL SELECT l.client_id, MAX(o.at) FROM observations o"
+            " JOIN links l ON l.id = o.link_id WHERE o.at <= ? GROUP BY l.client_id"
+            ") GROUP BY machine_id",
+            (stamp(at),) * 4,
         ):
-            seen.setdefault(machine_id, []).append(when)
+            seen[machine_id] = (first, last)
         addresses: dict[int, list[str]] = {}
         for address, machine_id in self.db.execute("SELECT address, machine_id FROM addresses"):
             addresses.setdefault(machine_id, []).append(address)
@@ -388,9 +404,9 @@ class Twin:
         for machine_id, key, label, kind in self.db.execute(
             "SELECT id, key, label, kind FROM machines ORDER BY label"
         ):
-            times = seen.get(machine_id, [])
-            first = unstamp(min(times)) if times else None
-            last = unstamp(max(times)) if times else None
+            times = seen.get(machine_id)
+            first = unstamp(times[0]) if times else None
+            last = unstamp(times[1]) if times else None
             rows.append(
                 MachineRow(
                     key,

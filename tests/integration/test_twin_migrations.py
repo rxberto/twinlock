@@ -78,3 +78,12 @@ def test_a_file_that_is_not_sqlite_is_refused(tmp_path: Path) -> None:
     path.write_bytes(b"not a database at all" * 100)
     with pytest.raises(TwinError):
         Twin(path)
+
+
+def test_a_twin_file_from_elsewhere_is_not_trusted(tmp_path: Path) -> None:
+    with Twin(tmp_path / "t.db") as twin:
+        assert twin.db.getconfig(sqlite3.SQLITE_DBCONFIG_DEFENSIVE)
+        assert not twin.db.getconfig(sqlite3.SQLITE_DBCONFIG_TRUSTED_SCHEMA)
+        twin.db.execute("PRAGMA writable_schema = ON")  # ignored in defensive mode
+        with pytest.raises(sqlite3.OperationalError):
+            twin.db.execute("UPDATE sqlite_master SET sql = '' WHERE name = 'machines'")

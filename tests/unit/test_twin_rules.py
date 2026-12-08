@@ -3,6 +3,7 @@
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from support.scenarios import EXAMPLES
 
 from twinlock.core.priority import DEFAULT_WEIGHTS, Facts, WeightsError, parse_weights, score
 from twinlock.core.twin import (
@@ -164,3 +165,11 @@ def test_weights_file() -> None:
 def test_bad_weights_are_refused(text: str) -> None:
     with pytest.raises(WeightsError):
         parse_weights(text)
+
+
+def test_the_example_files_are_the_defaults_and_valid() -> None:
+    weights = (EXAMPLES / "weights.toml").read_text(encoding="utf-8")
+    assert weights == DEFAULT_WEIGHTS, "regenerate examples/weights.toml from DEFAULT_WEIGHTS"
+    aliases = parse_aliases((EXAMPLES / "aliases.toml").read_text(encoding="utf-8"))
+    assert identify(aliases, "198.51.100.11").key == "alias:payroll"
+    assert profile_for(aliases, "203.0.113.100", "198.51.100.10") == "satellite"
