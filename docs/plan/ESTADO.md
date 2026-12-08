@@ -29,6 +29,8 @@ Estados posibles: pendiente, en curso, en revisión, hecha.
 
 ## Para después
 
+- Roberto: en el PR #8, CodeQL avisa de dos "datos privados en claro" en `src/twinlock/quantum_cli.py` (alertas 11 y 12). Son falsas alarmas: la orden imprime, en tu propia terminal, la distancia a un satélite geoestacionario calculada a partir del sitio que tú pusiste en tu archivo de alias, y nada sale del equipo. Para cerrarlas: Security → Code scanning → cada alerta → Dismiss → "False positive". Claude Code no tiene permiso para hacerlo.
+
 - Roberto: contrastar los campos del informe con la versión vigente de la hoja de ruta del CCN y la guía CCN-TEC 009 (desde la nube ccn.cni.es no responde; decisión 29).
 - Informe en inglés (`--lang en`): ahora solo hay español.
 - Sondas para SSH (algoritmos del servidor) y QUIC; hoy solo TLS sobre TCP.
