@@ -41,12 +41,21 @@ cidr = "203.0.113.64/28"
 name = "cash machines by satellite"
 profile = "satellite"
 kind = "atm"
+latitude = 40.4168
+longitude = -3.7038
+timezone = "Europe/Madrid"
+geo_longitude = -30.0  # a geostationary satellite at 30 degrees west
 
 [[network]]
 cidr = "203.0.113.80/28"
 name = "remote cash machines on narrowband satellite"
 profile = "iot_satellite"
 kind = "atm"
+# Where they are and which low-orbit satellites they use (the simulator's hours).
+latitude = 40.4168
+longitude = -3.7038
+timezone = "Europe/Madrid"
+orbits = "orbcomm"
 
 [[network]]
 cidr = "203.0.113.192/27"

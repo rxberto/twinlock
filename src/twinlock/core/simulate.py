@@ -90,8 +90,14 @@ class Change:
     signature: str = "ecdsa-p256"
     chain: str = "short"
     client_cert: bool = False
+    # A way to make the handshake smaller: "resumption" (a TLS 1.3 session ticket:
+    # no certificates or signatures, RFC 8446 section 2.2) or "compression"
+    # (certificate compression, RFC 8879).
+    remedy: str = "none"
 
     def __post_init__(self) -> None:
+        if self.remedy not in {"none", "resumption", "compression"}:
+            raise ValueError("remedy must be none, resumption or compression")
         if self.kem not in KEMS:
             raise ValueError(f"key exchange must be one of {', '.join(KEMS)}")
         if self.signature not in SIGNATURES:
@@ -104,6 +110,9 @@ class Change:
         parts = [self.kem, self.signature, f"{self.chain} chain"]
         if self.client_cert:
             parts.append("client certificate")
+        if self.remedy != "none":
+            words = {"resumption": "session resumption", "compression": "certificate compression"}
+            parts.append(f"with {words[self.remedy]}")
         return ", ".join(parts)
 
 
@@ -141,11 +150,27 @@ def _certificate(signature: str) -> int:
     return CERTIFICATE_BASE + key + sig
 
 
+PSK_EXTENSION = 250  # a session ticket and its binder in the ClientHello (assumed)
+# Certificate compression (RFC 8879) shrinks names and extensions, not keys or
+# signatures, which look random. Share of the rest that remains (assumed).
+COMPRESSED_REST = 0.5
+
+
 def flights(change: Change) -> Flights:
     """The bytes of a TLS 1.3 handshake with this cryptography, plus a 1-byte request and answer."""
     client_share, server_share = KEMS[change.kem]
     sig = SIGNATURES[change.signature][1]
-    chain = (1 + CHAINS[change.chain]) * (_certificate(change.signature) + 5) + 8
+    answer = TICKETS + 1 + RECORD
+    if change.remedy == "resumption":
+        # PSK with (EC)DHE: key shares, but no certificate, request or signature.
+        server = SERVER_HELLO + server_share + 6 + ENCRYPTED_EXTENSIONS + FINISHED + 3 * RECORD
+        client = FINISHED + RECORD + 1 + RECORD
+        return Flights(CLIENT_HELLO + client_share + PSK_EXTENSION, server, client, answer)
+    certificate = _certificate(change.signature)
+    if change.remedy == "compression":
+        key, signature = SIGNATURES[change.signature]
+        certificate = key + signature + math.ceil(CERTIFICATE_BASE * COMPRESSED_REST) + 4
+    chain = (1 + CHAINS[change.chain]) * (certificate + 5) + 8
     server = (
         SERVER_HELLO
         + server_share
@@ -159,8 +184,8 @@ def flights(change: Change) -> Flights:
     )
     client = FINISHED + RECORD + 1 + RECORD
     if change.client_cert:
-        client += _certificate(change.signature) + 13 + 8 + sig + 2 * RECORD
-    return Flights(CLIENT_HELLO + client_share, server, client, TICKETS + 1 + RECORD)
+        client += certificate + 13 + 8 + sig + 2 * RECORD
+    return Flights(CLIENT_HELLO + client_share, server, client, answer)
 
 
 @dataclass(frozen=True, slots=True)

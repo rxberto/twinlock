@@ -24,6 +24,7 @@ import ipaddress
 import tomllib
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from twinlock.core.verdict import CLASSICAL, PQ, UNKNOWN
 
@@ -76,11 +77,23 @@ class AliasMachine:
 
 
 @dataclass(frozen=True, slots=True)
+class Place:
+    """Where a network's machines are, and which satellites they use (for the simulator)."""
+
+    latitude: float
+    longitude: float
+    timezone: str = "UTC"
+    orbits: str | None = None  # stored element sets of a low-orbit constellation, by name
+    geo_longitude: float | None = None  # longitude of a geostationary satellite
+
+
+@dataclass(frozen=True, slots=True)
 class Network:
     cidr: ipaddress.IPv4Network | ipaddress.IPv6Network
     name: str
     profile: str | None  # link profile of clients in this network: fibre, 4g, satellite...
     kind: str | None  # kind of the machines in it, if the user says so
+    place: Place | None = None
 
 
 @dataclass(slots=True)
@@ -132,7 +145,8 @@ PROFILES = (
 )  # fmt: skip
 _ALIAS_KEYS = {"machine", "network", "shared"}
 _MACHINE_KEYS = {"name", "addresses", "names", "kind", "secrecy_years"}
-_NETWORK_KEYS = {"cidr", "name", "profile", "kind"}
+_PLACE_KEYS = {"latitude", "longitude", "timezone", "orbits", "geo_longitude"}
+_NETWORK_KEYS = {"cidr", "name", "profile", "kind", *_PLACE_KEYS}
 
 
 def parse_aliases(text: str) -> Aliases:
@@ -185,12 +199,42 @@ def parse_aliases(text: str) -> Aliases:
             raise AliasError(f"{where}: profile must be one of {', '.join(PROFILES)}")
         out.networks.append(
             Network(
-                cidr, str(net.get("name", cidr)), profile, _optional_string(net.get("kind"), where)
+                cidr, str(net.get("name", cidr)), profile,
+                _optional_string(net.get("kind"), where), _place(net, where),
             )
-        )
+        )  # fmt: skip
     for address in out.shared:
         _address(address, "shared")
     return out
+
+
+def _place(net: dict[str, object], where: str) -> Place | None:
+    if not any(k in net for k in _PLACE_KEYS):
+        return None
+
+    def number(key: str, low: float, high: float) -> float:
+        value = net.get(key)
+        if (
+            isinstance(value, bool)
+            or not isinstance(value, int | float)
+            or not low <= value <= high
+        ):
+            raise AliasError(f"{where}: {key} must be a number from {low:g} to {high:g}")
+        return float(value)
+
+    latitude, longitude = number("latitude", -90, 90), number("longitude", -180, 180)
+    zone = _optional_string(net.get("timezone"), where) or "UTC"
+    try:
+        ZoneInfo(zone)
+    except (ZoneInfoNotFoundError, ValueError):
+        raise AliasError(
+            f"{where}: unknown timezone {zone!r} (use a name like Europe/Madrid)"
+        ) from None
+    orbits = _optional_string(net.get("orbits"), where)
+    if orbits is not None and not orbits.replace("-", "").replace("_", "").isalnum():
+        raise AliasError(f"{where}: orbits names a stored constellation, such as orbcomm")
+    geo = number("geo_longitude", -180, 180) if "geo_longitude" in net else None
+    return Place(latitude, longitude, zone, orbits, geo)
 
 
 def _keys(table: object, allowed: set[str], where: str) -> None:

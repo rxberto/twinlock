@@ -24,6 +24,7 @@ classifiers = [
 dependencies = [
     "cryptography>=46",
     "cyclonedx-python-lib>=11.14,<12",
+    "sgp4>=2.24,<3",  # orbit propagation (MIT), Vallado's reference SGP4
 ]
 
 [project.optional-dependencies]
@@ -79,6 +80,11 @@ mypy_path = "tests"
 [[tool.mypy.overrides]]
 # Comes with cyclonedx-python-lib[json-validation] (tests only) and ships no types.
 module = ["jsonschema"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# sgp4 ships no type information; core/orbits.py wraps it and converts to floats.
+module = ["sgp4", "sgp4.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

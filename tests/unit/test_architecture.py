@@ -17,9 +17,11 @@ CORE_MAY_IMPORT = {
     "hashlib",  # the simulator's seeded draws: pure arithmetic, no input or output
     "ipaddress",
     "math",
+    "sgp4",  # orbit propagation: Vallado's reference SGP4, pure maths (MIT)
     "struct",
     "tomllib",
     "typing",
+    "zoneinfo",  # local hours of a site: data, no input or output
     "twinlock.core",
 }
 
