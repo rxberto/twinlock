@@ -162,14 +162,15 @@ function time(ms: number | null | undefined, never: string, lang: Lang): string 
   return `${Math.round(ms).toLocaleString(lang)} ms`;
 }
 
-/** The worst result of each group of the map (a group is a kind of link and of machine). */
-export function marksFor(sim: Simulation): Map<string, Result> {
-  const marks = new Map<string, Result>();
+/** How many connections of each group of the map get each result (a group is a kind of link and of machine). */
+export function marksFor(sim: Simulation): Map<string, Partial<Record<Result, number>>> {
+  const marks = new Map<string, Partial<Record<Result, number>>>();
   for (const c of sim.cases) {
     const id = `${c.profile}|${c.kind ?? ""}`;
     const r = asResult(c.result);
-    const old = marks.get(id);
-    if (old === undefined || RESULT_ORDER[r] < RESULT_ORDER[old]) marks.set(id, r);
+    const counts = marks.get(id) ?? {};
+    counts[r] = (counts[r] ?? 0) + c.links;
+    marks.set(id, counts);
   }
   return marks;
 }
@@ -279,8 +280,7 @@ export function WhatIf({
           <p className="subline origin" data-testid="whatif-origin">
             {w.note}
           </p>
-          <MapView plan={plan} t={t} groupLabel={groupLabel} selectedGroup={null} onSelectGroup={() => {}}
-                   marks={marks} markLabel={(r) => w.results[r]} />
+
           <div className="table-wrap">
             <table className="connections whatif-table">
               <caption>{w.title}</caption>
@@ -329,6 +329,15 @@ export function WhatIf({
               </tbody>
             </table>
           </div>
+          <MapView
+            plan={plan}
+            t={t}
+            groupLabel={groupLabel}
+            selectedGroup={null}
+            onSelectGroup={() => {}}
+            marks={marks}
+            markLabel={(r) => w.results[r]}
+          />
         </>
       )}
     </section>

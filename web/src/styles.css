@@ -903,3 +903,8 @@ table.connections .num {
   color: var(--muted, inherit);
   font-size: 0.85em;
 }
+.whatif-table td.num,
+.whatif-table th.num {
+  white-space: nowrap;
+  text-align: right;
+}

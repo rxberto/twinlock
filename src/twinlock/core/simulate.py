@@ -75,8 +75,8 @@ UDP_PROBE = 1.0  # seconds: QUIC initial PTO (RFC 9002), DTLS 1.3 timer (RFC 914
 QUIC_MIN_DATAGRAM = 1200
 QUIC_AMPLIFICATION = 3
 
-# Fitted against the lab's calibration runs (docs/simulator/calibration.md),
-# never against the runs used to check the model.
+# Chosen before the lab ran. Only the lab's calibration runs may be used to
+# change them, never the exam (docs/simulator/calibration.md, decision 54).
 CALIBRATION = {"overhead_ms": 2.0, "link_factor": 1.0}
 
 TRIALS = 400

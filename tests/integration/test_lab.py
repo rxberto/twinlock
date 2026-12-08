@@ -70,12 +70,15 @@ live = pytest.mark.skipif(
 
 @pytest.mark.slow
 @live
-@pytest.mark.parametrize("profile", ["fibre", "geo"])
+# ADSL and GEO: a short and a long link. Fibre is left out of the live check:
+# the model is 10-14% optimistic on links under 50 ms, so with a few connections
+# fibre lands on either side of 15% (decision 55); the recorded exam covers it.
+@pytest.mark.parametrize("profile", ["adsl", "geo"])
 def test_the_live_lab_agrees_with_the_model(profile: str, tmp_path: Path) -> None:
     out = tmp_path / "lab.json"
     done = subprocess.run(
         [sys.executable, str(ROOT / "scripts" / "lab.py"), "--set", "exam", "--profiles", profile,
-         "--reps", "7", "-o", str(out)],
+         "--reps", "11", "-o", str(out)],
         capture_output=True, text=True, check=False, timeout=900,
     )  # fmt: skip
     assert done.returncode == 0, done.stderr

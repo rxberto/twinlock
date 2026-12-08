@@ -299,7 +299,9 @@ test("what if I change it: the counts, the breaking links and every input's orig
   );
   await expect(page.getByTestId("whatif-origin")).toContainText("Tiempos calculados por el simulador");
   // The cash machines on narrowband satellite: marked on the map, with a symbol and a word.
-  await expect(page.locator('[data-mark="breaks"]').first()).toContainText("Se rompe");
+  const broken = page.locator('[data-mark="breaks"]').first();
+  await expect(broken).toHaveAttribute("aria-label", /Se rompe: \d+/);
+  await expect(broken).toContainText("✕");
   const row = page.locator('tr[data-result="breaks"]').first();
   await expect(row).toContainText("satélite para máquinas");
   await row.getByText("Datos usados").click();
