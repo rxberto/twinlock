@@ -12,13 +12,15 @@ name: Release
 # - The release also carries Twinlock's own inventories: the SBOM of what it
 #   depends on and the CBOM of the cryptography it uses.
 #
-# Run it by hand (workflow_dispatch) to build and check everything without
-# publishing anything.
+# Run it by hand (workflow_dispatch), or open a pull request that changes the
+# packaging, to build and check everything without publishing anything.
 
 on:
   release:
     types: [published]
   workflow_dispatch:
+  pull_request: # a dry run whenever packaging changes
+    paths: [Dockerfile, .dockerignore, pyproject.toml, uv.lock, .github/workflows/release.yml]
 
 permissions:
   contents: read
