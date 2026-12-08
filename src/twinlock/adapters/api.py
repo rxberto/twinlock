@@ -254,6 +254,26 @@ def create_app(
         description: str
         networks: list[SatNetwork]
 
+    class PlanTask(BaseModel):
+        id: str
+        action: str  # server, client, fix, check
+        subject: str
+        priority: float
+        after: list[str]  # tasks of earlier waves it waits for
+        why: str
+
+    class PlanWave(BaseModel):
+        number: int
+        tasks: list[PlanTask]
+
+    class MigrationPlan(BaseModel):
+        at: datetime
+        change: str
+        budget: Figure  # tasks per wave
+        tasks: int
+        counts: dict[str, int]  # tasks by action
+        waves: list[PlanWave]
+
     class Simulation(BaseModel):
         at: datetime
         change: str
@@ -489,6 +509,17 @@ def create_app(
         return Timing(median_ms=median, p95_ms=d["p95_ms"], failure=o.failure,  # type: ignore[arg-type]
                       bytes_up=o.bytes_up, bytes_down=o.bytes_down, round_trips=o.round_trips,
                       origin=o.origin)  # fmt: skip
+
+    @app.get("/api/v1/plan")
+    def migration_plan(
+        budget: Annotated[int, Query(ge=1, le=1000)] = 10, at: At = None
+    ) -> MigrationPlan:
+        from twinlock.adapters.plan_report import build
+
+        with open_twin() as twin:
+            when = moment(twin, at)
+            out = build(twin, when, forget, weights, link_profiles, budget)
+        return MigrationPlan.model_validate(out)
 
     @app.get("/api/v1/satellite")
     def satellite_view(

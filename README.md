@@ -230,7 +230,7 @@ Only use it on networks you own or have written permission to analyse.
 | 0.5.0 | Interface | **Done** |
 | 0.6.0 | Simulator | **In review** |
 | 0.7.0 | Satellites and quantum | **In review** |
-| 0.8.0 | Learning and agent | Planned |
+| 0.8.0 | Learning and agent | **In progress** |
 | 1.0.0 | Launch | Planned |
 <!-- status:end -->
 

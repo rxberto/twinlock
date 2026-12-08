@@ -442,6 +442,50 @@
         "title": "Machine",
         "type": "object"
       },
+      "MigrationPlan": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "budget": {
+            "$ref": "#/components/schemas/Figure"
+          },
+          "change": {
+            "title": "Change",
+            "type": "string"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Counts",
+            "type": "object"
+          },
+          "tasks": {
+            "title": "Tasks",
+            "type": "integer"
+          },
+          "waves": {
+            "items": {
+              "$ref": "#/components/schemas/PlanWave"
+            },
+            "title": "Waves",
+            "type": "array"
+          }
+        },
+        "required": [
+          "at",
+          "change",
+          "budget",
+          "tasks",
+          "counts",
+          "waves"
+        ],
+        "title": "MigrationPlan",
+        "type": "object"
+      },
       "Number": {
         "properties": {
           "name": {
@@ -468,6 +512,68 @@
           "source"
         ],
         "title": "Number",
+        "type": "object"
+      },
+      "PlanTask": {
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "after": {
+            "items": {
+              "type": "string"
+            },
+            "title": "After",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "priority": {
+            "title": "Priority",
+            "type": "number"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          },
+          "why": {
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "action",
+          "subject",
+          "priority",
+          "after",
+          "why"
+        ],
+        "title": "PlanTask",
+        "type": "object"
+      },
+      "PlanWave": {
+        "properties": {
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/PlanTask"
+            },
+            "title": "Tasks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "number",
+          "tasks"
+        ],
+        "title": "PlanWave",
         "type": "object"
       },
       "Priority": {
@@ -1320,6 +1426,67 @@
           }
         },
         "summary": "Machines"
+      }
+    },
+    "/api/v1/plan": {
+      "get": {
+        "operationId": "migration_plan_api_v1_plan_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "budget",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "maximum": 1000,
+              "minimum": 1,
+              "title": "Budget",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "look at the twin as on this moment",
+            "in": "query",
+            "name": "at",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "look at the twin as on this moment",
+              "title": "At"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MigrationPlan"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Migration Plan"
       }
     },
     "/api/v1/priorities": {

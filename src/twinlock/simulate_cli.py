@@ -5,7 +5,7 @@ import json
 import math
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, cast
 
 from twinlock.adapters.report import safe
 
@@ -39,6 +39,70 @@ def add_parser(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") 
     p.add_argument("--links", type=Path, help="link profiles file (see examples/links.toml)")
     p.add_argument("--seed", type=int, default=0, help="seed of the random losses (default 0)")
     p.add_argument("--json", action="store_true", help="print JSON")
+
+
+def add_plan_parser(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
+    p = commands.add_parser(
+        "plan",
+        help="what to change first and why: the migration in waves (no AI needed)",
+        description=(
+            "Splits the move to the hybrid post-quantum key exchange into waves: servers "
+            "before their clients, links the simulator says would break fixed (and links it "
+            "does not know checked) before their clients switch, the highest priority first, "
+            "and at most --budget tasks per wave. The same twin always gives the same plan."
+        ),
+    )
+    p.add_argument("--db", type=Path, default=Path("twin.db"), help="twin file (default twin.db)")
+    p.add_argument("--aliases", type=Path, help="alias file: machines, networks, NAT")
+    p.add_argument("--budget", type=int, default=10, help="tasks per wave (default 10)")
+    p.add_argument("--links", type=Path, help="link profiles file (see examples/links.toml)")
+    p.add_argument("--json", action="store_true", help="print JSON")
+
+
+def run_plan(args: argparse.Namespace) -> int:
+    from datetime import timedelta
+
+    from twinlock.adapters.plan_report import build
+    from twinlock.adapters.store.twin_db import Twin, TwinError
+    from twinlock.core.links import LinksError
+    from twinlock.core.plan import PlanError
+    from twinlock.core.priority import parse_weights
+    from twinlock.core.twin import AliasError
+    from twinlock.twin_cli import _aliases
+
+    try:
+        if args.budget < 1:
+            raise PlanError("--budget must be at least 1")
+        if not args.db.exists():
+            raise TwinError(f"{args.db} does not exist: build it with `twinlock twin import`")
+        weights = parse_weights()
+        with Twin(args.db, _aliases(args)) as twin:
+            at = twin.latest()
+            if at is None:
+                print("The twin is empty.")
+                return 0
+            out = build(twin, at, timedelta(days=weights.forget_days), weights,
+                        _links(args.links), args.budget)  # fmt: skip
+    except (TwinError, AliasError, LinksError, PlanError) as err:
+        print(f"twinlock: {err}", file=sys.stderr)
+        return 2
+    except OSError as err:
+        print(f"twinlock: {err}", file=sys.stderr)
+        return 1
+    if args.json:
+        print(json.dumps(out, indent=1))
+        return 0
+    waves = cast("list[dict[str, Any]]", out["waves"])
+    print(f"Plan for the {out['change']}: {out['tasks']} tasks in {len(waves)} waves "
+          f"of at most {args.budget} (assumed budget).")  # fmt: skip
+    print("Servers first, then their clients; links that would break are fixed first.")
+    for w in waves:
+        print("")
+        print(f"Wave {w['number']}")
+        for t in w["tasks"]:
+            print(f"  {t['action'].upper():<7} {safe(t['subject'])}  (priority {t['priority']:g})")
+            print(f"          {safe(t['why'])}")
+    return 0
 
 
 def run(args: argparse.Namespace) -> int:

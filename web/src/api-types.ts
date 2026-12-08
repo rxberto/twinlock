@@ -72,6 +72,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Migration Plan */
+        get: operations["migration_plan_api_v1_plan_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/priorities": {
         parameters: {
             query?: never;
@@ -334,6 +351,25 @@ export interface components {
             /** Names */
             names: string[];
         };
+        /** MigrationPlan */
+        MigrationPlan: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            budget: components["schemas"]["Figure"];
+            /** Change */
+            change: string;
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /** Tasks */
+            tasks: number;
+            /** Waves */
+            waves: components["schemas"]["PlanWave"][];
+        };
         /** Number */
         Number: {
             /** Name */
@@ -344,6 +380,28 @@ export interface components {
             source: string;
             /** Value */
             value: number;
+        };
+        /** PlanTask */
+        PlanTask: {
+            /** Action */
+            action: string;
+            /** After */
+            after: string[];
+            /** Id */
+            id: string;
+            /** Priority */
+            priority: number;
+            /** Subject */
+            subject: string;
+            /** Why */
+            why: string;
+        };
+        /** PlanWave */
+        PlanWave: {
+            /** Number */
+            number: number;
+            /** Tasks */
+            tasks: components["schemas"]["PlanTask"][];
         };
         /** Priority */
         Priority: {
@@ -683,6 +741,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Machine"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    migration_plan_api_v1_plan_get: {
+        parameters: {
+            query?: {
+                budget?: number;
+                /** @description look at the twin as on this moment */
+                at?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MigrationPlan"];
                 };
             };
             /** @description Validation Error */
