@@ -26,6 +26,10 @@ dependencies = [
     "cyclonedx-python-lib>=11.14,<12",
 ]
 
+[project.optional-dependencies]
+# The local API (`twinlock twin serve`). Kept apart so the scanner stays small.
+api = ["fastapi>=0.120", "uvicorn>=0.38"]
+
 [project.urls]
 Homepage = "https://github.com/rxberto/twinlock"
 Issues = "https://github.com/rxberto/twinlock/issues"
@@ -37,10 +41,13 @@ twinlock = "twinlock.cli:main"
 [dependency-groups]
 dev = [
     "cyclonedx-python-lib[json-validation]>=11.14,<12",
+    "fastapi>=0.120",
+    "httpx2>=0.1",
     "hypothesis>=6.140",
     "mypy>=2.4",
     "pytest>=9.2",
     "ruff>=0.17",
+    "uvicorn>=0.38",
 ]
 
 [build-system]

@@ -81,6 +81,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     cbom.add_argument("sources", type=Path, nargs="+", help="captures and probe .json files")
     cbom.add_argument("-o", "--output", type=Path, help="file to write (default: print)")
+    from twinlock import twin_cli
+
+    twin_cli.add_parser(commands)
     return parser
 
 
@@ -93,6 +96,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _probe(args)
     if args.command in ("report", "cbom"):
         return _inventory(args)
+    if args.command == "twin":
+        from twinlock import twin_cli
+
+        return twin_cli.run(args)
     parser.print_help()
     return 0
 
