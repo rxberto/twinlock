@@ -22,6 +22,9 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
+    env:
+      # tshark gives a second opinion on every TLS fixture; Ubuntu must run it.
+      TWINLOCK_REQUIRE_TSHARK: ${{ matrix.os == 'ubuntu-latest' && '1' || '0' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -30,6 +33,11 @@ jobs:
         with:
           version: "0.11.32"
           python-version: "3.12" # oldest supported; local development uses the newest
+      - name: Install tshark (Ubuntu)
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          sudo apt-get update -q
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends tshark
       - name: make setup && make test-all
         run: make setup && make test-all
 
@@ -49,3 +57,18 @@ jobs:
         run: python3 scripts/repo_status.py --check
       - name: Same check on Python 3.9, the python3 that ships with macOS
         run: uv run --no-project --python 3.9 python scripts/repo_status.py --check
+
+  iana:
+    name: IANA registry
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.11.32"
+          enable-cache: false
+      - name: TLS group codes match the live IANA registry
+        run: uv run --locked python tools/check_iana.py
