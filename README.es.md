@@ -22,6 +22,8 @@
 
 ## Pruébalo
 
+Después de `make setup` (mira [Instalación](#instalación)). Si uv no estaba instalado, abre antes una terminal nueva, o usa `make demo`.
+
 ```console
 $ uv run twinlock --version
 0.1.0
