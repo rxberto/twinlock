@@ -8,6 +8,7 @@ import { OpenCapture } from "./OpenCapture";
 import { applyFilter, buildPlan, type Group } from "./plan";
 import { Report } from "./Report";
 import { Sheet } from "./Sheet";
+import { Satellites } from "./Satellites";
 import { WhatIf } from "./WhatIf";
 
 type Route =
@@ -16,7 +17,8 @@ type Route =
   | { page: "service"; id: string }
   | { page: "open" }
   | { page: "report" }
-  | { page: "whatif" };
+  | { page: "whatif" }
+  | { page: "satellite" };
 
 function parseRoute(hash: string): Route {
   const path = hash.replace(/^#/, "");
@@ -31,6 +33,7 @@ function parseRoute(hash: string): Route {
   if (path === "/open") return { page: "open" };
   if (path === "/report") return { page: "report" };
   if (path === "/whatif") return { page: "whatif" };
+  if (path === "/satellite") return { page: "satellite" };
   return { page: "map" };
 }
 
@@ -114,6 +117,7 @@ export function App() {
     ["map", "#/", t.navMap],
     ["connections", "#/connections", t.navConnections],
     ["whatif", "#/whatif", t.navWhatIf],
+    ["satellite", "#/satellite", t.navSatellite],
     ["open", "#/open", t.navOpen],
     ["report", "#/report", t.navReport],
   ];
@@ -145,6 +149,8 @@ export function App() {
     content = <Sheet id={route.id} twin={twin} plan={plan} t={t} lang={lang} groupLabel={groupLabel} />;
   } else if (route.page === "report") {
     content = <Report t={t} />;
+  } else if (route.page === "satellite") {
+    content = <Satellites lang={lang} />;
   } else if (route.page === "whatif") {
     content = <WhatIf twin={twin} plan={plan} t={t} lang={lang} groupLabel={groupLabel} />;
   } else {

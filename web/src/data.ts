@@ -17,6 +17,11 @@ export type State = "pq" | "classical" | "unknown";
 export type Simulation = components["schemas"]["Simulation"];
 export type SimCase = components["schemas"]["Case"];
 export type Result = "works" | "slower" | "breaks" | "unknown";
+export type SatelliteView = components["schemas"]["SatelliteView"];
+export type SatNetwork = components["schemas"]["SatNetwork"];
+export type SatHour = components["schemas"]["SatHour"];
+/** The day the stored orbital elements of the demo were downloaded. */
+export const DEMO_DAY = "2026-12-08";
 export const PRESETS = ["hybrid", "hybrid-mldsa44", "hybrid-mldsa65", "hybrid-mldsa87-full"] as const;
 export type Preset = (typeof PRESETS)[number];
 
@@ -103,6 +108,15 @@ export async function loadSimulation(w: WhatIf, at: string | null): Promise<Simu
   });
   if (at) q.set("at", at);
   return get<Simulation>(`/api/v1/simulate?${q.toString()}`);
+}
+
+export async function loadSatellite(change: Preset, clientCert: boolean, day: string | null): Promise<SatelliteView> {
+  if (DEMO) {
+    return get<SatelliteView>(`./demo/satellite-${change}-${+clientCert}.json`);
+  }
+  const q = new URLSearchParams({ change, client_cert: String(clientCert) });
+  if (day) q.set("day", day);
+  return get<SatelliteView>(`/api/v1/satellite?${q.toString()}`);
 }
 
 export function asResult(s: string): Result {

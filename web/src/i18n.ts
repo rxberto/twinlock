@@ -33,6 +33,7 @@ const es = {
   navOpen: "Abrir captura",
   navReport: "Informe",
   navWhatIf: "¿Y si lo cambio?",
+  navSatellite: "Satélites",
   skip: "Saltar al contenido",
   states: { pq: "Candado nuevo", classical: "Candado antiguo", unknown: "No se sabe" },
   stateHelp: {
@@ -155,6 +156,7 @@ const en: Texts = {
   navOpen: "Open a capture",
   navReport: "Report",
   navWhatIf: "What if I change it?",
+  navSatellite: "Satellites",
   skip: "Skip to content",
   states: { pq: "New lock", classical: "Old lock", unknown: "Not known" },
   stateHelp: {

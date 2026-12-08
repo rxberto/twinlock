@@ -185,6 +185,74 @@ def create_app(
         service_id: str
         case: str
 
+    class Figure(BaseModel):
+        value: float
+        origin: str  # measured, modelled or assumed
+        source: str
+
+    class SatHour(BaseModel):
+        hour: int  # local hour
+        today: float  # share of the hour a new connection gets through today
+        after: float
+        result: str  # works, partial, breaks, no_link
+        cause: str
+        why: str
+        passes: int
+        longest_minutes: float
+        today_s: float | None
+        after_s: float | None
+
+    class Elements(BaseModel):
+        source: str
+        epoch: str
+        age_days: float
+        stale: bool
+
+    class SatRemedy(BaseModel):
+        name: str  # short_chain, resumption, compression, keep_open
+        cost: int
+        cost_origin: str
+        works_hours: int
+        hours_with_link: int
+        after: list[float]
+
+    class LowOrbit(BaseModel):
+        constellation: str
+        profile: str
+        satellites: int
+        elements: Elements
+        processing_ms: Figure
+        min_elevation_deg: float
+        timeout_s: Figure
+        hours: list[SatHour]
+        remedies: list[SatRemedy]
+        recommended: str | None
+
+    class Geo(BaseModel):
+        satellite_longitude: float
+        range_km: float
+        elevation_deg: float
+        visible: bool
+        round_trip_ms: Figure
+
+    class SatNetwork(BaseModel):
+        network: str
+        cidr: str
+        kind: str | None
+        latitude: float
+        longitude: float
+        timezone: str
+        day: str
+        change: str
+        geo: Geo | None = None
+        low_orbit: LowOrbit | None = None
+
+    class SatelliteView(BaseModel):
+        day: str
+        change: str
+        description: str
+        networks: list[SatNetwork]
+
     class Simulation(BaseModel):
         at: datetime
         change: str
@@ -420,6 +488,32 @@ def create_app(
         return Timing(median_ms=median, p95_ms=d["p95_ms"], failure=o.failure,  # type: ignore[arg-type]
                       bytes_up=o.bytes_up, bytes_down=o.bytes_down, round_trips=o.round_trips,
                       origin=o.origin)  # fmt: skip
+
+    @app.get("/api/v1/satellite")
+    def satellite_view(
+        change: Annotated[
+            str, Query(pattern="^(" + "|".join(sim.PRESETS) + ")$")
+        ] = "hybrid-mldsa65",
+        client_cert: bool = False,
+        day: Annotated[str | None, Query(pattern=r"^\d{4}-\d{2}-\d{2}$")] = None,
+    ) -> SatelliteView:
+        from datetime import date as date_type
+
+        from twinlock.adapters.satellite_report import report
+
+        preset = sim.PRESETS[change]
+        chosen = sim.Change(preset.kem, preset.signature, preset.chain, client_cert)
+        try:
+            when = date_type.fromisoformat(day) if day else datetime.now(UTC).date()
+        except ValueError:
+            raise HTTPException(422, "day must be a date, YYYY-MM-DD") from None
+        found = report(aliases, link_profiles, chosen, when)
+        return SatelliteView(
+            day=when.isoformat(),
+            change=change,
+            description=chosen.name,
+            networks=[SatNetwork.model_validate(r) for r in found],
+        )
 
     @app.get("/api/v1/report")
     def report(

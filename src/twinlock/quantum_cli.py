@@ -83,8 +83,8 @@ def run(args: argparse.Namespace) -> int:
 
 
 def _satellite(args: argparse.Namespace) -> int:
+    from twinlock.adapters.satellite_report import report
     from twinlock.core.simulate import PRESETS, Change
-    from twinlock.satellite_report import report
     from twinlock.simulate_cli import _links
     from twinlock.twin_cli import _aliases
 

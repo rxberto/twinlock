@@ -30,6 +30,8 @@ FILES = {
     "priorities.json": "/api/v1/priorities?top=1000",
 }
 
+DEMO_DAY = "2026-12-08"  # as DEMO_DAY in web/src/data.ts
+
 
 def write(out: Path) -> None:
     out.mkdir(parents=True, exist_ok=True)
@@ -60,6 +62,17 @@ def write(out: Path) -> None:
                         json.dumps(sim.json(), separators=(",", ":"), sort_keys=True) + "\n",
                         "utf-8",
                     )
+        # The satellite page: the day the stored orbits were downloaded.
+        places = TestClient(create_app(db, parse_aliases(bench.ALIASES)),
+                            base_url="http://127.0.0.1")  # fmt: skip
+        for change in PRESETS:
+            for cert in (0, 1):
+                params = {"change": change, "client_cert": str(bool(cert)).lower(),
+                          "day": DEMO_DAY}  # fmt: skip
+                sat = places.get("/api/v1/satellite", params=params).raise_for_status()
+                (out / f"satellite-{change}-{cert}.json").write_text(
+                    json.dumps(sat.json(), separators=(",", ":"), sort_keys=True) + "\n", "utf-8"
+                )
         report = client.get("/api/v1/report").raise_for_status()
         (out / "report.html").write_text(report.text, "utf-8")
         markdown = client.get("/api/v1/report", params={"format": "md"}).raise_for_status()
