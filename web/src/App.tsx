@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Chat } from "./Chat";
 import { Connections } from "./Connections";
 import { asState, DEMO, LoadError, loadTwin, type State, type Twin } from "./data";
 import { browserLang, type Lang, texts, type Texts } from "./i18n";
@@ -18,7 +19,8 @@ type Route =
   | { page: "open" }
   | { page: "report" }
   | { page: "whatif" }
-  | { page: "satellite" };
+  | { page: "satellite" }
+  | { page: "chat" };
 
 function parseRoute(hash: string): Route {
   const path = hash.replace(/^#/, "");
@@ -34,6 +36,7 @@ function parseRoute(hash: string): Route {
   if (path === "/report") return { page: "report" };
   if (path === "/whatif") return { page: "whatif" };
   if (path === "/satellite") return { page: "satellite" };
+  if (path === "/chat") return { page: "chat" };
   return { page: "map" };
 }
 
@@ -118,6 +121,7 @@ export function App() {
     ["connections", "#/connections", t.navConnections],
     ["whatif", "#/whatif", t.navWhatIf],
     ["satellite", "#/satellite", t.navSatellite],
+    ["chat", "#/chat", t.navChat],
     ["open", "#/open", t.navOpen],
     ["report", "#/report", t.navReport],
   ];
@@ -151,6 +155,8 @@ export function App() {
     content = <Report t={t} />;
   } else if (route.page === "satellite") {
     content = <Satellites lang={lang} />;
+  } else if (route.page === "chat") {
+    content = <Chat lang={lang} />;
   } else if (route.page === "whatif") {
     content = <WhatIf twin={twin} plan={plan} t={t} lang={lang} groupLabel={groupLabel} />;
   } else {

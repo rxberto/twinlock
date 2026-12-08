@@ -34,6 +34,7 @@ const es = {
   navReport: "Informe",
   navWhatIf: "¿Y si lo cambio?",
   navSatellite: "Satélites",
+  navChat: "Preguntar",
   skip: "Saltar al contenido",
   states: { pq: "Candado nuevo", classical: "Candado antiguo", unknown: "No se sabe" },
   stateHelp: {
@@ -157,6 +158,7 @@ const en: Texts = {
   navReport: "Report",
   navWhatIf: "What if I change it?",
   navSatellite: "Satellites",
+  navChat: "Ask",
   skip: "Skip to content",
   states: { pq: "New lock", classical: "Old lock", unknown: "Not known" },
   stateHelp: {

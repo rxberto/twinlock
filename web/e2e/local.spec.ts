@@ -135,3 +135,50 @@ test("the page refuses to be framed and allows no inline script", async ({ reque
   expect(csp).not.toContain("unsafe-inline");
   expect(response.headers()["x-content-type-options"]).toBe("nosniff");
 });
+
+test("the chat is off unless Twinlock was started with --chat", async ({ page }) => {
+  await page.goto("/#/chat");
+  await expect(page.getByTestId("chat-off")).toContainText("apagado");
+  await expect(page.getByTestId("chat-off")).toContainText("twinlock ui --chat");
+  expect(await axeProblems(page)).toEqual([]);
+});
+
+test("the chat shows what leaves the machine, and answers only as text", async ({ page }) => {
+  // The server's side of the chat is tested in tests/integration/test_chat.py; here it
+  // is played by the test, so that no question ever reaches Anthropic from a test.
+  const status = { enabled: true, model: "claude-opus-5-5", sends: "Your question, pseudonymised.",
+    cap_usd: { value: 0.5, origin: "assumed", source: "--chat-cap" } };
+  const sent = [{ model: "claude-opus-5-5", messages: [{ role: "user", content: "Is machine_1 safe?" }] }];
+  let asked: unknown = null;
+  await page.route("**/api/v1/chat", async (route) => {
+    if (route.request().method() === "GET") return route.fulfill({ json: status });
+    expect(route.request().headers()["x-twinlock-request"]).toBe("chat");
+    asked = route.request().postDataJSON();
+    return route.fulfill({
+      json: {
+        conversation: "c1", answer: `${HOSTILE} TLS 443/tcp is classical: 12 clients use it.`,
+        answer_sent: "machine_1 TLS 443/tcp is classical: 12 clients use it.",
+        tools: [{ name: "get_connection", arguments: { id: "address_1|443/tcp/tls" } }],
+        cost_usd: { value: 0.0123, origin: "assumed", source: "list prices" },
+        spent_usd: 0.0123, unsupported: ["12"], stop: "end_turn", sent,
+      },
+    });
+  });
+  await page.route("**/api/v1/chat/preview?*", (route) =>
+    route.fulfill({ json: { question_sent: "Is machine_1 safe?", pseudonyms: { machine_1: HOSTILE } } }),
+  );
+  await page.goto("/#/chat");
+  await page.getByTestId("chat-question").fill(`Is ${HOSTILE} safe?`);
+  await page.getByRole("button", { name: "Ver lo que se enviará" }).click();
+  await expect(page.getByTestId("chat-preview")).toContainText("Is machine_1 safe?");
+  await expect(page.getByRole("rowheader", { name: "machine_1" })).toBeVisible();
+  await page.getByRole("button", { name: "Preguntar" }).click();
+  await expect(page.getByTestId("chat-answer")).toContainText(`${HOSTILE} TLS 443/tcp is classical`);
+  await expect(page.getByRole("alert")).toContainText("12");
+  await expect(page.locator("main img")).toHaveCount(0);
+  expect(await page.title()).toBe("Twinlock");
+  expect(asked).toEqual({ question: `Is ${HOSTILE} safe?` });
+  await page.getByText(/Lo que salió de este equipo/).click();
+  await expect(page.locator(".chat-sent").first()).toContainText("Is machine_1 safe?");
+  expect(await axeProblems(page)).toEqual([]);
+});

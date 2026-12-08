@@ -20,6 +20,9 @@ export type Result = "works" | "slower" | "breaks" | "unknown";
 export type SatelliteView = components["schemas"]["SatelliteView"];
 export type SatNetwork = components["schemas"]["SatNetwork"];
 export type SatHour = components["schemas"]["SatHour"];
+export type ChatStatus = components["schemas"]["ChatStatus"];
+export type ChatPreview = components["schemas"]["ChatPreview"];
+export type ChatAnswer = components["schemas"]["ChatAnswer"];
 /** The day the stored orbital elements of the demo were downloaded. */
 export const DEMO_DAY = "2026-12-08";
 export const PRESETS = ["hybrid", "hybrid-mldsa44", "hybrid-mldsa65", "hybrid-mldsa87-full"] as const;
@@ -117,6 +120,38 @@ export async function loadSatellite(change: Preset, clientCert: boolean, day: st
   const q = new URLSearchParams({ change, client_cert: String(clientCert) });
   if (day) q.set("day", day);
   return get<SatelliteView>(`/api/v1/satellite?${q.toString()}`);
+}
+
+/** Whether `twinlock ui --chat` turned the chat on. The demo never has it. */
+export async function loadChatStatus(): Promise<ChatStatus> {
+  if (DEMO) return { enabled: false, model: null, cap_usd: null, sends: "" };
+  return get<ChatStatus>("/api/v1/chat");
+}
+
+/** The question as it would leave the machine, and the pseudonyms it uses. Sends nothing. */
+export async function previewChat(question: string, conversation: string | null): Promise<ChatPreview> {
+  const q = new URLSearchParams({ question });
+  if (conversation) q.set("conversation", conversation);
+  return get<ChatPreview>(`/api/v1/chat/preview?${q.toString()}`);
+}
+
+/** Ask: this machine's Twinlock pseudonymises and sends it to Anthropic's API. */
+export async function askChat(question: string, conversation: string | null): Promise<ChatAnswer> {
+  const response = await fetch("/api/v1/chat", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "X-Twinlock-Request": "chat", "Content-Type": "application/json" },
+    body: JSON.stringify(conversation ? { question, conversation } : { question }),
+  });
+  const body: unknown = await response.json().catch(() => null);
+  if (!response.ok) {
+    const detail =
+      body && typeof body === "object" && "detail" in body && typeof body.detail === "string"
+        ? body.detail
+        : response.statusText;
+    throw new LoadError(detail, response.status);
+  }
+  return body as ChatAnswer;
 }
 
 export function asResult(s: string): Result {

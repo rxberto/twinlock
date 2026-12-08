@@ -337,3 +337,9 @@ test("satellites: hours that work, hours that do not, and why", async ({ page })
   await expect(page.getByTestId("satellite-remedy")).toContainText("Ninguno de estos arreglos");
   expect(await axeProblems(page)).toEqual([]);
 });
+
+test("the demo has no chat, and says why", async ({ page }) => {
+  await page.goto("./#/chat");
+  await expect(page.getByTestId("chat-off")).toContainText("solo funciona en tu equipo");
+  expect(await axeProblems(page)).toEqual([]);
+});

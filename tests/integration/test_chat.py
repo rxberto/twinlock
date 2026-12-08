@@ -205,3 +205,18 @@ def test_the_chat_route_sends_only_pseudonyms_and_needs_its_header(tools: TwinTo
     extra = web.post("/api/v1/chat", headers={api.SCAN_HEADER: "chat"},
                      json={"question": "x", "model": "other"})  # fmt: skip
     assert extra.status_code == 422
+
+
+def test_the_twenty_eval_questions_have_answers_from_the_engine(tmp_path: Path) -> None:
+    import sys
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+    import evals
+
+    asked = evals.questions(evals.build_twin(tmp_path))
+    assert len(asked) == 20
+    assert len({q for q, _ in asked}) == 20
+    for question, check in asked:
+        assert not check(""), question
+    assert evals.number(23)("There are 23 services.")
+    assert not evals.number(23)("There are 230 services, 2.3 each.")
