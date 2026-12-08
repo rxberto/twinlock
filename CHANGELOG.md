@@ -4,6 +4,17 @@ All notable changes to Twinlock are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-08
+
+### Added
+
+- `twinlock plan` and `GET /api/v1/plan`: the move to the hybrid key exchange (X25519MLKEM768) in waves, without any language model. Servers before their clients, links the simulator says would break fixed (and links it does not know checked) before the end that switches last, the highest priority first, at most `--budget` tasks per wave. Every task says why it is there and what it waits for. A test checks the order on 100 random networks.
+- A comparison of machine learning with the simulator's formula on the lab's 48 runs, leaving one link profile out (`scripts/learning.py`, scikit-learn only at build time). A linear correction cuts the mean error on unseen profiles from 8.3% to 3.8%, so it ships as plain JSON with [a model card](docs/simulator/learning.md); `twinlock simulate --profile NAME --learned` shows it next to the formula's time. Verdicts still use the formula.
+- `twinlock mcp`: a read-only Model Context Protocol server over stdio with six tools (summary, list_connections, get_connection, simulate_change, migration_plan, compare_dates), for any assistant on the same machine.
+- `twinlock ask` and `twinlock ui --chat` (an "Ask" page): questions answered by Claude through the same read-only tools, with your own Anthropic credentials. Off by default. Every address and name is pseudonymised before it leaves the machine, and you can see the question as it will be sent and every request as it was sent. Each conversation has a spending cap; the cost of each answer is shown; figures that no tool gave are flagged.
+- `make evals`: twenty questions about the example bank, with a server named like an instruction, a money cap and the cost per question. It spends money, so it never runs in CI.
+- New optional extra `agent` (`mcp`, MIT; `anthropic`, Apache-2.0). [docs/agent.md](docs/agent.md) explains all three.
+
 ## [0.7.0] - 2026-12-08
 
 ### Added

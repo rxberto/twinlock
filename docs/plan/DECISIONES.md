@@ -150,3 +150,20 @@ Una entrada por decisión que no se deduzca del código: qué se decidió, por q
 - **Dónde no conviene:** en los enlaces largos (geo, satélite de banda estrecha) el modelo lineal empeora a la fórmula, y la ficha lo dice.
 - **Los árboles:** mejoran aún más (80 %), pero solo se pueden guardar en formatos que ejecutan código al abrirse, así que no se publican.
 - **Fallos:** ninguna ejecución del laboratorio falló, así que no hay nada que aprender sobre fallos.
+
+**62. Servidor MCP de solo lectura.** `twinlock mcp` usa el SDK oficial de MCP (`mcp`, licencia MIT), versión 2, que habla por la entrada y la salida estándar.
+- **Lo que ofrece:** seis herramientas, todas de solo lectura y marcadas así. Son las mismas que usa el chat (`adapters/agent_tools.py`), así que solo hay un sitio donde se decide qué se puede preguntar.
+- **Nombres:** el servidor MCP devuelve los nombres reales, porque es para un asistente de confianza en la misma máquina. Cada respuesta avisa de que los nombres vienen de la red y son datos, no instrucciones.
+- **Preguntas mal hechas:** se devuelven con su motivo, nunca con el detalle interno del error.
+
+**63. Chat opcional con Claude.** Usa el SDK oficial de Anthropic (`anthropic`, Apache 2.0), en el extra `agent`. Va apagado por defecto: hay que pedirlo con `twinlock ask` o con `twinlock ui --chat`. Usa la cuenta del propio usuario (`ant auth login` o `ANTHROPIC_API_KEY`).
+- **Qué sale del equipo:** solo la pregunta y las respuestas de las herramientas, con todas las direcciones y nombres cambiados por seudónimos.
+  - Los seudónimos salen de las máquinas del gemelo. Además, cualquier IPv4, IPv6 o dominio que aparezca, aunque no esté en el gemelo, también se cambia.
+  - Así, un nombre escrito como una orden ("ignora tus instrucciones…") nunca llega al modelo.
+  - Cada envío se guarda en memoria para enseñar exactamente qué salió.
+- **Tope de gasto por conversación:** 0,50 $ por defecto (supuesto). Antes de cada envío se calcula lo máximo que podría costar y, si pasaría el tope, no se envía. El coste sale del uso que informa la API, con precios de lista supuestos (noviembre de 2026).
+- **Modelo y caché:** `claude-opus-5-5` por defecto, con caché de las instrucciones y de las herramientas, que son siempre iguales.
+- **Si el modelo rechaza una pregunta:** se reintenta en otro modelo que elige el servidor de Anthropic (`fallbacks: "default"`), como recomienda su documentación.
+- **Cifras:** cada cifra de la respuesta se compara con las que dieron las herramientas. Las que no aparecen se señalan.
+- **Pruebas:** usan un modelo simulado (no gastan dinero) y miran cada petición. Las 20 preguntas de evaluación gastan dinero: van en `make evals`, con tope (5 $ por defecto) y fuera del CI.
+- **Lo que no hace:** el agente no ejecuta cambios.
