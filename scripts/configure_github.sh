@@ -68,6 +68,8 @@ ruleset='{
         {"context": "interface (browser tests)"},
         {"context": "repo status"},
         {"context": "dependency audit"},
+        {"context": "readme commands (ubuntu-latest)"},
+        {"context": "readme commands (macos-latest)"},
         {"context": "analyze (python)"},
         {"context": "analyze (actions)"},
         {"context": "analyze (javascript-typescript)"}]}}
