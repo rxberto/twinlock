@@ -56,6 +56,31 @@ def build_parser() -> argparse.ArgumentParser:
         "--dry-run", action="store_true", help="show what would be contacted, send nothing"
     )
     probe.add_argument("--json", action="store_true", help="print JSON instead of a table")
+    report = commands.add_parser(
+        "report",
+        help="write the inventory report (Spanish) from captures and probe files",
+        description=(
+            "Join captures and `twinlock probe --json` files into one inventory and write "
+            "a report for people: a one-page summary and a card per service with the "
+            "fields of the Spanish post-quantum roadmap. It certifies nothing."
+        ),
+    )
+    report.add_argument("sources", type=Path, nargs="+", help="captures and probe .json files")
+    report.add_argument("--lang", choices=["es"], default="es", help="language (es)")
+    report.add_argument(
+        "--format", choices=["html", "md"], help="html or md (default: from -o, else html)"
+    )
+    report.add_argument("-o", "--output", type=Path, help="file to write (default: print)")
+    cbom = commands.add_parser(
+        "cbom",
+        help="export the inventory as a CycloneDX 1.6 CBOM",
+        description=(
+            "Join captures and probe files into one inventory and export it as a "
+            "CycloneDX 1.6 cryptographic bill of materials (JSON)."
+        ),
+    )
+    cbom.add_argument("sources", type=Path, nargs="+", help="captures and probe .json files")
+    cbom.add_argument("-o", "--output", type=Path, help="file to write (default: print)")
     return parser
 
 
@@ -66,6 +91,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _scan(args.capture, as_json=args.json)
     if args.command == "probe":
         return _probe(args)
+    if args.command in ("report", "cbom"):
+        return _inventory(args)
     parser.print_help()
     return 0
 
@@ -113,3 +140,41 @@ def _probe(args: argparse.Namespace) -> int:
     results = probe_all(chosen, repeat=args.repeat)
     print(to_json(results) if args.json else table(results))
     return 0
+
+
+def _inventory(args: argparse.Namespace) -> int:
+    from twinlock.sources import SourceError, load
+
+    try:
+        inventory = load(args.sources)
+    except SourceError as err:
+        print(f"twinlock: {err}", file=sys.stderr)
+        return 1
+    if args.command == "cbom":
+        from twinlock.adapters.cbom import to_json
+
+        text = to_json(inventory)
+    else:
+        from twinlock.adapters.inventory_report import RENDERERS, build
+
+        fmt = args.format or ("md" if args.output and args.output.suffix == ".md" else "html")
+        text = RENDERERS[fmt](build(inventory))
+    if args.output is None:
+        print(text, end="")
+        return 0
+    try:
+        _write_private(args.output, text)
+    except OSError as err:
+        print(f"twinlock: cannot write {args.output}: {err}", file=sys.stderr)
+        return 1
+    print(f"twinlock: wrote {args.output}", file=sys.stderr)
+    return 0
+
+
+def _write_private(path: Path, text: str) -> None:
+    """Reports describe a network: a new file is readable by its owner only."""
+    import os
+
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(text)
