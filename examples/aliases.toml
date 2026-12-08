@@ -1,0 +1,38 @@
+# Who is who, for `twinlock twin import --aliases examples/aliases.toml`.
+# Without this file a machine is its address, and a name seen on it is a label.
+
+# Addresses with many machines behind them (NAT, a proxy). Twinlock tells
+# those machines apart by the names they serve and never merges them.
+shared = ["203.0.113.5"]
+
+# One machine, however it is seen: by these addresses or these names.
+[[machine]]
+name = "payroll"
+addresses = ["198.51.100.10", "198.51.100.11"]
+names = ["payroll.example", "nominas.example"]
+kind = "payroll"         # picks secrecy_years in the weights file
+secrecy_years = 25       # optional: declared here, wins over the weights file
+
+[[machine]]
+name = "mail"
+names = ["mail.example"]
+kind = "mail"
+
+# Networks: how exposed their links are and what lives in them.
+# profile: lan, fibre, internet, 4g, 5g, satellite or unknown.
+[[network]]
+cidr = "198.51.100.0/26"
+name = "head office"
+profile = "lan"
+
+[[network]]
+cidr = "203.0.113.64/27"
+name = "cash machines on 4G"
+profile = "4g"
+kind = "atm"
+
+[[network]]
+cidr = "203.0.113.96/27"
+name = "cash machines on satellite"
+profile = "satellite"
+kind = "atm"

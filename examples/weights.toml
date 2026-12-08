@@ -1,0 +1,38 @@
+# How Twinlock orders what to change first. Every value is an assumption:
+# change it to fit your organisation. Scores show which values they used.
+
+[forget]
+after_days = 30         # not seen for this long: inactive, stops counting
+
+[state]                 # how much each key exchange state counts
+classical = 1.0
+unknown = 0.5           # a doubt: it may well be classical
+pq = 0.0
+
+[exposure]              # how easily traffic on each kind of link can be recorded (0 to 1)
+lan = 0.2
+fibre = 0.4
+internet = 0.8
+4g = 0.9
+5g = 0.9
+satellite = 1.0
+unknown = 0.6
+
+[secrecy_years]         # how long the data must stay secret, by kind of machine
+default = 5
+atm = 10
+payroll = 25
+mail = 10
+provider = 5
+
+[migration_years]       # how long the change takes, by reason
+server = 0.5            # a configuration or software update on one server
+client = 1.0            # every client has to be updated
+old_protocol = 2.0      # the protocol itself has to change
+mixed = 1.0
+partial = 1.0
+failed = 1.0
+default = 1.0
+
+[extra_migration_years] # added by kind of machine: equipment in the field is slower
+atm = 2.0

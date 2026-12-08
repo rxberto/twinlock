@@ -35,3 +35,7 @@ playwright-report/
 .DS_Store
 .claude/settings.local.json
 informe-ejemplo.html
+# Twins describe a network: never commit one.
+*.db
+*.db-journal
+*.db-wal

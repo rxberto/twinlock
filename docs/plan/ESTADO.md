@@ -7,7 +7,7 @@ Estados posibles: pendiente, en curso, en revisión, hecha.
 | 1 | Cimientos | Foundations | en revisión | 0.1.0 |
 | 2 | Sensor | Sensor | en revisión | 0.2.0 |
 | 3 | Inventario | Inventory | en revisión | 0.3.0 |
-| 4 | Gemelo | Twin | pendiente | 0.4.0 |
+| 4 | Gemelo | Twin | en revisión | 0.4.0 |
 | 5 | Interfaz | Interface | pendiente | 0.5.0 |
 | 6 | Simulador | Simulator | pendiente | 0.6.0 |
 | 7 | Satélites y cuántica | Satellites and quantum | pendiente | 0.7.0 |
@@ -33,4 +33,7 @@ Estados posibles: pendiente, en curso, en revisión, hecha.
 - Roberto: elegir un correo de contacto para el código de conducta (ahora apunta a su perfil de GitHub).
 - Dependabot no actualiza la versión de uv fijada en `ci.yml` (`version: "0.11.32"`): subirla a mano de vez en cuando.
 - QUIC: leer las alertas de CONNECTION_CLOSE en paquetes Initial (para `failed`), el tamaño del ClientHello en datagramas, y decidir los papeles cuando falta el primer Initial del cliente (ahora el cliente puede salir como servidor, con veredicto `unknown`).
+- Gemelo: mensajes de `twinlock twin` en español (hoy en inglés), y deducir el perfil de enlace del tráfico (latencia, MTU) en vez de solo del archivo de alias (fase 6).
+- Gemelo: `twinlock twin forget` para borrar de verdad lo que ya no existe (hoy lo inactivo se queda con su historia) y una opción para borrar avistamientos anteriores a una fecha.
+- Gemelo: el banco de ejemplo tiene un tercer mes (diciembre) que solo usan las pruebas; `twinlock twin bench` importa octubre y noviembre.
 - Rendimiento con muchas conexiones abiertas en segmentos pequeños: el revisor midió 11 s y 219 MB con 100 MB (dentro del límite de 300 MB, pero cerca).

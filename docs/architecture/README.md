@@ -10,6 +10,8 @@ flowchart LR
     R["report<br/>table and JSON"]
     PR["probe<br/>hellos, limiter, certificates"]
     O["inventory report and CBOM<br/>HTML, Markdown, CycloneDX"]
+    DB["store<br/>the twin in SQLite, migrations"]
+    API["api<br/>read-only, 127.0.0.1 only"]
   end
   subgraph core["core: decide, never read"]
     H["handshake<br/>facts from a handshake"]
@@ -17,6 +19,8 @@ flowchart LR
     G["registry<br/>which algorithms resist a quantum computer"]
     T["targets and probe rules<br/>what may be contacted, what an answer means"]
     I["inventory<br/>one asset per service, urgency"]
+    TW["twin<br/>sightings, identity, forgetting, changes"]
+    PRI["priority<br/>score with its arithmetic"]
   end
   F --> S["scan<br/>the pipeline"]
   P --> S
@@ -29,6 +33,11 @@ flowchart LR
   S --> I
   PR --> I
   I --> O
+  S --> DB
+  PR --> DB
+  DB --> TW
+  DB --> PRI
+  API --> DB
 ```
 
 - **core** holds the rules. It never opens a file, a socket or a clock, so a verdict cannot depend on how bytes were read. `tests/unit/test_architecture.py` fails if a core module imports anything else.
@@ -53,6 +62,12 @@ flowchart LR
 | `src/twinlock/adapters/inventory_report.py` | The report in Spanish, HTML and Markdown | 0.3 |
 | `src/twinlock/adapters/cbom.py` | CycloneDX 1.6 export | 0.3 |
 | `src/twinlock/sources.py` | Loads captures and probe files into one inventory | 0.3 |
+| `src/twinlock/core/twin.py` | Sightings, aliases and identity (NAT included), forgetting, differences between two days | 0.4 |
+| `src/twinlock/core/priority.py` | The weights file and the score that shows its arithmetic | 0.4 |
+| `src/twinlock/adapters/store/` | The twin: SQLite file, numbered migrations, questions (dependents, snapshots, facts) | 0.4 |
+| `src/twinlock/adapters/api.py` | Local read-only API ([contract](../schema/twin-api.json)) | 0.4 |
+| `src/twinlock/bench.py` | The example bank: 201 machines, seeded, with known changes | 0.4 |
+| `src/twinlock/twin_cli.py` | `twinlock twin` commands | 0.4 |
 | `src/twinlock/cli.py` | `twinlock` command line | 0.1 |
 
 ## Tests
@@ -61,9 +76,13 @@ flowchart LR
 |---|---|
 | `tests/scenarios/` | Every situation as data: a capture made by real stacks (Go, `x/crypto/ssh`, `quic-go`) plus a JSON with what Twinlock must say and a sentence on why. Adding a scenario needs no test code. Also: with the server's packets removed, nothing is judged. |
 | `tests/unit/` | One piece at a time: QUIC key vectors from the RFCs, fuzzing, hand-made hostile captures, the layer rule. |
-| `tests/integration/` | The whole tool: the command line, agreement with Wireshark's `tshark`, a 100 MB capture, the built package, probes against local Go servers ([`tools/testservers`](../../tools/testservers)), the CBOM against the official schema, and a search for key material in every output. |
+| `tests/integration/` | The whole tool: the twin (idempotent imports, the bank's exact changes, forgetting, 10,000 links in under 200 ms per question, opening twins made by every earlier schema), the local API's defences, the command line, agreement with Wireshark's `tshark`, a 100 MB capture, the built package, probes against local Go servers ([`tools/testservers`](../../tools/testservers)), the CBOM against the official schema, and a search for key material in every output. |
 
 The generator for the scenarios is in [`tools/fixtures`](../../tools/fixtures/README.md). Expected values never come from Twinlock's own reader.
+
+## The twin
+
+The twin stores *sightings* (one handshake or one probe answer, with its date and source) and works everything else out from them. See [the twin](twin.md) for the data model, identity rules and the priority score.
 
 ## What comes next
 
@@ -71,7 +90,6 @@ Each piece is created in the phase that fills it, never as an empty folder:
 
 | Piece | Phase |
 |---|---|
-| The twin: a SQLite file with history and dependencies | 4. Twin |
 | A map in the browser | 5. Interface |
 | Simulator of post-quantum handshakes over different links | 6–7 |
 | Migration plan with explanations | 8 |
