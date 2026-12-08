@@ -11,7 +11,7 @@ Estados posibles: pendiente, en curso, en revisión, hecha.
 | 5 | Interfaz | Interface | hecha | 0.5.0 |
 | 6 | Simulador | Simulator | en revisión | 0.6.0 |
 | 7 | Satélites y cuántica | Satellites and quantum | en revisión | 0.7.0 |
-| 8 | Aprendizaje y agente | Learning and agent | pendiente | 0.8.0 |
+| 8 | Aprendizaje y agente | Learning and agent | en revisión | 0.8.0 |
 | 9 | Lanzamiento | Launch | pendiente | 1.0.0 |
 
 ## Avisos para la próxima sesión
@@ -28,6 +28,13 @@ Estados posibles: pendiente, en curso, en revisión, hecha.
 - Roberto: volver a ejecutar `scripts/configure_github.sh` para que la regla de `main` exija también las comprobaciones nuevas (`interface (browser tests)` y `analyze (javascript-typescript)`).
 
 ## Para después
+
+- Fase 9: además de la revisión de seguridad de la fase, **recomendar a Roberto una auditoría externa** (una empresa especializada) antes de que un banco lo use en serio. Nadie puede prometer cero vulnerabilidades; una mirada de fuera es lo que da confianza a quien compra.
+- Vídeo de un minuto para quien decide (`docs/assets/twinlock-explained-es.mp4`, fuente en `docs/video/`): rehacerlo si cambian las cifras del banco de ejemplo o las pantallas de la demo; en la fase 9, valorar una versión en inglés, otra vertical para el móvil y música (necesita cuenta de HeyGen, gratuita). Sirve como base del GIF de 30 s.
+- Roberto: las 20 preguntas de evaluación del chat (`make evals`) **no se han pasado**, porque gastan dinero de tu cuenta de Anthropic (como mucho 5 $; con `EVALS_CAP=2 make evals`, 2 $). Cuando quieras: `ant auth login` (o `ANTHROPIC_API_KEY`) y `make evals`. Tiene que acertar al menos 18 de 20; escribe el coste de cada pregunta. Si falla, mira las preguntas marcadas FAIL.
+- Chat: una página del plan de migración en la interfaz (hoy, solo en la línea de órdenes y en la API).
+- Chat: guardar conversaciones entre arranques (hoy viven en memoria y se pierden al cerrar).
+- Aprendizaje: con más perfiles de laboratorio (sobre todo enlaces largos), repetir `scripts/learning.py`; hoy el modelo lineal empeora a la fórmula en geo y en satélite de banda estrecha.
 
 - Roberto: en el PR #8, CodeQL avisa de dos "datos privados en claro" en `src/twinlock/quantum_cli.py` (alertas 11 y 12). Son falsas alarmas: la orden imprime, en tu propia terminal, la distancia a un satélite geoestacionario calculada a partir del sitio que tú pusiste en tu archivo de alias, y nada sale del equipo. Para cerrarlas: Security → Code scanning → cada alerta → Dismiss → "False positive". Claude Code no tiene permiso para hacerlo.
 

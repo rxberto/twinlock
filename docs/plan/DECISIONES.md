@@ -135,3 +135,35 @@ Una entrada por decisión que no se deduzca del código: qué se decidió, por q
   - el servidor de claves rechaza repetir un `key_ID`, que lo recoja el mismo servidor que lo dio, `size: 0` y las extensiones;
   - un geoestacionario bajo el horizonte sale "sin enlace".
 - **La postura de la NSA.** `docs/quantum.md` resume su postura sin citarla entre comillas, porque su página no se pudo leer directamente (respondía 403). Las citas del NCSC y de ANSSI sí se leyeron en sus páginas.
+
+**60. Plan de migración sin IA.** `twinlock plan` reparte en oleadas el paso al intercambio de claves híbrido (lo primero que recomiendan todas las agencias).
+- **Servidores antes que sus clientes.** Un servidor que ofrece el híbrido no rompe a ningún cliente: los que no lo ofrecen siguen con el clásico. En cambio, el cambio de un cliente solo surte efecto cuando su servidor ya lo ofrece.
+- **Los enlaces que el simulador dice que se rompen** se arreglan antes del extremo que cambia el último. Los que dice "no se sabe" se revisan antes, por la regla de no dar nada por seguro.
+- **Dentro de lo que está listo, primero lo de más prioridad,** según la puntuación del gemelo.
+- **El presupuesto son tareas por oleada:** supuesto, lo pone el usuario (por defecto 10). No se modela cuánto cuesta cada tarea.
+- **Prueba:** 100 redes al azar con semilla fija.
+
+**61. Aprendizaje automático: se publica el modelo lineal.** scikit-learn (BSD-3-Clause, compatible con Apache 2.0) va solo en el grupo `ml`: lo usa `scripts/learning.py` y nunca se instala para usar Twinlock.
+- **Cómo se validó:** se deja fuera un perfil de enlace cada vez (12 veces).
+- **Resultado:** la corrección lineal sobre la fórmula baja el error medio del 8,3 % al 3,8 % (54 % menos), por encima del 10 % que se exigía. Así que se publica, en JSON (nada de pickle), y se aplica con aritmética en `core/learned.py`.
+- **Lo que no cambia:** la fórmula sigue decidiendo los veredictos, con su margen del 15 %. La corrección solo se enseña al lado, con `--learned`, y solo dentro del rango de enlaces de los que aprendió.
+- **Dónde no conviene:** en los enlaces largos (geo, satélite de banda estrecha) el modelo lineal empeora a la fórmula, y la ficha lo dice.
+- **Los árboles:** mejoran aún más (80 %), pero solo se pueden guardar en formatos que ejecutan código al abrirse, así que no se publican.
+- **Fallos:** ninguna ejecución del laboratorio falló, así que no hay nada que aprender sobre fallos.
+
+**62. Servidor MCP de solo lectura.** `twinlock mcp` usa el SDK oficial de MCP (`mcp`, licencia MIT), versión 2, que habla por la entrada y la salida estándar.
+- **Lo que ofrece:** seis herramientas, todas de solo lectura y marcadas así. Son las mismas que usa el chat (`adapters/agent_tools.py`), así que solo hay un sitio donde se decide qué se puede preguntar.
+- **Nombres:** el servidor MCP devuelve los nombres reales, porque es para un asistente de confianza en la misma máquina. Cada respuesta avisa de que los nombres vienen de la red y son datos, no instrucciones.
+- **Preguntas mal hechas:** se devuelven con su motivo, nunca con el detalle interno del error.
+
+**63. Chat opcional con Claude.** Usa el SDK oficial de Anthropic (`anthropic`, Apache 2.0), en el extra `agent`. Va apagado por defecto: hay que pedirlo con `twinlock ask` o con `twinlock ui --chat`. Usa la cuenta del propio usuario (`ant auth login` o `ANTHROPIC_API_KEY`).
+- **Qué sale del equipo:** solo la pregunta y las respuestas de las herramientas, con todas las direcciones y nombres cambiados por seudónimos.
+  - Los seudónimos salen de las máquinas del gemelo. Además, cualquier IPv4, IPv6 o dominio que aparezca, aunque no esté en el gemelo, también se cambia.
+  - Así, un nombre escrito como una orden ("ignora tus instrucciones…") nunca llega al modelo.
+  - Cada envío se guarda en memoria para enseñar exactamente qué salió.
+- **Tope de gasto por conversación:** 0,50 $ por defecto (supuesto). Antes de cada envío se calcula lo máximo que podría costar y, si pasaría el tope, no se envía. El coste sale del uso que informa la API, con precios de lista supuestos (noviembre de 2026).
+- **Modelo y caché:** `claude-opus-5-5` por defecto, con caché de las instrucciones y de las herramientas, que son siempre iguales.
+- **Si el modelo rechaza una pregunta:** se reintenta en otro modelo que elige el servidor de Anthropic (`fallbacks: "default"`), como recomienda su documentación.
+- **Cifras:** cada cifra de la respuesta se compara con las que dieron las herramientas. Las que no aparecen se señalan.
+- **Pruebas:** usan un modelo simulado (no gastan dinero) y miran cada petición. Las 20 preguntas de evaluación gastan dinero: van en `make evals`, con tope (5 $ por defecto) y fuera del CI.
+- **Lo que no hace:** el agente no ejecuta cambios.

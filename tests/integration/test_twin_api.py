@@ -248,3 +248,20 @@ def test_satellite_hours_of_the_example_cash_machines(client: TestClient) -> Non
 def test_satellite_rejects_a_bad_day(client: TestClient) -> None:
     assert client.get("/api/v1/satellite", params={"day": "2026-13-40"}).status_code == 422
     assert client.get("/api/v1/satellite", params={"day": "tomorrow"}).status_code == 422
+
+
+def test_plan_of_the_example_bank(client: TestClient) -> None:
+    body = client.get("/api/v1/plan", params={"budget": 5}).raise_for_status().json()
+    assert body["budget"] == {
+        "value": 5,
+        "origin": "assumed",
+        "source": "tasks per wave, set by the user",
+    }
+    done: set[str] = set()
+    for wave in body["waves"]:
+        assert len(wave["tasks"]) <= 5
+        for task in wave["tasks"]:
+            assert set(task["after"]) <= done
+        done |= {t["id"] for t in wave["tasks"]}
+    assert len(done) == body["tasks"] > 0
+    assert client.get("/api/v1/plan", params={"budget": 0}).status_code == 422

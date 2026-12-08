@@ -2,7 +2,7 @@
 # Every target is quiet when things go well and prints the tool output when they do not.
 
 .SILENT:
-.PHONY: help setup check fix test-all test-python demo report twin web web-demo web-test screenshots ui
+.PHONY: help setup check fix test-all test-python demo report twin web web-demo web-test screenshots ui evals
 
 UV := $(shell command -v uv 2>/dev/null || echo $(HOME)/.local/bin/uv)
 RUN := $(UV) run --locked --quiet
@@ -21,6 +21,7 @@ help:
 	echo "make ui        build the example bank and open it in the interface"
 	echo "make web-demo  build the public demo (example bank, no server) in web/dist-demo"
 	echo "make web-test  browser tests of the interface (Playwright, Chromium)"
+	echo "make evals     20 questions to Claude about the example bank (SPENDS MONEY, cap \$$5; not in CI)"
 	echo "make screenshots  the README pictures of the interface, light and dark"
 
 setup:
@@ -83,3 +84,8 @@ screenshots: web-demo
 
 ui: web twin
 	$(RUN) twinlock ui --db bank.db
+
+# Spends money from your Anthropic account (at most EVALS_CAP dollars): never in CI.
+EVALS_CAP ?= 5
+evals:
+	$(RUN) --extra agent python scripts/evals.py --cap $(EVALS_CAP)

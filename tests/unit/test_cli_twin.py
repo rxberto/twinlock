@@ -207,3 +207,21 @@ def test_the_example_links_file_is_the_default() -> None:
 
     example = Path(__file__).resolve().parents[2] / "examples" / "links.toml"
     assert example.read_text(encoding="utf-8") == DEFAULT_LINKS
+
+
+def test_plan_command(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    from twinlock import bench
+    from twinlock.adapters.store.twin_db import Twin
+    from twinlock.core.twin import parse_aliases
+
+    db = tmp_path / "bank.db"
+    with Twin(db, parse_aliases(bench.ALIASES)) as twin:
+        twin.add(bench.generate(1))
+    aliases = tmp_path / "a.toml"
+    aliases.write_text(bench.ALIASES)
+    assert main(["plan", "--db", str(db), "--aliases", str(aliases), "--budget", "3"]) == 0
+    out = capsys.readouterr().out
+    assert "Wave 1" in out
+    assert "SERVER" in out
+    assert main(["plan", "--db", str(db), "--budget", "0"]) == 2
+    assert main(["plan", "--db", str(tmp_path / "none.db")]) == 2

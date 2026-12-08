@@ -4,6 +4,8 @@
     uv run python scripts/terminal_svg.py docs/assets/scan-demo.svg -- \
         twinlock scan examples/office.pcapng
 
+With --lines N, only the first N lines are drawn, followed by "...".
+
 The text is the command's actual output, so the picture can always be
 reproduced. PQ, CLASSICAL and UNKNOWN are coloured.
 """
@@ -61,10 +63,16 @@ def render(command: list[str], output: str) -> str:
 
 
 def main() -> None:
-    if len(sys.argv) < 4 or sys.argv[2] != "--":
-        sys.exit("usage: terminal_svg.py OUTPUT.svg -- COMMAND [ARGS...]")
-    command = sys.argv[3:]
+    args = sys.argv[2:]
+    keep = None
+    if args[:1] == ["--lines"] and len(args) > 1 and args[1].isdigit():
+        keep, args = int(args[1]), args[2:]
+    if len(args) < 2 or args[0] != "--":
+        sys.exit("usage: terminal_svg.py OUTPUT.svg [--lines N] -- COMMAND [ARGS...]")
+    command = args[1:]
     output = subprocess.run(command, capture_output=True, text=True, check=True).stdout
+    if keep is not None and len(output.splitlines()) > keep:  # the first lines, and a mark
+        output = "\n".join([*output.splitlines()[:keep], "  ..."]) + "\n"
     Path(sys.argv[1]).write_text(render(command, output), encoding="utf-8")
 
 

@@ -21,6 +21,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chat Status */
+        get: operations["chat_status_api_v1_chat_get"];
+        put?: never;
+        /** Chat Ask */
+        post: operations["chat_ask_api_v1_chat_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/chat/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chat Preview */
+        get: operations["chat_preview_api_v1_chat_preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dependents": {
         parameters: {
             query?: never;
@@ -64,6 +99,23 @@ export interface paths {
         };
         /** Machines */
         get: operations["machines_api_v1_machines_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Migration Plan */
+        get: operations["migration_plan_api_v1_plan_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -232,6 +284,62 @@ export interface components {
             /** Subject */
             subject: string;
         };
+        /** ChatAnswer */
+        ChatAnswer: {
+            /** Answer */
+            answer: string;
+            /** Answer Sent */
+            answer_sent: string;
+            /** Conversation */
+            conversation: string;
+            cost_usd: components["schemas"]["Figure"];
+            /** Sent */
+            sent: {
+                [key: string]: unknown;
+            }[];
+            spent_usd: components["schemas"]["Figure"];
+            /** Stop */
+            stop: string;
+            /** Tools */
+            tools: components["schemas"]["ChatCall"][];
+            /** Unsupported */
+            unsupported: string[];
+        };
+        /** ChatCall */
+        ChatCall: {
+            /** Arguments */
+            arguments: {
+                [key: string]: unknown;
+            };
+            /** Name */
+            name: string;
+        };
+        /** ChatPreview */
+        ChatPreview: {
+            /** Pseudonyms */
+            pseudonyms: {
+                [key: string]: string;
+            };
+            /** Question Sent */
+            question_sent: string;
+        };
+        /** ChatQuestion */
+        ChatQuestion: {
+            /** Conversation */
+            conversation?: string | null;
+            /** Question */
+            question: string;
+        };
+        /** ChatStatus */
+        ChatStatus: {
+            cap_usd: components["schemas"]["Figure"] | null;
+            /** Enabled */
+            enabled: boolean;
+            /** Model */
+            model: string | null;
+            /** Sends */
+            sends: string;
+        };
         /** Dependent */
         Dependent: {
             /** Depth */
@@ -334,6 +442,25 @@ export interface components {
             /** Names */
             names: string[];
         };
+        /** MigrationPlan */
+        MigrationPlan: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            budget: components["schemas"]["Figure"];
+            /** Change */
+            change: string;
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /** Tasks */
+            tasks: number;
+            /** Waves */
+            waves: components["schemas"]["PlanWave"][];
+        };
         /** Number */
         Number: {
             /** Name */
@@ -344,6 +471,28 @@ export interface components {
             source: string;
             /** Value */
             value: number;
+        };
+        /** PlanTask */
+        PlanTask: {
+            /** Action */
+            action: string;
+            /** After */
+            after: string[];
+            /** Id */
+            id: string;
+            /** Priority */
+            priority: number;
+            /** Subject */
+            subject: string;
+            /** Why */
+            why: string;
+        };
+        /** PlanWave */
+        PlanWave: {
+            /** Number */
+            number: number;
+            /** Tasks */
+            tasks: components["schemas"]["PlanTask"][];
         };
         /** Priority */
         Priority: {
@@ -599,6 +748,91 @@ export interface operations {
             };
         };
     };
+    chat_status_api_v1_chat_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatStatus"];
+                };
+            };
+        };
+    };
+    chat_ask_api_v1_chat_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatQuestion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatAnswer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    chat_preview_api_v1_chat_preview_get: {
+        parameters: {
+            query: {
+                question: string;
+                conversation?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatPreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     dependents_api_v1_dependents_get: {
         parameters: {
             query: {
@@ -683,6 +917,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Machine"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    migration_plan_api_v1_plan_get: {
+        parameters: {
+            query?: {
+                budget?: number;
+                /** @description look at the twin as on this moment */
+                at?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MigrationPlan"];
                 };
             };
             /** @description Validation Error */

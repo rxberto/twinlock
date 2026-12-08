@@ -432,6 +432,14 @@ class Twin:
             out[sid] = algorithm
         return out
 
+    def every_name(self) -> list[tuple[str, str]]:
+        """Every key, label, address and name ever recorded, as (text, kind): the whole history."""
+        out = [(k, "address") for (k,) in self.db.execute("SELECT key FROM machines")]
+        out += [(a, "address") for (a,) in self.db.execute("SELECT address FROM addresses")]
+        out += [(n, "name") for (n,) in self.db.execute("SELECT name FROM names")]
+        out += [(lb, "machine") for (lb,) in self.db.execute("SELECT label FROM machines")]
+        return [(text, kind) for text, kind in out if text]
+
     def machines(self, at: datetime, forget: timedelta) -> list[MachineRow]:
         # Moments are fixed-width UTC text, so MIN and MAX order them correctly.
         # Group by service and by link first (small), then fold into machines.

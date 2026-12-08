@@ -88,9 +88,16 @@ def build_parser() -> argparse.ArgumentParser:
     from twinlock import simulate_cli
 
     simulate_cli.add_parser(commands)
+    simulate_cli.add_plan_parser(commands)
     from twinlock import quantum_cli
 
     quantum_cli.add_parsers(commands)
+    from twinlock import mcp_server
+
+    mcp_server.add_parser(commands)
+    from twinlock import chat_cli
+
+    chat_cli.add_parser(commands)
     return parser
 
 
@@ -111,6 +118,18 @@ def main(argv: Sequence[str] | None = None) -> int:
         from twinlock import simulate_cli
 
         return simulate_cli.run(args)
+    if args.command == "ask":
+        from twinlock import chat_cli
+
+        return chat_cli.run(args)
+    if args.command == "mcp":
+        from twinlock import mcp_server
+
+        return mcp_server.run(args)
+    if args.command == "plan":
+        from twinlock import simulate_cli
+
+        return simulate_cli.run_plan(args)
     if args.command in ("satellite", "quantum"):
         from twinlock import quantum_cli
 

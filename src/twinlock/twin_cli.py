@@ -81,6 +81,20 @@ def add_ui_parser(commands: "argparse._SubParsersAction[argparse.ArgumentParser]
     ui.add_argument("--weights", type=Path, help="weights file (see examples/weights.toml)")
     ui.add_argument("--port", type=int, default=DEFAULT_PORT, help="port on 127.0.0.1")
     ui.add_argument("--no-browser", action="store_true", help="do not open the browser")
+    ui.add_argument(
+        "--chat",
+        action="store_true",
+        help="turn on the chat with Claude: pseudonymised questions and tool "
+        "answers go to Anthropic's API with your credentials (off by default)",
+    )
+    ui.add_argument(
+        "--chat-cap",
+        type=float,
+        default=0.50,
+        help="most US dollars a chat conversation may spend (default 0.50)",
+    )
+    ui.add_argument("--chat-model", default="claude-opus-5-5",
+                    help="model for the chat")  # fmt: skip
 
 
 UI_STATIC = Path(__file__).parent / "ui"
@@ -97,8 +111,16 @@ def _ui(args: argparse.Namespace) -> int:
         args.weights.read_text(encoding="utf-8") if args.weights else None,
         str(args.weights) if args.weights else "default weights",
     )
+    chat = None
+    if args.chat:
+        from twinlock.adapters.api import ChatSettings
+        from twinlock.adapters.chat import client
+
+        if not 0 < args.chat_cap <= 100:
+            raise TwinError("--chat-cap must be more than 0 and at most 100 dollars")
+        chat = ChatSettings(client, args.chat_cap, args.chat_model)
     serve(args.db, _aliases(args), weights, args.port, static=UI_STATIC,
-          browser=not args.no_browser, scanner=scan_to_json)  # fmt: skip
+          browser=not args.no_browser, scanner=scan_to_json, chat=chat)  # fmt: skip
     return 0
 
 
