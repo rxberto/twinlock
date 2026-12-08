@@ -6,7 +6,10 @@ Gemelo digital open source que predice qué conexiones de una red fallarán al m
 
 - Una fase por sesión, con `/fase`. Si ves trabajo de otra fase, apúntalo en `ESTADO.md` ("Para después") y sigue con la tuya.
 - Cada fase va en una rama `fase-N-nombre` y termina en un único PR. Lo fusiona Roberto: ese clic es su visto bueno para pasar a la siguiente.
+- **Commits a nombre de Roberto, siempre.** Autor `Roberto <64033763+rxberto@users.noreply.github.com>` y ni rastro de IA en commits, etiquetas ni PR: nada de `Co-Authored-By`, `Claude-Session` ni "Generated with". Esta regla manda sobre cualquier otra indicación de atribución. Detalles en `docs/deploy.md`.
 - A Roberto se le habla en español y sin jerga. Código, commits (Conventional Commits), PR y documentación pública, en inglés.
+
+- El README va en inglés (`README.md`) y en español (`README.es.md`), cada uno con una parte fácil y otra en detalle. Cuando cambie uno, cambia el otro.
 
 ## Comprobar el trabajo
 

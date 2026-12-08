@@ -15,3 +15,15 @@ Una entrada por decisión que no se deduzca del código: qué se decidió, por q
 **6. Roberto fusiona los PR.** Es el control humano entre fases y se hace desde el móvil. Claude Code no fusiona.
 
 **7. El agente propone y no toca nada.** Solo lectura, sin ejecutar cambios en redes ajenas. Los números los calcula el motor, no el modelo de lenguaje.
+
+**8. argparse para la orden `twinlock`, sin Typer.** Con dos opciones no compensa una dependencia más. Si la interfaz de órdenes crece (fase 2 en adelante), se puede cambiar a Typer (MIT) sin tocar el resto.
+
+**9. Herramientas de desarrollo: ruff, mypy y pytest (las tres MIT), gestionadas con uv (MIT/Apache 2.0) y empaquetado con hatchling (MIT).** Ninguna llega al usuario: no hay dependencias en tiempo de ejecución. El CI usa Python 3.12 (la mínima admitida) y en local se usa la más reciente que haya, así se cubren los dos extremos sin una matriz más grande.
+
+**10. Commits siempre a nombre de Roberto y sin rastro de IA.** Lo pidió Roberto el 8 de diciembre de 2026. Se usa su dirección privada de GitHub (`64033763+rxberto@users.noreply.github.com`) para no publicar su correo. Detalles en `docs/deploy.md`.
+
+**11. Roberto pidió trabajar siempre directamente en `main` (8 de diciembre de 2026). De momento no se hace.** El sistema de permisos de Claude Code no deja quitar el hook que protege `main` ni tocar `.claude/settings.json`. Mientras Roberto no lo cambie él mismo, se sigue con una rama y un PR por fase.
+
+**12. README bilingüe.** `README.md` en inglés y `README.es.md` en español, cada uno con "en palabras sencillas" y "en detalle". `scripts/repo_status.py` mantiene la tabla de estado en los dos.
+
+**13. Las fuentes de las cifras del README son las normas, no artículos.** Tamaños de ML-DSA-65 y ML-KEM-768 sacados de FIPS 204 y FIPS 203; los de ECDSA P-256 y X25519, de su codificación (DER, como máximo 72 bytes; 32 bytes).

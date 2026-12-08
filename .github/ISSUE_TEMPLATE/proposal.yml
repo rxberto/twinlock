@@ -1,0 +1,32 @@
+name: Proposal
+description: Suggest a feature or a change.
+labels: [proposal]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for the idea. English or Spanish are both fine.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What are you trying to do, and what gets in the way today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you propose
+      description: How it would work from the user's point of view.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you considered
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Scope
+      options:
+        - label: This keeps Twinlock passive and local, and does not touch hosts outside the user's list.
+          required: true
