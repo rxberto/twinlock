@@ -23,3 +23,12 @@ DCID = bytes.fromhex("8394c8f03e515708")
 def test_initial_keys(version: int, server: bool, key: str, iv: str, hp: str) -> None:
     keys = initial_keys(version, DCID, server=server)
     assert (keys.key.hex(), keys.iv.hex(), keys.hp.hex()) == (key, iv, hp)
+
+
+def test_header_mask_matches_rfc_9001_sample() -> None:
+    """RFC 9001 A.2: client Initial header protection with the published sample and mask."""
+    from twinlock.sensor.quic import _header_mask
+
+    keys = initial_keys(VERSION_1, DCID, server=False)
+    mask = _header_mask(keys.hp, bytes.fromhex("d1b1c98dd7689fb8ec11d242b123dc9b"))
+    assert mask[:5].hex() == "437b9aec36"

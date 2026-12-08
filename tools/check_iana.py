@@ -18,6 +18,11 @@ URL = "https://www.iana.org/assignments/tls-parameters/tls-parameters-8.csv"
 NOT_AT_IANA = {0xFE30, 0xFE31}  # private-use code points from early Kyber experiments
 
 
+def _plain(name: str) -> str:
+    """Compare names without IANA's "(OBSOLETE)" marks or case."""
+    return name.lower().replace("(obsolete)", "").strip()
+
+
 def main() -> int:
     with urllib.request.urlopen(URL, timeout=30) as response:
         rows = list(csv.DictReader(io.StringIO(response.read().decode("utf-8"))))
@@ -33,7 +38,7 @@ def main() -> int:
         name = iana.get(code)
         if name is None:
             problems.append(f"0x{code:04x} {group.name}: not in the IANA registry")
-        elif name.lower() != group.name.lower():
+        elif _plain(name) != _plain(group.name):
             problems.append(f"0x{code:04x}: IANA says {name!r}, Twinlock says {group.name!r}")
     for code, name in sorted(iana.items()):
         lowered = name.lower()

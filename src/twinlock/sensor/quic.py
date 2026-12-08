@@ -108,15 +108,24 @@ def long_header(datagram: bytes, pos: int = 0) -> LongHeader | None:
         return None
 
 
+def _header_mask(hp_key: bytes, sample: bytes) -> bytes:
+    """RFC 9001 5.4.3: the mask is AES applied to one 16-byte block, the sample.
+
+    The RFC writes it as AES-ECB(hp_key, sample). The first keystream block of
+    AES-CTR started at counter `sample` is that very same AES(hp_key, sample),
+    so we take it from CTR and never call ECB, which is unsafe for real data.
+    """
+    encryptor = Cipher(algorithms.AES(hp_key), modes.CTR(sample)).encryptor()
+    return encryptor.update(bytes(16)) + encryptor.finalize()
+
+
 def decrypt_initial(datagram: bytes, pos: int, h: LongHeader, keys: Keys) -> bytes | None:
     """Remove header protection and decrypt one Initial packet; None if it does not open."""
     sample_at = h.header_len + 4
     if sample_at + 16 > h.end:
         return None
     sample = datagram[sample_at : sample_at + 16]
-    # RFC 9001 5.4.3 specifies AES-ECB on a single block to build the header mask.
-    encryptor = Cipher(algorithms.AES(keys.hp), modes.ECB()).encryptor()  # noqa: S305
-    mask = encryptor.update(sample) + encryptor.finalize()
+    mask = _header_mask(keys.hp, sample)
     first = datagram[pos] ^ (mask[0] & 0x0F)
     pn_len = (first & 0x03) + 1
     pn_bytes = bytes(

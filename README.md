@@ -10,7 +10,7 @@
   <a href="https://scorecard.dev/viewer/?uri=github.com/rxberto/twinlock"><img alt="OpenSSF Scorecard" src="https://api.scorecard.dev/projects/github.com/rxberto/twinlock/badge"></a>
   <a href="LICENSE"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-blue"></a>
   <img alt="Python 3.12+" src="https://img.shields.io/badge/python-3.12%2B-blue">
-  <img alt="Status: early development" src="https://img.shields.io/badge/status-early%20development-orange">
+  <img alt="Version 0.2" src="https://img.shields.io/badge/version-0.2-orange">
 </p>
 
 <p align="center"><b>English</b> · <a href="README.es.md">Español</a></p>
@@ -18,31 +18,26 @@
 **Twinlock builds a digital twin of your network and tells you which connections will break when you switch to post-quantum cryptography, before you switch.**
 
 > [!NOTE]
-> Early development. Today Twinlock installs, runs and is tested on every change, but it does not analyse networks yet. The [status table](#status) shows what comes next.
+> Version 0.2: Twinlock reads a network capture and tells you, connection by connection, whether the key exchange is already post-quantum and who is holding it back. The twin and the simulator come next: see the [status table](#status).
 
 ## Try it
 
-After `make setup` (see [Install](#install)). If uv was not installed before, open a new terminal first, or use `make demo`.
+```bash
+make demo        # or: uv run twinlock scan tests/fixtures/sensor/demo.pcapng
+```
 
-```console
-$ uv run twinlock --version
-0.1.0
-$ uv run twinlock --help
-usage: twinlock [-h] [--version]
+<p align="center"><img src="docs/assets/scan-demo.svg" alt="twinlock scan on the example capture: 2 post-quantum, 4 classical and 1 unknown connection" width="700"></p>
 
-Twinlock builds a digital twin of your network and tells you which connections
-will break when you switch to post-quantum cryptography.
+The example is a synthetic small office. To look at your own traffic, capture a few minutes with Wireshark or `tcpdump` and scan the file. It never leaves your machine.
 
-options:
-  -h, --help  show this help message and exit
-  --version   show program's version number and exit
-
-Early development: only --version and --help work for now.
+```bash
+sudo tcpdump -i en0 -w ~/Desktop/my-network.pcap 'tcp port 443 or tcp port 22 or udp port 443'
+uv run twinlock scan ~/Desktop/my-network.pcap          # add --json for programs
 ```
 
 ## Install
 
-You need `git`, `make` and `curl` on macOS or Linux. `make setup` installs [uv](https://docs.astral.sh/uv/) in `~/.local/bin` if you do not have it (its installer may add that folder to your shell profile). uv brings the right Python (3.12 or newer) and puts the dependencies in the project's `.venv` folder.
+You need `git`, `make` and `curl` on macOS or Linux. `make setup` installs [uv](https://docs.astral.sh/uv/) in `~/.local/bin` if you do not have it (its installer may add that folder to your shell profile; open a new terminal afterwards). uv brings the right Python (3.12 or newer) and puts the dependencies in the project's `.venv` folder.
 
 ```bash
 git clone https://github.com/rxberto/twinlock.git
@@ -51,7 +46,7 @@ make setup
 make demo
 ```
 
-`make demo` prints the version. There is no package on PyPI yet.
+There is no package on PyPI yet.
 
 ## In plain words
 
@@ -60,7 +55,7 @@ Everything you do online is protected by locks made of maths. Future quantum com
 - **Nobody knows where all the locks are.** A big network has thousands of connections, and each one picks its lock when it starts.
 - **The new locks are much bigger.** On a fast fibre line nobody notices. On a satellite link or an old cash machine, the bigger lock may not fit through, and the connection never starts.
 
-Twinlock watches how your connections start, makes a copy of your network on your own computer, tries the new locks on the copy, and tells you what would break and what to change first. Your real network is never touched.
+Twinlock listens to how your connections start (today), makes a copy of your network on your own computer, tries the new locks on the copy, and tells you what would break and what to change first (coming next). Your real network is never touched.
 
 ## In detail
 
@@ -71,22 +66,27 @@ flowchart LR
   C --> D["Plan<br/>what to change first<br/>and what would break"]
 ```
 
-1. **Watch** (0.2). A passive reader for `pcap`/`pcapng` captures parses TLS handshakes and records, per client and server pair, the key exchange groups offered in the ClientHello and the one chosen in the ServerHello (for example the hybrid `X25519MLKEM768` against classical `x25519`). Every connection gets one of three labels: `pq`, `classical` or `unknown`. A connection is only `pq` when the server's answer was seen; when in doubt it is `unknown`.
-2. **Inventory** (0.3). Optional active probes, only against hosts you list, fetch what passive capture cannot see in TLS 1.3, such as certificate signature algorithms, and export a cryptographic bill of materials (CBOM).
-3. **Copy** (0.4). Hosts, links and dependencies live in a single SQLite file, with history, so you can see what changed between two captures.
-4. **Switch** (0.6–0.7). A simulator replays each handshake with post-quantum sizes over the link it runs on (fibre, 4G, satellite, quantum key distribution) and flags fragmentation, timeouts and MTU problems.
-5. **Plan** (0.8). A migration order with the reason for each step. An optional AI assistant explains the plan; it only sees pseudonymised data and never computes the numbers.
+**Watch (0.2, available).** A reader written for Twinlock, with no packet library underneath, opens `pcap`/`pcapng` files (Ethernet, VLAN, loopback, Linux cooked, IPv4, IPv6), puts TCP streams back together and reads the handshakes that travel in the clear: TLS ClientHello/ServerHello (including HelloRetryRequest and TLS 1.2 ServerKeyExchange), SSH KEXINIT, and QUIC Initial packets, which it decrypts with the public keys of RFC 9001. Every connection gets one verdict:
+
+| State | Reason | Meaning |
+|---|---|---|
+| `pq` | `ok` | the server chose a post-quantum group, such as `X25519MLKEM768` or `mlkem768x25519-sha256` |
+| `classical` | `server` / `client` | the client offered post-quantum and the server refused / the client never offered it |
+| `classical` | `old_protocol` | TLS 1.2 or older, which has no post-quantum key exchange |
+| `unknown` | `no_answer`, `partial`, `resumed`, `unsupported` | not enough was seen to say |
+
+A connection is only `pq` or `classical` once the server's answer has been seen: the test suite removes every server packet from every capture and checks that nothing is judged. Expected results come from the stacks that made the handshakes (Go's `crypto/tls`, `x/crypto/ssh`, `quic-go`) and are cross-checked with Wireshark's `tshark`; a 100 MB capture is read in seconds with about 30 MB of memory (`make test-all`).
+
+**Next.** Inventory with optional probes of hosts you list and a CBOM export (0.3); the twin in a SQLite file with history (0.4); a browser map (0.5); a simulator of post-quantum handshakes over fibre, 4G and satellite links (0.6–0.7); a migration plan with explanations (0.8).
 
 Why size matters: an ML-DSA-65 signature is 3,309 bytes ([FIPS 204](https://doi.org/10.6028/NIST.FIPS.204), table 2) and an ML-KEM-768 public key 1,184 bytes ([FIPS 203](https://doi.org/10.6028/NIST.FIPS.203), table 3). The ECDSA P-256 signature and X25519 public key they replace are about 72 and 32 bytes.
 
-Rules the code follows: every number shown says whether it was `measured`, `modelled` or `assumed`; only handshake metadata is stored, never payloads or key values; nothing leaves your machine and there is no telemetry. Test expectations come from other TLS stacks (Go, OpenSSL) or `tshark`, never from Twinlock's own output.
+## Limits
 
-## What it will not do
-
-- Break encryption, or read what your connections carry. It only looks at the opening handshake.
-- Send your data anywhere. Everything runs on your machine.
-- Change your network. It proposes; you decide.
-- Certify compliance with any standard.
+- It reads captures; it does not capture live traffic yet.
+- In TLS 1.3 the certificate is encrypted, so signatures are not seen; that needs the probes of version 0.3.
+- With Encrypted Client Hello the visible name is a cover; Twinlock marks it `(ECH)`.
+- It does not break encryption or read what connections carry, send data anywhere, change your network, or certify compliance with any standard.
 
 Only use it on networks you own or have written permission to analyse.
 
