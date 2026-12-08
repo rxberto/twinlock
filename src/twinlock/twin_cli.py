@@ -67,6 +67,51 @@ def add_parser(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") 
     p.add_argument("--port", type=int, default=DEFAULT_PORT, help="port on 127.0.0.1")
 
 
+def add_ui_parser(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
+    ui = commands.add_parser(
+        "ui",
+        help="open the twin in your browser (127.0.0.1 only)",
+        description=(
+            "Serves the interface and the twin's API on 127.0.0.1 and opens your browser. "
+            "Nothing leaves this machine. Needs: pip install twinlock[api]."
+        ),
+    )
+    ui.add_argument("--db", type=Path, default=DEFAULT_DB, help="twin file (default twin.db)")
+    ui.add_argument("--aliases", type=Path, help="alias file: machines, networks, NAT")
+    ui.add_argument("--weights", type=Path, help="weights file (see examples/weights.toml)")
+    ui.add_argument("--port", type=int, default=DEFAULT_PORT, help="port on 127.0.0.1")
+    ui.add_argument("--no-browser", action="store_true", help="do not open the browser")
+
+
+UI_STATIC = Path(__file__).parent / "ui"
+
+
+def _ui(args: argparse.Namespace) -> int:
+    from twinlock.adapters.api import serve
+    from twinlock.adapters.store.twin_db import TwinError
+    from twinlock.core.priority import parse_weights
+
+    if not (UI_STATIC / "index.html").exists():
+        raise TwinError("the interface is not built in this copy of Twinlock: run `make web` first")
+    weights = parse_weights(
+        args.weights.read_text(encoding="utf-8") if args.weights else None,
+        str(args.weights) if args.weights else "default weights",
+    )
+    serve(args.db, _aliases(args), weights, args.port, static=UI_STATIC,
+          browser=not args.no_browser, scanner=scan_to_json)  # fmt: skip
+    return 0
+
+
+def scan_to_json(path: Path) -> str:
+    """What the interface shows for a dropped capture: the scan JSON (scan-v1)."""
+    from twinlock.adapters.report import to_json
+    from twinlock.scan import scan
+
+    result = scan(path)
+    result.capture = "dropped capture"
+    return to_json(result)
+
+
 def _date(text: str) -> datetime:
     """A day means its last moment; a full time is taken as given (UTC if not said)."""
     try:
@@ -112,6 +157,8 @@ def _run(args: argparse.Namespace) -> int:
     from twinlock.adapters.store.twin_db import Twin, TwinError
     from twinlock.core.priority import parse_weights
 
+    if args.command == "ui":
+        return _ui(args)
     command = args.twin_command
     if command == "bench":
         return _bench(args.db)

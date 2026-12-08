@@ -15,7 +15,9 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from twinlock.adapters.store.migrations import MIGRATIONS
+from twinlock.core.inventory import Asset, Inventory
 from twinlock.core.priority import Facts
+from twinlock.core.probe import CertificateInfo, ProbeResult
 from twinlock.core.twin import (
     Aliases,
     ServiceView,
@@ -83,7 +85,7 @@ class _Live:
     reasons: set[str] = field(default_factory=set)
     groups: set[str] = field(default_factory=set)
     versions: set[str] = field(default_factory=set)
-    clients: set[int] = field(default_factory=set)
+    clients: dict[int, str] = field(default_factory=dict)  # client machine -> link profile
     profiles: set[str] = field(default_factory=set)
 
 
@@ -385,7 +387,7 @@ class Twin:
             " SELECT 1 FROM observations o WHERE o.link_id = l.id AND o.at > ? AND o.at <= ?)",
             window,
         ):
-            live[sid].clients.add(client)
+            live[sid].clients[client] = profile
             live[sid].profiles.add(profile)
         return live
 
@@ -397,6 +399,7 @@ class Twin:
         services: dict[tuple[str, int, str, str], ServiceView] = {}
         links: set[tuple[str, tuple[str, int, str, str]]] = set()
         machines: dict[str, str] = {}
+        profiles: dict[tuple[str, tuple[str, int, str, str]], str] = {}
         for sid, entry in live.items():
             mkey = entry.view_key[0]
             services[entry.view_key] = ServiceView(
@@ -409,12 +412,15 @@ class Twin:
                 versions=tuple(sorted(entry.versions)),
                 groups=tuple(sorted(entry.groups)),
                 certificate=certs.get(sid),
+                reasons=tuple(sorted(entry.reasons)),
+                profiles=tuple(sorted(entry.profiles)),
             )
             machines[mkey] = labels[mkey]
-            for client in entry.clients:
+            for client, profile in entry.clients.items():
                 links.add((ids[client], entry.view_key))
+                profiles[(ids[client], entry.view_key)] = profile
                 machines[ids[client]] = labels[ids[client]]
-        return Snapshot(at, machines, services, links)
+        return Snapshot(at, machines, services, links, profiles)
 
     def _certificates(self, at: datetime, forget: timedelta) -> dict[int, str]:
         out: dict[int, str] = {}
@@ -539,6 +545,99 @@ class Twin:
                 )
             )
         return out
+
+    def inventory(self, at: datetime, forget: timedelta) -> Inventory:
+        """The twin as on one day, in the shape the report and the CBOM read.
+
+        Only the leaf certificate is kept in the twin, so a probed service says
+        its chain was not read whole (chain_complete False).
+        """
+        window = (stamp(at - forget), stamp(at))
+        machine = {
+            mid: (key, label)
+            for mid, key, label in self.db.execute("SELECT id, key, label FROM machines")
+        }
+        first_address = dict(
+            self.db.execute("SELECT machine_id, MIN(address) FROM addresses GROUP BY machine_id")
+        )
+        names: dict[int, set[str]] = {}
+        for name, mid in self.db.execute("SELECT name, machine_id FROM names"):
+            names.setdefault(mid, set()).add(name)
+        service = {
+            sid: (mid, port, transport, protocol)
+            for sid, mid, port, transport, protocol in self.db.execute(
+                "SELECT id, machine_id, port, transport, protocol FROM services"
+            )
+        }
+        inventory = Inventory()
+        assets: dict[int, Asset] = {}
+        probes: dict[int, ProbeResult] = {}
+
+        def asset(sid: int) -> Asset:
+            if sid not in assets:
+                mid, port, transport, protocol = service[sid]
+                a = inventory.asset(first_address.get(mid) or machine[mid][1], transport, port)
+                a.protocols.add(protocol)
+                a.names |= names.get(mid, set())
+                assets[sid] = a
+            return assets[sid]
+
+        for sid, state, reason, grp, version, source, probed, count in self.db.execute(
+            "SELECT service_id, state, reason, grp, version, source, link_id IS NULL, count(*)"
+            " FROM observations WHERE at > ? AND at <= ?"
+            " GROUP BY service_id, state, reason, grp, version, source, link_id IS NULL",
+            window,
+        ):
+            a = asset(sid)
+            a.sources.add(source)
+            a.states.extend([state] * count)
+            a.reasons.add(reason)
+            if grp:
+                a.groups.add(grp)
+            if version:
+                a.versions.add(version)
+            if probed:
+                _, port, _, _ = service[sid]
+                p = probes.setdefault(sid, ProbeResult(machine[service[sid][0]][1], port, None))
+                p.address = first_address.get(service[sid][0])
+                p.state = combine(sorted({p.state, state} if p.reason != "no_answer" else {state}))
+                p.reason = reason
+                p.group = p.group or grp
+                if version == "TLS 1.3":
+                    p.tls13 = True
+                if version == "TLS 1.2":
+                    p.tls12 = True
+            else:
+                a.connections += count
+        for sid, client in self.db.execute(
+            "SELECT l.service_id, l.client_id FROM links l WHERE EXISTS ("
+            " SELECT 1 FROM observations o WHERE o.link_id = l.id AND o.at > ? AND o.at <= ?)",
+            window,
+        ):
+            asset(sid).clients.add(first_address.get(client) or machine[client][1])
+        for sid, subject, signature, key_algorithm, key_size, not_after, state in self.db.execute(
+            "SELECT service_id, subject, signature_algorithm, key_algorithm, key_size, not_after,"
+            " state FROM certificates WHERE at > ? AND at <= ? ORDER BY at",
+            window,
+        ):
+            p = probes.setdefault(
+                sid, ProbeResult(machine[service[sid][0]][1], service[sid][1], None)
+            )
+            expired = datetime.fromisoformat(not_after).astimezone(UTC) < at
+            p.certificates = [
+                CertificateInfo(subject, "", signature, key_algorithm, key_size, not_after,
+                                expired, state)
+            ]  # fmt: skip
+            p.certificate_state = state
+            p.chain_complete = False
+        for sid, p in probes.items():
+            asset(sid).probe = p
+        inventory.sources = sorted({src for a in assets.values() for src in a.sources})
+        return inventory
+
+    def kinds(self) -> dict[str, str | None]:
+        """Each machine's kind (atm, payroll...), by machine key."""
+        return dict(self.db.execute("SELECT key, kind FROM machines").fetchall())
 
     def counts(self) -> dict[str, int]:
         return {

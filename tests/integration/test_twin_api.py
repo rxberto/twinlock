@@ -125,3 +125,83 @@ def test_with_a_port_only_that_port_is_this_origin(tmp_path: Path) -> None:
     assert not api._local_origin("http://localhost:1", 8765)
     assert not api._local_origin("http://127.0.0.1", 8765)
     assert not api._local_origin("http://127.0.0.1:87650", 8765)
+
+
+EXAMPLES = Path(__file__).resolve().parents[2] / "examples"
+SCAN = {api.SCAN_HEADER: "scan"}
+
+
+@pytest.fixture(scope="module")
+def ui(tmp_path_factory: pytest.TempPathFactory) -> TestClient:
+    """The app as `twinlock ui` runs it: interface files and the capture reader."""
+    from twinlock.twin_cli import scan_to_json
+
+    folder = tmp_path_factory.mktemp("ui")
+    (folder / "index.html").write_text("<!doctype html><title>Twinlock</title>", "utf-8")
+    path = folder / "bank.db"
+    with Twin(path, parse_aliases(bench.ALIASES)) as twin:
+        twin.add(bench.generate(1))
+    app = api.create_app(path, port=8765, static=folder, scanner=scan_to_json)
+    return TestClient(app, base_url="http://127.0.0.1:8765")
+
+
+def test_the_report_comes_from_the_twin(client: TestClient) -> None:
+    html = client.get("/api/v1/report")
+    assert html.status_code == 200
+    assert html.headers["content-security-policy"] == api.REPORT_CSP
+    assert "atm-switch.example" in html.text
+    assert "<script" not in html.text
+    md = client.get("/api/v1/report", params={"format": "md"})
+    assert md.headers["content-disposition"].startswith("attachment")
+    assert client.get("/api/v1/report", params={"format": "exe"}).status_code == 422
+
+
+def test_the_interface_is_served_with_a_strict_policy(ui: TestClient) -> None:
+    page = ui.get("/")
+    assert page.status_code == 200
+    assert page.headers["content-security-policy"] == api.UI_CSP
+    assert "connect-src 'self'" in api.UI_CSP
+    assert (
+        ui.get("/api/v1/summary")
+        .headers["content-security-policy"]
+        .startswith("default-src 'none'")
+    )
+
+
+def test_a_dropped_capture_is_read_and_not_kept(ui: TestClient, tmp_path: Path) -> None:
+    import tempfile
+
+    before = set(Path(tempfile.gettempdir()).glob("twinlock-*"))
+    answer = ui.post(
+        "/api/v1/scan", content=(EXAMPLES / "office.pcapng").read_bytes(), headers=SCAN
+    )
+    assert answer.status_code == 200
+    connections = answer.json()["connections"]
+    assert len(connections) == 8
+    assert {c["state"] for c in connections} == {"pq", "classical", "unknown"}
+    assert set(Path(tempfile.gettempdir()).glob("twinlock-*")) == before
+
+
+def test_reading_a_capture_needs_the_header_and_this_origin(ui: TestClient) -> None:
+    data = (EXAMPLES / "office.pcapng").read_bytes()
+    assert ui.post("/api/v1/scan", content=data).status_code == 403
+    foreign = {**SCAN, "Origin": "http://203.0.113.9"}
+    assert ui.post("/api/v1/scan", content=data, headers=foreign).status_code == 403
+    other_port = {**SCAN, "Origin": "http://127.0.0.1:9999"}
+    assert ui.post("/api/v1/scan", content=data, headers=other_port).status_code == 403
+    assert ui.get("/api/v1/scan").status_code == 405
+    assert ui.post("/api/v1/summary", headers=SCAN).status_code == 405
+
+
+def test_bad_captures_are_explained(ui: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    corrupt = ui.post("/api/v1/scan", content=b"this is not a capture" * 10, headers=SCAN)
+    assert corrupt.status_code == 422
+    assert "not a capture Twinlock can read" in corrupt.json()["detail"]
+    assert ui.post("/api/v1/scan", content=b"", headers=SCAN).status_code == 422
+    monkeypatch.setattr(api, "MAX_CAPTURE", 1000)
+    data = (EXAMPLES / "office.pcapng").read_bytes()
+    assert ui.post("/api/v1/scan", content=data, headers=SCAN).status_code == 413
+
+
+def test_without_the_reader_there_is_no_scan(client: TestClient) -> None:
+    assert client.post("/api/v1/scan", content=b"x", headers=SCAN).status_code == 404
