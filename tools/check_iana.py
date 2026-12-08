@@ -12,7 +12,7 @@ import io
 import sys
 import urllib.request
 
-from twinlock.sensor.registry import TLS_GROUPS, Kind
+from twinlock.core.registry import TLS_GROUPS, Kind
 
 URL = "https://www.iana.org/assignments/tls-parameters/tls-parameters-8.csv"
 NOT_AT_IANA = {0xFE30, 0xFE31}  # private-use code points from early Kyber experiments

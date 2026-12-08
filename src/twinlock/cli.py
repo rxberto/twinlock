@@ -44,9 +44,9 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 def _scan(path: Path, *, as_json: bool) -> int:
-    from twinlock.sensor.capture import CaptureError
-    from twinlock.sensor.report import table, to_json
-    from twinlock.sensor.scan import scan
+    from twinlock.adapters.capture.files import CaptureError
+    from twinlock.adapters.report import table, to_json
+    from twinlock.scan import scan
 
     try:
         result = scan(path)

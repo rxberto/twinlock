@@ -23,12 +23,12 @@
 ## Try it
 
 ```bash
-make demo        # or: uv run twinlock scan tests/fixtures/sensor/demo.pcapng
+make demo        # or: uv run twinlock scan examples/office.pcapng
 ```
 
-<p align="center"><img src="docs/assets/scan-demo.svg" alt="twinlock scan on the example capture: 2 post-quantum, 4 classical and 1 unknown connection" width="700"></p>
+<p align="center"><img src="docs/assets/scan-demo.svg" alt="twinlock scan on the example capture: 2 post-quantum, 4 classical and 2 unknown connections, one of them a failed handshake and one an offer dropped for being too large" width="700"></p>
 
-The example is a synthetic small office. To look at your own traffic, capture a few minutes with Wireshark or `tcpdump` and scan the file. It never leaves your machine.
+The example is a synthetic small office. The intranet already uses post-quantum locks; mail, payroll and the printer do not, each for a different reason; the backup server never answered an offer that needed two packets; and a partner's server turned away a client that only speaks post-quantum. To look at your own traffic, capture a few minutes with Wireshark or `tcpdump` and scan the file. It never leaves your machine.
 
 ```bash
 sudo tcpdump -i en0 -w ~/Desktop/my-network.pcap 'tcp port 443 or tcp port 22 or udp port 443'
@@ -71,11 +71,16 @@ flowchart LR
 | State | Reason | Meaning |
 |---|---|---|
 | `pq` | `ok` | the server chose a post-quantum group, such as `X25519MLKEM768` or `mlkem768x25519-sha256` |
-| `classical` | `server` / `client` | the client offered post-quantum and the server refused / the client never offered it |
+| `classical` | `server` | the client offered post-quantum and the server refused it |
+| `classical` | `client` | the client never offered it (or, in SSH, listed a classical method first) |
 | `classical` | `old_protocol` | TLS 1.2 or older, which has no post-quantum key exchange |
-| `unknown` | `no_answer`, `partial`, `resumed`, `unsupported` | not enough was seen to say |
+| `classical` | `partial` | the start of the connection was not captured, so it is not known who held it back |
+| `unknown` | `failed` | the server answered with an alert (`handshake_failure`, `protocol_version`…): the connection never started |
+| `unknown` | `no_answer`, `partial`, `resumed`, `unsupported`, `invalid` | not enough was seen to say, or the answer makes no sense |
 
-A connection is only `pq` or `classical` once the server's answer has been seen: the test suite removes every server packet from every capture and checks that nothing is judged. Expected results come from the stacks that made the handshakes (Go's `crypto/tls`, `x/crypto/ssh`, `quic-go`) and are cross-checked with Wireshark's `tshark`; a 100 MB capture is read in seconds with about 30 MB of memory (`make test-all`).
+When the cause is likely, Twinlock adds a hint: `pq_only` (the client offered nothing but post-quantum, so a server without it has to refuse) or `large_hello` (no answer to a ClientHello that needed more than one packet, which some older equipment drops). Hints say "likely", never "certain".
+
+A connection is only `pq` or `classical` once the server's answer has been seen: the tests remove every packet the server sent from every capture (and then the SYN as well) and check that nothing is judged. Each situation is a [scenario](tests/scenarios/data): a capture made by real stacks (Go's `crypto/tls`, `x/crypto/ssh`, `quic-go`) with the expected answer next to it, cross-checked with Wireshark's `tshark`. A 100 MB capture of complete handshakes is read in under two seconds with about 30 MB of memory; the test allows up to 60 s and 300 MB (`make test-all`). How the code is organised: [architecture](docs/architecture/README.md); what could go wrong and what stops it: [threat model](docs/security/threat-model.md); where every number and code comes from: [sources](docs/research/sources.md).
 
 **Next.** Inventory with optional probes of hosts you list and a CBOM export (0.3); the twin in a SQLite file with history (0.4); a browser map (0.5); a simulator of post-quantum handshakes over fibre, 4G and satellite links (0.6–0.7); a migration plan with explanations (0.8).
 
@@ -86,6 +91,7 @@ Why size matters: an ML-DSA-65 signature is 3,309 bytes ([FIPS 204](https://doi.
 - It reads captures; it does not capture live traffic yet.
 - In TLS 1.3 the certificate is encrypted, so signatures are not seen; that needs the probes of version 0.3.
 - With Encrypted Client Hello the visible name is a cover; Twinlock marks it `(ECH)`.
+- A QUIC handshake that fails shows as "no answer" (its alert travels in a frame Twinlock does not read yet), and the packet-size hint covers TLS over TCP only.
 - It does not break encryption or read what connections carry, send data anywhere, change your network, or certify compliance with any standard.
 
 Only use it on networks you own or have written permission to analyse.

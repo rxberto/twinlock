@@ -12,8 +12,10 @@ All notable changes to Twinlock are documented here. The format follows [Keep a 
 - `--json` output with a versioned schema (`docs/schema/scan-v1.json`).
 - Works with Ethernet (with VLAN tags), macOS and BSD loopback, raw IP and Linux "any" captures, over IPv4 and IPv6; handles packets out of order, retransmissions, missing segments and captures that start or end in the middle of a connection.
 - Recognises HelloRetryRequest, TLS 1.2 ServerKeyExchange, session resumption, Encrypted Client Hello (the visible name is marked as a cover) and pre-standard Kyber code points (marked `draft`).
-- Server names are escaped before they reach the terminal.
-- `make demo` scans an example capture of a small office.
+- Handshakes that fail are reported as such, with the server's alert (`handshake_failure`, `protocol_version`…), and two hints point at the likely cause: a client that offers only post-quantum groups, or a ClientHello too large for one packet that got no answer. The size of each ClientHello and the number of packets it took are in the JSON.
+- Server names and SSH banners are escaped before they reach the terminal.
+- `make demo` scans an example capture of a small office (`examples/office.pcapng`).
+- Documentation of the [architecture](docs/architecture/README.md), the [threat model](docs/security/threat-model.md) and the [sources](docs/research/sources.md).
 
 ## [0.1.0] - 2026-12-08
 

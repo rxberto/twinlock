@@ -23,12 +23,12 @@
 ## Pruébalo
 
 ```bash
-make demo        # o: uv run twinlock scan tests/fixtures/sensor/demo.pcapng
+make demo        # o: uv run twinlock scan examples/office.pcapng
 ```
 
-<p align="center"><img src="docs/assets/scan-demo.svg" alt="twinlock scan sobre la captura de ejemplo: 2 conexiones postcuánticas, 4 clásicas y 1 desconocida" width="700"></p>
+<p align="center"><img src="docs/assets/scan-demo.svg" alt="twinlock scan sobre la captura de ejemplo: 2 conexiones postcuánticas, 4 clásicas y 2 desconocidas, una de ellas un saludo fallido y otra una oferta descartada por demasiado grande" width="700"></p>
 
-El ejemplo es una oficina pequeña inventada. Para mirar tu propio tráfico, captura unos minutos con Wireshark o `tcpdump` y analiza el archivo. Nunca sale de tu máquina.
+El ejemplo es una oficina pequeña inventada. La intranet ya usa candados postcuánticos; el correo, las nóminas y la impresora no, cada uno por un motivo distinto; el servidor de copias nunca contestó a una oferta que ocupaba dos paquetes; y el servidor de un socio rechazó a un cliente que solo habla postcuántico. Para mirar tu propio tráfico, captura unos minutos con Wireshark o `tcpdump` y analiza el archivo. Nunca sale de tu máquina.
 
 ```bash
 sudo tcpdump -i en0 -w ~/Desktop/mi-red.pcap 'tcp port 443 or tcp port 22 or udp port 443'
@@ -71,11 +71,16 @@ flowchart LR
 | Estado | Motivo | Significa |
 |---|---|---|
 | `pq` | `ok` | el servidor eligió un grupo postcuántico, como `X25519MLKEM768` o `mlkem768x25519-sha256` |
-| `classical` | `server` / `client` | el cliente lo ofreció y el servidor no lo quiso / el cliente ni lo ofreció |
+| `classical` | `server` | el cliente lo ofreció y el servidor no lo quiso |
+| `classical` | `client` | el cliente ni lo ofreció (o, en SSH, puso antes un método clásico) |
 | `classical` | `old_protocol` | TLS 1.2 o anterior, que no tiene intercambio postcuántico |
-| `unknown` | `no_answer`, `partial`, `resumed`, `unsupported` | no se ha visto lo suficiente para decirlo |
+| `classical` | `partial` | no se capturó el principio de la conexión, así que no se sabe quién lo frenó |
+| `unknown` | `failed` | el servidor contestó con una alerta (`handshake_failure`, `protocol_version`…): la conexión no llegó a empezar |
+| `unknown` | `no_answer`, `partial`, `resumed`, `unsupported`, `invalid` | no se ha visto lo suficiente para decirlo, o la respuesta no tiene sentido |
 
-Una conexión solo es `pq` o `classical` cuando se ha visto la respuesta del servidor: las pruebas quitan todos los paquetes del servidor de todas las capturas y comprueban que no se juzga nada. Los resultados esperados salen de las pilas que hicieron los saludos (`crypto/tls` de Go, `x/crypto/ssh`, `quic-go`) y se contrastan con `tshark` de Wireshark; una captura de 100 MB se lee en segundos con unos 30 MB de memoria (`make test-all`).
+Cuando la causa es probable, Twinlock añade una pista: `pq_only` (el cliente solo ofreció postcuántico, así que un servidor sin él tiene que rechazarlo) o `large_hello` (no hubo respuesta a un ClientHello que necesitó más de un paquete, algo que algunos equipos antiguos descartan). Las pistas dicen "probable", nunca "seguro".
+
+Una conexión solo es `pq` o `classical` cuando se ha visto la respuesta del servidor: las pruebas quitan de todas las capturas cada paquete que envió el servidor (y después también el SYN) y comprueban que no se juzga nada. Cada situación es un [escenario](tests/scenarios/data): una captura hecha por pilas reales (`crypto/tls` de Go, `x/crypto/ssh`, `quic-go`) con la respuesta esperada al lado, contrastada con `tshark` de Wireshark. Una captura de 100 MB con saludos completos se lee en menos de dos segundos con unos 30 MB de memoria; la prueba admite hasta 60 s y 300 MB (`make test-all`). Cómo está organizado el código: [arquitectura](docs/architecture/README.md); qué puede salir mal y qué lo impide: [modelo de amenazas](docs/security/threat-model.md); de dónde sale cada número y código: [fuentes](docs/research/sources.md) (en inglés).
 
 **Lo siguiente.** Inventario con sondas opcionales a los equipos que pongas en una lista y exportación CBOM (0.3); el gemelo en un archivo SQLite con historial (0.4); un mapa en el navegador (0.5); un simulador de saludos postcuánticos por fibra, 4G y satélite (0.6–0.7); un plan de migración explicado (0.8).
 
@@ -86,6 +91,7 @@ Por qué importa el tamaño: una firma ML-DSA-65 ocupa 3.309 bytes ([FIPS 204](h
 - Lee capturas; todavía no captura tráfico en vivo.
 - En TLS 1.3 el certificado va cifrado, así que no se ven las firmas; para eso están las sondas de la versión 0.3.
 - Con Encrypted Client Hello el nombre visible es una tapadera; Twinlock lo marca con `(ECH)`.
+- Un saludo QUIC que falla sale como "sin respuesta" (su alerta viaja en una trama que Twinlock aún no lee), y la pista del tamaño de paquete solo cubre TLS sobre TCP.
 - No rompe cifrados ni lee lo que llevan las conexiones, no envía datos a ningún sitio, no cambia tu red y no certifica el cumplimiento de ninguna norma.
 
 Úsalo solo en redes tuyas o con permiso por escrito para analizarlas.

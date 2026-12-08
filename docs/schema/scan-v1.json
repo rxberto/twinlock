@@ -27,7 +27,7 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["client", "server", "port", "sni", "protocol", "version", "group", "group_code", "state", "reason", "resumed", "ech", "draft"],
+        "required": ["client", "server", "port", "sni", "protocol", "version", "group", "group_code", "state", "reason", "resumed", "ech", "draft", "alert", "hello_size", "hello_packets", "hint"],
         "properties": {
           "client": {"type": "string", "description": "Client IP address."},
           "server": {"type": "string", "description": "Server IP address."},
@@ -38,10 +38,14 @@
           "group": {"type": ["string", "null"], "description": "Key exchange chosen by the server: IANA TLS group name or SSH method name."},
           "group_code": {"type": ["integer", "null"], "description": "IANA TLS Supported Groups code (TLS and QUIC only)."},
           "state": {"enum": ["pq", "classical", "unknown"]},
-          "reason": {"enum": ["ok", "server", "client", "old_protocol", "partial", "no_answer", "resumed", "unsupported"]},
+          "reason": {"enum": ["ok", "server", "client", "old_protocol", "partial", "no_answer", "resumed", "unsupported", "failed", "invalid"]},
           "resumed": {"type": "boolean"},
           "ech": {"type": "boolean", "description": "Encrypted Client Hello: sni is the public cover name, not the real one."},
-          "draft": {"type": "boolean", "description": "Post-quantum through a pre-standard Kyber code point."}
+          "draft": {"type": "boolean", "description": "Post-quantum through a pre-standard Kyber code point."},
+          "alert": {"type": ["string", "null"], "description": "IANA name of the TLS alert the server sent instead of finishing the handshake (reason failed)."},
+          "hello_size": {"type": ["integer", "null"], "description": "Size in bytes of the client's first ClientHello (TLS over TCP only)."},
+          "hello_packets": {"type": ["integer", "null"], "description": "TCP segments that carried that ClientHello."},
+          "hint": {"enum": ["pq_only", "large_hello", null], "description": "A likely cause, not a verdict: pq_only = the client offered only post-quantum groups; large_hello = no answer to a ClientHello that needed more than one packet."}
         }
       }
     }

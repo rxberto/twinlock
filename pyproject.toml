@@ -61,8 +61,10 @@ select = ["E", "W", "F", "I", "B", "UP", "S", "SIM", "RUF", "PT", "N"]
 python_version = "3.12"
 strict = true
 files = ["src", "tests", "scripts", "tools"]
+mypy_path = "tests"
 
 [tool.pytest.ini_options]
 addopts = ["-ra", "--strict-markers", "--strict-config"]
 testpaths = ["tests"]
+pythonpath = ["tests"]
 markers = ["slow: takes more than a few seconds; run with `make test-all`"]

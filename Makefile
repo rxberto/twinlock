@@ -42,4 +42,4 @@ test-all: check
 	$(call QUIET,python3 scripts/repo_status.py --check,repo_status)
 
 demo:
-	$(RUN) twinlock scan tests/fixtures/sensor/demo.pcapng
+	$(RUN) twinlock scan examples/office.pcapng

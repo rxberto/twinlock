@@ -1,0 +1,43 @@
+{
+  "capture": "tcp_reuse_without_syn.pcap",
+  "description": "Same ports reused; the second connection's SYN is missing, its SYN-ACK is there.",
+  "source": "tools/fixtures: Go crypto/tls, golang.org/x/crypto/ssh and quic-go over local sockets",
+  "connections": [
+    {
+      "client": "192.0.2.10",
+      "server": "198.51.100.20",
+      "port": 443,
+      "sni": "silent.example",
+      "protocol": "tls",
+      "version": null,
+      "group": null,
+      "group_code": null,
+      "state": "unknown",
+      "reason": "no_answer",
+      "resumed": false,
+      "ech": false,
+      "alert": null,
+      "hello_size": 1501,
+      "hello_packets": 2,
+      "hint": "large_hello"
+    },
+    {
+      "client": "192.0.2.10",
+      "server": "198.51.100.20",
+      "port": 443,
+      "sni": "transport.example",
+      "protocol": "tls",
+      "version": "TLS 1.3",
+      "group": "X25519MLKEM768",
+      "group_code": 4588,
+      "state": "pq",
+      "reason": "ok",
+      "resumed": false,
+      "ech": false,
+      "alert": null,
+      "hello_size": 1504,
+      "hello_packets": 2,
+      "hint": null
+    }
+  ]
+}

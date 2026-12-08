@@ -1,0 +1,25 @@
+{
+  "capture": "ssh_client_prefers_classical.pcap",
+  "description": "SSH: both sides have mlkem768x25519-sha256, but the client lists curve25519-sha256 first.",
+  "source": "tools/fixtures: Go crypto/tls, golang.org/x/crypto/ssh and quic-go over local sockets",
+  "connections": [
+    {
+      "client": "192.0.2.10",
+      "server": "203.0.113.30",
+      "port": 22,
+      "sni": null,
+      "protocol": "ssh",
+      "version": "SSH 2.0",
+      "group": "curve25519-sha256",
+      "group_code": null,
+      "state": "classical",
+      "reason": "client",
+      "resumed": false,
+      "ech": false,
+      "alert": null,
+      "hello_size": null,
+      "hello_packets": null,
+      "hint": null
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 """Render the real output of a command as a terminal-style SVG for the README.
 
     uv run python scripts/terminal_svg.py docs/assets/scan-demo.svg -- \
-        twinlock scan tests/fixtures/sensor/demo.pcapng
+        twinlock scan examples/office.pcapng
 
 The text is the command's actual output, so the picture can always be
 reproduced. PQ, CLASSICAL and UNKNOWN are coloured.

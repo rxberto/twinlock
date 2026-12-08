@@ -11,7 +11,7 @@
 //
 // Usage (from the repository root):
 //
-//	cd tools/fixtures && go run . -out ../../tests/fixtures/sensor
+//	cd tools/fixtures && go run .   # writes ../../tests/scenarios/data and ../../examples
 package main
 
 import (
@@ -62,6 +62,36 @@ type Expected struct {
 	Reason    string  `json:"reason"`
 	Resumed   bool    `json:"resumed"`
 	ECH       bool    `json:"ech"`
+	// Alert is the TLS alert the server sent instead of finishing the handshake.
+	Alert *string `json:"alert"`
+	// HelloSize and HelloPackets describe the client's first ClientHello over TCP:
+	// its size as a handshake message and how many TCP segments carried it.
+	HelloSize    *int    `json:"hello_size"`
+	HelloPackets *int    `json:"hello_packets"`
+	Hint         *string `json:"hint"`
+}
+
+// ianaAlertName holds the names of the IANA "TLS Alerts" registry for the
+// alerts these fixtures make Go send.
+var ianaAlertName = map[uint8]string{
+	40: "handshake_failure",
+	70: "protocol_version",
+}
+
+// alertFrom turns the error Go's client returns after a remote alert back
+// into the alert's code, using Go's own text for every code.
+func alertFrom(err error) string {
+	for code := 0; code < 256; code++ {
+		if err.Error() == "remote error: "+tls.AlertError(code).Error() {
+			name, ok := ianaAlertName[uint8(code)]
+			if !ok {
+				log.Fatalf("alert %d has no IANA name in the table", code)
+			}
+			return name
+		}
+	}
+	log.Fatalf("not a remote alert: %v", err)
+	return ""
 }
 
 // CaseFile is written next to each capture.
@@ -190,15 +220,15 @@ func echKeys(publicName string) (configList []byte, key tls.EncryptedClientHello
 	priv, err := ecdh.X25519().GenerateKey(rand.Reader)
 	must(err)
 	var c bytes.Buffer
-	c.WriteByte(7)                                     // config_id
-	c.Write([]byte{0x00, 0x20})                        // DHKEM(X25519, HKDF-SHA256)
-	putU16(&c, len(priv.PublicKey().Bytes()))          // public_key
-	c.Write(priv.PublicKey().Bytes())                  //
+	c.WriteByte(7)                                      // config_id
+	c.Write([]byte{0x00, 0x20})                         // DHKEM(X25519, HKDF-SHA256)
+	putU16(&c, len(priv.PublicKey().Bytes()))           // public_key
+	c.Write(priv.PublicKey().Bytes())                   //
 	c.Write([]byte{0x00, 0x04, 0x00, 0x01, 0x00, 0x01}) // HKDF-SHA256, AES-128-GCM
-	c.WriteByte(0)                                     // maximum_name_length
-	c.WriteByte(byte(len(publicName)))                 // public_name
-	c.WriteString(publicName)                          //
-	c.Write([]byte{0x00, 0x00})                        // no extensions
+	c.WriteByte(0)                                      // maximum_name_length
+	c.WriteByte(byte(len(publicName)))                  // public_name
+	c.WriteString(publicName)                           //
+	c.Write([]byte{0x00, 0x00})                         // no extensions
 	var cfg bytes.Buffer
 	cfg.Write([]byte{0xfe, 0x0d})
 	putU16(&cfg, c.Len())
@@ -295,6 +325,33 @@ func runNoAnswer(client *tls.Config) *transcript {
 	}
 	_ = raw.Close()
 	return t
+}
+
+// runFailing: client and server share no way to agree, so the server answers
+// the ClientHello with an alert. It returns the alert as Go's client read it.
+func runFailing(client, server *tls.Config) (*transcript, string) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	must(err)
+	defer ln.Close()
+	go func() {
+		raw, err := ln.Accept()
+		if err != nil {
+			return
+		}
+		defer raw.Close()
+		if tls.Server(raw, server).Handshake() == nil {
+			log.Fatal("the server was meant to refuse the handshake")
+		}
+	}()
+	raw, err := net.Dial("tcp", ln.Addr().String())
+	must(err)
+	t := &transcript{}
+	err = tls.Client(recConn{raw, t}, client).Handshake()
+	if err == nil {
+		log.Fatal("the handshake was meant to fail")
+	}
+	_ = raw.Close()
+	return t, alertFrom(err)
 }
 
 func runSSH(clientKex, serverKex []string) *transcript {
@@ -751,14 +808,16 @@ type fixture struct {
 	conns       []conn
 	truncateAt  int // if > 0: keep only this many bytes of the encoded capture
 	shuffleSeed int64
+	example     bool // written to the examples folder instead of the scenarios
 }
 
 var (
-	outDir = flag.String("out", "../../tests/fixtures/sensor", "where to write the captures")
-	ipv4C  = net.ParseIP("192.0.2.10")
-	ipv4S  = net.ParseIP("198.51.100.20")
-	ipv6C  = net.ParseIP("2001:db8::10")
-	ipv6S  = net.ParseIP("2001:db8:1::20")
+	outDir      = flag.String("out", "../../tests/scenarios/data", "where to write the test scenarios")
+	examplesDir = flag.String("examples", "../../examples", "where to write the example office capture")
+	ipv4C       = net.ParseIP("192.0.2.10")
+	ipv4S       = net.ParseIP("198.51.100.20")
+	ipv6C       = net.ParseIP("2001:db8::10")
+	ipv6S       = net.ParseIP("2001:db8:1::20")
 )
 
 func ethernetFlow(client, server net.IP, cport, sport uint16) flow {
@@ -792,7 +851,7 @@ func expectTLS(fl flow, sni string, st tls.ConnectionState, offeredPQ bool) Expe
 
 // noAnswer is what Twinlock must say once the server's packets are gone.
 func noAnswer(e Expected) Expected {
-	e.Version, e.Group, e.GroupCode, e.Resumed = nil, nil, nil, false
+	e.Version, e.Group, e.GroupCode, e.Resumed, e.Alert, e.Hint = nil, nil, nil, false, nil, nil
 	e.State, e.Reason = "unknown", "no_answer"
 	return e
 }
@@ -928,6 +987,41 @@ func buildFixtures() []fixture {
 	add(fixture{name: "tls_no_answer", description: "The server accepts TCP, reads the ClientHello and never answers.",
 		conns: []conn{{flowTLS, tcpPackets(tr, tcpOptions{isnClient: 9, isnServer: 10}), silent}}})
 
+	// 10b. Handshakes that fail: the server answers with an alert.
+	cl = baseClient("pq-only.example")
+	cl.CurvePreferences = []tls.CurveID{tls.X25519MLKEM768}
+	srv = baseServer("pq-only.example")
+	srv.CurvePreferences = []tls.CurveID{tls.X25519, tls.CurveP256}
+	tr, alert := runFailing(cl, srv)
+	add(fixture{name: "tls_failed_no_common_group", description: "Client offers only X25519MLKEM768; the server knows no post-quantum group and refuses with an alert.",
+		conns: []conn{{flowTLS, tcpPackets(tr, tcpOptions{isnClient: 31, isnServer: 32}), Expected{
+			Client: ipv4C.String(), Server: ipv4S.String(), Port: 443, SNI: strp("pq-only.example"), Protocol: "tls",
+			State: "unknown", Reason: "failed", Alert: strp(alert), Hint: strp("pq_only")}}}})
+	cl = baseClient("old-server.example")
+	cl.MinVersion = tls.VersionTLS13
+	srv = baseServer("old-server.example")
+	srv.MaxVersion = tls.VersionTLS12
+	tr, alert = runFailing(cl, srv)
+	add(fixture{name: "tls_failed_version", description: "Client accepts only TLS 1.3; the server stops at TLS 1.2 and refuses with an alert.",
+		conns: []conn{{flowTLS, tcpPackets(tr, tcpOptions{isnClient: 41, isnServer: 42}), Expected{
+			Client: ipv4C.String(), Server: ipv4S.String(), Port: 443, SNI: strp("old-server.example"), Protocol: "tls",
+			State: "unknown", Reason: "failed", Alert: strp(alert)}}}})
+	// 10c. A device on the path drops what does not fit in one packet: the
+	// post-quantum offer needs two segments and gets no answer; a classical
+	// offer to the same kind of device fits in one.
+	tr = runNoAnswer(baseClient("big-hello.example"))
+	add(fixture{name: "tls_large_hello_dropped", description: "Post-quantum ClientHello split over two TCP segments; nothing comes back.",
+		conns: []conn{{flowTLS, tcpPackets(tr, tcpOptions{isnClient: 51, isnServer: 52}), Expected{
+			Client: ipv4C.String(), Server: ipv4S.String(), Port: 443, SNI: strp("big-hello.example"), Protocol: "tls",
+			State: "unknown", Reason: "no_answer"}}}})
+	cl = baseClient("small-hello.example")
+	cl.CurvePreferences = []tls.CurveID{tls.X25519}
+	tr = runNoAnswer(cl)
+	add(fixture{name: "tls_small_hello_dropped", description: "Classical ClientHello in one TCP segment; nothing comes back either.",
+		conns: []conn{{flowTLS, tcpPackets(tr, tcpOptions{isnClient: 61, isnServer: 62}), Expected{
+			Client: ipv4C.String(), Server: ipv4S.String(), Port: 443, SNI: strp("small-hello.example"), Protocol: "tls",
+			State: "unknown", Reason: "no_answer"}}}})
+
 	// 11-14. Transport trouble, all on the hybrid handshake split into small segments.
 	small := tcpOptions{isnClient: 4242, isnServer: 8484, mss: 536}
 	hyb := runTLS(tlsRun{client: baseClient("transport.example"), server: baseServer("transport.example")})
@@ -984,6 +1078,22 @@ func buildFixtures() []fixture {
 	second := tlsCase(flowTLS, baseClient("reuse.example"), baseServer("reuse.example"), tcpOptions{isnClient: 900000, isnServer: 800000})
 	add(fixture{name: "tcp_port_reuse", description: "Two connections on the same addresses and ports, one after the other.",
 		conns: []conn{first, second}})
+
+	// 15b. Port reuse where the new connection's SYN was not captured: only
+	// its SYN-ACK says a new connection began. The first one got no answer.
+	silentPs := withoutServerData(tcpPackets(runNoAnswer(baseClient("silent.example")), tcpOptions{isnClient: 100, isnServer: 200}))
+	var noSyn []packet
+	for _, p := range tcpPackets(hyb.transcripts[0], tcpOptions{isnClient: 7000000, isnServer: 900000}) {
+		if !(p.fromClient && p.flags&synF != 0) {
+			noSyn = append(noSyn, p)
+		}
+	}
+	add(fixture{name: "tcp_reuse_without_syn", description: "Same ports reused; the second connection's SYN is missing, its SYN-ACK is there.",
+		conns: []conn{
+			{flowTLS, silentPs, Expected{Client: ipv4C.String(), Server: ipv4S.String(), Port: 443, SNI: strp("silent.example"),
+				Protocol: "tls", State: "unknown", Reason: "no_answer"}},
+			{flowTLS, noSyn, hybExp},
+		}})
 
 	// 16-22. Link layers and IP versions, all carrying the hybrid handshake.
 	linkCases := []struct {
@@ -1055,6 +1165,21 @@ func buildFixtures() []fixture {
 		[]string{"curve25519-sha256", "ecdh-sha2-nistp256"}, []string{"mlkem768x25519-sha256", "curve25519-sha256", "ecdh-sha2-nistp256"},
 		"classical", "client", "curve25519-sha256")
 
+	sshCase("ssh_client_prefers_classical", "SSH: both sides have mlkem768x25519-sha256, but the client lists curve25519-sha256 first.",
+		[]string{"curve25519-sha256", "mlkem768x25519-sha256"}, []string{"mlkem768x25519-sha256", "curve25519-sha256"},
+		"classical", "client", "curve25519-sha256")
+	// Without the TCP handshake both SSH sides look the same: no verdict.
+	t := runSSH([]string{"curve25519-sha256", "mlkem768x25519-sha256"}, []string{"mlkem768x25519-sha256", "curve25519-sha256"})
+	var sshMid []packet
+	for _, p := range tcpPackets(t, tcpOptions{isnClient: 2222, isnServer: 3333}) {
+		if !p.isHandshk {
+			sshMid = append(sshMid, p)
+		}
+	}
+	add(fixture{name: "ssh_without_handshake", description: "SSH with the TCP handshake missing: nothing says which side is the client.",
+		conns: []conn{{sshFlow, sshMid, Expected{Client: ipv4C.String(), Server: "203.0.113.30", Port: 22, Protocol: "ssh",
+			State: "unknown", Reason: "partial"}}}})
+
 	// 28-29. QUIC.
 	quicFlow := ethernetFlow(ipv4C, ipv4S, 50443, 443)
 	quicCase := func(name, desc, sni string, prefs []tls.CurveID) {
@@ -1074,8 +1199,8 @@ func buildFixtures() []fixture {
 	return fx
 }
 
-// demo builds the capture used by `make demo`: a small office network.
-func demo() fixture {
+// office builds examples/office.pcapng, used by `make demo`: a small office network.
+func office() fixture {
 	var conns []conn
 	port := uint16(51000)
 	next := func(server string, sport uint16) flow {
@@ -1099,6 +1224,14 @@ func demo() fixture {
 	tr := runNoAnswer(baseClient("backup.example"))
 	conns = append(conns, conn{fl, tcpPackets(tr, opt()), Expected{Client: "192.0.2.15", Server: "203.0.113.40", Port: 443,
 		SNI: strp("backup.example"), Protocol: "tls", State: "unknown", Reason: "no_answer"}})
+	fl = next("203.0.113.43", 443)
+	cl = baseClient("partner.example")
+	cl.CurvePreferences = []tls.CurveID{tls.X25519MLKEM768}
+	srv = baseServer("partner.example")
+	srv.CurvePreferences = []tls.CurveID{tls.X25519, tls.CurveP256}
+	tr, alert := runFailing(cl, srv)
+	conns = append(conns, conn{fl, tcpPackets(tr, opt()), Expected{Client: "192.0.2.15", Server: "203.0.113.43", Port: 443,
+		SNI: strp("partner.example"), Protocol: "tls", State: "unknown", Reason: "failed", Alert: strp(alert), Hint: strp("pq_only")}})
 	fl = next("203.0.113.41", 22)
 	t := runSSH([]string{"mlkem768x25519-sha256", "curve25519-sha256"}, []string{"mlkem768x25519-sha256", "curve25519-sha256"})
 	conns = append(conns, conn{fl, tcpPackets(t, opt()), Expected{Client: "192.0.2.15", Server: "203.0.113.41", Port: 22,
@@ -1107,7 +1240,7 @@ func demo() fixture {
 	t = runSSH([]string{"mlkem768x25519-sha256", "curve25519-sha256", "ecdh-sha2-nistp256"}, []string{"ecdh-sha2-nistp256"})
 	conns = append(conns, conn{fl, tcpPackets(t, opt()), Expected{Client: "192.0.2.15", Server: "203.0.113.42", Port: 22,
 		Protocol: "ssh", Version: strp("SSH 2.0"), Group: strp("ecdh-sha2-nistp256"), State: "classical", Reason: "server"}})
-	return fixture{name: "demo", description: "A small office: intranet, mail, payroll, printer, backup and two SSH servers.",
+	return fixture{name: "office", example: true, description: "A small office: intranet, mail, payroll, printer, backup, a partner's server and two SSH servers.",
 		format: format{pcapng: true}, conns: conns}
 }
 
@@ -1151,14 +1284,66 @@ func write(f fixture) {
 	if f.format.pcapng {
 		ext = ".pcapng"
 	}
-	must(os.WriteFile(filepath.Join(*outDir, f.name+ext), data, 0o644))
+	dir := *outDir
+	if f.example {
+		dir = *examplesDir
+	}
+	must(os.WriteFile(filepath.Join(dir, f.name+ext), data, 0o644))
 	cf := CaseFile{Capture: f.name + ext, Description: f.description, Source: source()}
 	for _, c := range f.conns {
-		cf.Connections = append(cf.Connections, c.expected)
+		e := c.expected
+		if e.Protocol == "tls" {
+			e.HelloSize, e.HelloPackets = helloStats(c.packets)
+		}
+		if e.Hint == nil && e.Reason == "no_answer" && e.HelloPackets != nil && *e.HelloPackets > 1 {
+			e.Hint = strp("large_hello")
+		}
+		cf.Connections = append(cf.Connections, e)
 	}
 	j, err := json.MarshalIndent(cf, "", "  ")
 	must(err)
-	must(os.WriteFile(filepath.Join(*outDir, f.name+".json"), append(j, '\n'), 0o644))
+	must(os.WriteFile(filepath.Join(dir, f.name+".json"), append(j, '\n'), 0o644))
+}
+
+// helloStats reads the ClientHello's size from the bytes Go wrote and counts
+// the distinct TCP segments of the capture that carry part of it. It needs
+// the client's SYN to know where the stream starts.
+func helloStats(ps []packet) (*int, *int) {
+	var isn uint32
+	found := false
+	for _, p := range ps {
+		if p.fromClient && p.flags&synF != 0 {
+			isn, found = p.seq, true
+		}
+	}
+	for _, p := range ps { // without the SYN, the SYN-ACK acknowledges it
+		if !found && !p.fromClient && p.flags&synF != 0 {
+			isn, found = p.ack-1, true
+		}
+	}
+	if !found {
+		return nil, nil
+	}
+	start := isn + 1
+	data := map[uint32][]byte{}
+	for _, p := range ps {
+		if p.fromClient && len(p.payload) > 0 {
+			data[p.seq-start] = p.payload
+		}
+	}
+	first, ok := data[0]
+	if !ok || len(first) < 9 || first[0] != 22 || first[5] != 1 {
+		return nil, nil
+	}
+	size := 4 + (int(first[6])<<16 | int(first[7])<<8 | int(first[8]))
+	end := uint32(5 + size) // one record: every ClientHello here is far below 16 KB
+	count := 0
+	for rel := range data {
+		if rel < end {
+			count++
+		}
+	}
+	return intp(size), intp(count)
 }
 
 func captureHeaderLen(f format) int {
@@ -1198,6 +1383,17 @@ func shuffled(ps []packet, seed int64) []packet {
 	return out
 }
 
+// noServerData: the server never answered, so a copy without its packets
+// would be the same capture.
+func noServerData(f fixture) bool {
+	for _, c := range f.conns {
+		if c.expected.Reason != "no_answer" {
+			return false
+		}
+	}
+	return true
+}
+
 func source() string {
 	return "tools/fixtures: Go crypto/tls, golang.org/x/crypto/ssh and quic-go over local sockets"
 }
@@ -1212,16 +1408,17 @@ func main() {
 	flag.Parse()
 	must(os.MkdirAll(*outDir, 0o755))
 	fixtures := buildFixtures()
-	fixtures = append(fixtures, demo())
+	fixtures = append(fixtures, office())
 	// Every capture that has server answers also gets a copy without them:
 	// Twinlock must then report nothing as pq or classical.
 	var stripped []fixture
 	for _, f := range fixtures {
-		if f.truncateAt != 0 || f.name == "tls_no_answer" || f.name == "tcp_gap_serverhello" || f.name == "tcp_midstream" {
+		if f.truncateAt != 0 || f.name == "tcp_gap_serverhello" || f.name == "tcp_midstream" || f.name == "ssh_without_handshake" || noServerData(f) {
 			continue
 		}
 		s := f
 		s.name = "noanswer_" + f.name
+		s.example = false
 		s.description = "Same as " + f.name + ", with every packet the server sent removed."
 		s.conns = nil
 		for _, c := range f.conns {
