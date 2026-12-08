@@ -12,7 +12,7 @@ Estados posibles: pendiente, en curso, en revisión, hecha.
 | 6 | Simulador | Simulator | en revisión | 0.6.0 |
 | 7 | Satélites y cuántica | Satellites and quantum | en revisión | 0.7.0 |
 | 8 | Aprendizaje y agente | Learning and agent | en revisión | 0.8.0 |
-| 9 | Lanzamiento | Launch | pendiente | 1.0.0 |
+| 9 | Lanzamiento | Launch | en curso | 1.0.0 |
 
 ## Avisos para la próxima sesión
 

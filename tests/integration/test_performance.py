@@ -1,4 +1,5 @@
-"""A 100 MB capture is read in under 60 s with under 300 MB of memory.
+"""A 100 MB capture is read in under 60 s with under 300 MB of memory, and 1 GB
+of nothing but handshakes in under 10 minutes with under 1 GB (phase 9).
 
 The capture is built here: 4,000 copies of a real hybrid handshake (each on
 its own client port) plus bulk transfers that fill the rest. The scan runs in
@@ -122,3 +123,51 @@ def test_a_port_scan_does_not_exhaust_memory(tmp_path: Path) -> None:
     _, _, peak_mb = (int(x) for x in done.stdout.split())
     assert elapsed < 60, f"took {elapsed:.1f} s"
     assert peak_mb < 300, f"peak memory {peak_mb} MB"
+
+
+GIGABYTE = 1024 * 1024 * 1024
+
+
+def write_handshakes(path: Path, size: int) -> int:
+    """Only handshakes, each its own connection (one client port and address each)."""
+    frames = handshake_frames()
+    record = struct.Struct("<IIII")
+    count = 0
+    with path.open("wb") as f:
+        f.write(struct.pack("<IHHiIII", 0xA1B2C3D4, 2, 4, 0, 0, 262144, 1))
+        written = 24
+        while written < size:
+            port = struct.pack(">H", 1024 + count % 64000)
+            client = struct.pack(">I", 0xC6336400 + count // 64000 % 256)  # 198.51.100.x
+            for frame in frames:
+                b = bytearray(frame)
+                if b[34:36] == frames[0][34:36]:  # client to server
+                    b[26:30], b[34:36] = client, port
+                else:
+                    b[30:34], b[36:38] = client, port
+                stamp = 1_765_000_000 + count // 1000
+                f.write(record.pack(stamp, count % 1_000_000, len(b), len(b)))
+                f.write(b)
+                written += 16 + len(b)
+            count += 1
+    return count
+
+
+@pytest.mark.slow
+def test_1_gb_of_handshakes_in_under_10_minutes_and_1_gb(tmp_path: Path) -> None:
+    capture = tmp_path / "gigabyte.pcap"
+    try:
+        connections = write_handshakes(capture, GIGABYTE)
+        start = time.monotonic()
+        out = subprocess.run(
+            [sys.executable, "-c", SCRIPT, str(capture)], capture_output=True, text=True, check=True
+        ).stdout.split()
+        elapsed = time.monotonic() - start
+    finally:
+        capture.unlink(missing_ok=True)  # pytest keeps old temporary folders
+    found, pq, peak_mb = (int(x) for x in out)
+    assert connections > 200_000
+    assert found == connections
+    assert pq == connections
+    assert elapsed < 600, f"took {elapsed:.1f} s"
+    assert peak_mb < 1024, f"peak memory {peak_mb} MB"
