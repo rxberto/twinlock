@@ -178,7 +178,7 @@ class Outcome:
 
     def as_dict(self) -> dict[str, object]:
         return {
-            "median_ms": round(self.median_ms, 1),
+            "median_ms": None if math.isinf(self.median_ms) else round(self.median_ms, 1),
             "p95_ms": None if math.isinf(self.p95_ms) else round(self.p95_ms, 1),
             "failure": round(self.failure, 4),
             "bytes_up": self.bytes_up,
