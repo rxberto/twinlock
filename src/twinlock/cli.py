@@ -31,6 +31,31 @@ def build_parser() -> argparse.ArgumentParser:
     )
     scan.add_argument("capture", type=Path, help="pcap or pcapng file")
     scan.add_argument("--json", action="store_true", help="print JSON instead of a table")
+    probe = commands.add_parser(
+        "probe",
+        help="ask the servers you list which cryptography they accept",
+        description=(
+            "Connect to the hosts listed in a targets file and report, for each one, "
+            "the TLS versions it accepts, whether it chooses a post-quantum key "
+            "exchange, and its certificate chain. Only listed hosts are contacted, "
+            "at most once per second each. Use it only on servers you own or have "
+            "written permission to test."
+        ),
+    )
+    probe.add_argument("--targets", type=Path, help="TOML file listing the hosts (required)")
+    probe.add_argument("--only", metavar="HOST", help="probe only this host from the list")
+    probe.add_argument(
+        "--repeat",
+        type=int,
+        default=2,
+        choices=range(1, 6),
+        metavar="N",
+        help="ask each server N times, for load balancers that answer differently (1-5)",
+    )
+    probe.add_argument(
+        "--dry-run", action="store_true", help="show what would be contacted, send nothing"
+    )
+    probe.add_argument("--json", action="store_true", help="print JSON instead of a table")
     return parser
 
 
@@ -39,6 +64,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command == "scan":
         return _scan(args.capture, as_json=args.json)
+    if args.command == "probe":
+        return _probe(args)
     parser.print_help()
     return 0
 
@@ -54,4 +81,35 @@ def _scan(path: Path, *, as_json: bool) -> int:
         print(f"twinlock: {err}", file=sys.stderr)
         return 1
     print(to_json(result) if as_json else table(result))
+    return 0
+
+
+NO_TARGETS = (
+    "twinlock: no targets file. Twinlock only contacts hosts you list: write them in a "
+    "TOML file (see examples/targets.toml) and pass --targets FILE."
+)
+
+
+def _probe(args: argparse.Namespace) -> int:
+    from twinlock.adapters.probe.output import dry_run, table, to_json
+    from twinlock.adapters.probe.run import plan, probe_all
+    from twinlock.core.targets import TargetError, endpoints, parse_targets
+
+    if args.targets is None:
+        print(NO_TARGETS, file=sys.stderr)
+        return 2
+    try:
+        targets = parse_targets(args.targets.read_text(encoding="utf-8"))
+        chosen = endpoints(targets, only=args.only)
+    except OSError as err:
+        print(f"twinlock: cannot read the targets file: {err}", file=sys.stderr)
+        return 2
+    except (TargetError, UnicodeDecodeError) as err:
+        print(f"twinlock: {args.targets}: {err}", file=sys.stderr)
+        return 2
+    if args.dry_run:
+        print(dry_run(chosen, plan(args.repeat)))
+        return 0
+    results = probe_all(chosen, repeat=args.repeat)
+    print(to_json(results) if args.json else table(results))
     return 0

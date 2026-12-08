@@ -126,7 +126,8 @@ def endpoints(targets: list[Target], only: str | None = None) -> list[Endpoint]:
     out: list[Endpoint] = []
     for t in targets:
         if t.network:
-            hosts = [str(a) for a in ipaddress.ip_network(t.name)]
+            net = ipaddress.ip_network(t.name)
+            hosts = [str(a) for a in net.hosts()] or [str(net.network_address)]
             out += [Endpoint(h, p, None) for h in hosts for p in t.ports]
         else:
             sni = None if _is_address(t.name) else t.name

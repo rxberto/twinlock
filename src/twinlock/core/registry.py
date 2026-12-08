@@ -156,3 +156,51 @@ ALERTS = {
 
 def alert_name(code: int) -> str:
     return ALERTS.get(code, f"alert_{code}")
+
+
+# Certificate algorithms, by OID. Signatures: RFC 5758, RFC 4055, RFC 8410,
+# FIPS 204 (ML-DSA) and FIPS 205 (SLH-DSA) with the OIDs NIST registered in
+# its Computer Security Objects Register. Anything else is unknown.
+_ML_DSA = {f"2.16.840.1.101.3.4.3.{17 + i}": f"ML-DSA-{n}" for i, n in enumerate((44, 65, 87))}
+_SLH_DSA = {
+    f"2.16.840.1.101.3.4.3.{20 + i}": f"SLH-DSA-{name}"
+    for i, name in enumerate(
+        f"{h}-{bits}{speed}"
+        for h in ("SHA2", "SHAKE")
+        for bits in (128, 192, 256)
+        for speed in "sf"
+    )
+}
+SIGNATURE_ALGORITHMS: dict[str, tuple[str, Kind]] = {
+    "1.2.840.113549.1.1.5": ("sha1WithRSAEncryption", Kind.CLASSICAL),
+    "1.2.840.113549.1.1.11": ("sha256WithRSAEncryption", Kind.CLASSICAL),
+    "1.2.840.113549.1.1.12": ("sha384WithRSAEncryption", Kind.CLASSICAL),
+    "1.2.840.113549.1.1.13": ("sha512WithRSAEncryption", Kind.CLASSICAL),
+    "1.2.840.113549.1.1.10": ("rsassa-pss", Kind.CLASSICAL),
+    "1.2.840.10045.4.1": ("ecdsa-with-SHA1", Kind.CLASSICAL),
+    "1.2.840.10045.4.3.2": ("ecdsa-with-SHA256", Kind.CLASSICAL),
+    "1.2.840.10045.4.3.3": ("ecdsa-with-SHA384", Kind.CLASSICAL),
+    "1.2.840.10045.4.3.4": ("ecdsa-with-SHA512", Kind.CLASSICAL),
+    "1.3.101.112": ("Ed25519", Kind.CLASSICAL),
+    "1.3.101.113": ("Ed448", Kind.CLASSICAL),
+    **{oid: (name, Kind.PQ) for oid, name in {**_ML_DSA, **_SLH_DSA}.items()},
+}
+PUBLIC_KEY_ALGORITHMS: dict[str, tuple[str, Kind]] = {
+    "1.2.840.113549.1.1.1": ("rsa", Kind.CLASSICAL),
+    "1.2.840.113549.1.1.10": ("rsa-pss", Kind.CLASSICAL),
+    "1.2.840.10045.2.1": ("ecdsa", Kind.CLASSICAL),
+    "1.3.101.112": ("ed25519", Kind.CLASSICAL),
+    "1.3.101.113": ("ed448", Kind.CLASSICAL),
+    **{oid: (name.lower(), Kind.PQ) for oid, name in {**_ML_DSA, **_SLH_DSA}.items()},
+}
+
+
+def signature_algorithm(oid: str) -> tuple[str, Kind | None]:
+    """Name and kind of a signature algorithm OID; unknown OIDs keep their number."""
+    name, kind = SIGNATURE_ALGORITHMS.get(oid, (oid, None))
+    return name, kind
+
+
+def public_key_algorithm(oid: str) -> tuple[str, Kind | None]:
+    name, kind = PUBLIC_KEY_ALGORITHMS.get(oid, (oid, None))
+    return name, kind

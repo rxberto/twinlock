@@ -23,7 +23,7 @@ def test_ipv6_networks_are_limited_too() -> None:
 
 def test_a_slash_24_is_the_largest_allowed() -> None:
     (t,) = parse_targets('[[target]]\nnetwork = "192.0.2.0/24"\nports = [443]\n')
-    assert len(endpoints([t])) == 256
+    assert len(endpoints([t])) == 254  # not the network's own address nor its broadcast
 
 
 def test_a_host_not_in_the_list_is_refused() -> None:
