@@ -7,14 +7,21 @@ Twinlock. Needs Go; CI sets TWINLOCK_REQUIRE_GO=1 so a missing Go fails there.
 import json
 import os
 import shutil
+import ssl
 import subprocess
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
 import pytest
+from support.secrets import leaks, opaque_runs
 
+from twinlock.adapters import cbom
+from twinlock.adapters.inventory_report import build, to_html, to_markdown
+from twinlock.adapters.probe.output import from_json
+from twinlock.adapters.probe.output import to_json as probe_json
 from twinlock.adapters.probe.run import probe_all
+from twinlock.core.inventory import Inventory
 from twinlock.core.probe import ProbeResult
 from twinlock.core.targets import Endpoint
 
@@ -85,3 +92,22 @@ def test_every_answer_is_kept(results: dict[str, ProbeResult]) -> None:
 
 def test_the_configured_set_is_complete(servers: dict[str, Any]) -> None:
     assert [s["name"] for s in servers["servers"]] == _cases()
+
+
+def test_no_output_contains_the_certificates(
+    servers: dict[str, Any], results: dict[str, ProbeResult]
+) -> None:
+    """Certificate bodies, public keys and signatures never reach a file."""
+    inventory = Inventory()
+    probes = probe_json(list(results.values()))
+    inventory.add_probe("probe.json", from_json(probes))
+    report = build(inventory)
+    texts = [probes, to_html(report), to_markdown(report), cbom.to_json(inventory)]
+    for server in servers["servers"]:
+        if server["certificate"] is None:
+            continue
+        pem = ssl.get_server_certificate((servers["host"], server["port"]), timeout=3)
+        der = ssl.PEM_cert_to_DER_cert(pem)
+        for text in texts:
+            assert leaks(text, der) == [], server["name"]
+            assert opaque_runs(text) == [], server["name"]

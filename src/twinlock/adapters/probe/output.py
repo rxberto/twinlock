@@ -12,6 +12,7 @@ from twinlock.adapters.probe.run import MAX_WORKERS, Step
 from twinlock.adapters.report import STATE_LABEL, safe
 from twinlock.core.probe import CertificateInfo, ProbeResult
 from twinlock.core.targets import Endpoint
+from twinlock.core.verdict import CLASSICAL, PQ, UNKNOWN
 
 SCHEMA = "https://github.com/rxberto/twinlock/blob/main/docs/schema/probe-v1.json"
 SCHEMA_VERSION = 1
@@ -95,6 +96,23 @@ class ProbeFileError(ValueError):
     pass
 
 
+_STATES = {PQ, CLASSICAL, UNKNOWN}
+
+
+def _check(r: ProbeResult) -> None:
+    """A probe file can be edited by hand: refuse values the rest of Twinlock cannot use."""
+    if not 0 < r.port < 65536:
+        raise ProbeFileError(f"{r.host}: port {r.port} out of range")
+    if r.state not in _STATES or r.certificate_state not in _STATES:
+        raise ProbeFileError(f"{r.host}: unknown state")
+    if any(c.state not in _STATES for c in r.certificates):
+        raise ProbeFileError(f"{r.host}: unknown certificate state")
+    if r.reason not in REASONS:
+        raise ProbeFileError(f"{r.host}: unknown reason {r.reason!r}")
+    if r.address is not None and not isinstance(r.address, str):
+        raise ProbeFileError(f"{r.host}: address must be text")
+
+
 def from_json(text: str) -> list[ProbeResult]:
     """Read back what `twinlock probe --json` wrote, for reports and CBOMs."""
     try:
@@ -108,7 +126,10 @@ def from_json(text: str) -> list[ProbeResult]:
                          "alert", "pq_supported", "certificate_state", "errors"):  # fmt: skip
                 setattr(r, name, e[name])
             r.certificates = [CertificateInfo(**c) for c in e["certificates"]]
+            _check(r)
             out.append(r)
         return out
-    except (KeyError, TypeError, AttributeError, json.JSONDecodeError) as err:
+    except (KeyError, TypeError, ValueError, AttributeError) as err:
+        if isinstance(err, ProbeFileError):
+            raise
         raise ProbeFileError(f"not a valid probe file: {err}") from err

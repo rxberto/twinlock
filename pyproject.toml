@@ -65,6 +65,11 @@ strict = true
 files = ["src", "tests", "scripts", "tools"]
 mypy_path = "tests"
 
+[[tool.mypy.overrides]]
+# Comes with cyclonedx-python-lib[json-validation] (tests only) and ships no types.
+module = ["jsonschema"]
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 addopts = ["-ra", "--strict-markers", "--strict-config"]
 testpaths = ["tests"]
