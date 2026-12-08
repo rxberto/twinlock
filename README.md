@@ -178,16 +178,16 @@ Only use it on networks you own or have written permission to analyse.
 ## Status
 
 <!-- status:start -->
-**0 of 9 milestones done.**
+**5 of 9 milestones done.**
 
 | Version | Milestone | Status |
 |---|---|---|
-| 0.1.0 | Foundations | **In review** |
-| 0.2.0 | Sensor | **In review** |
-| 0.3.0 | Inventory | **In review** |
-| 0.4.0 | Twin | **In review** |
-| 0.5.0 | Interface | **In review** |
-| 0.6.0 | Simulator | Planned |
+| 0.1.0 | Foundations | **Done** |
+| 0.2.0 | Sensor | **Done** |
+| 0.3.0 | Inventory | **Done** |
+| 0.4.0 | Twin | **Done** |
+| 0.5.0 | Interface | **Done** |
+| 0.6.0 | Simulator | **In progress** |
 | 0.7.0 | Satellites and quantum | Planned |
 | 0.8.0 | Learning and agent | Planned |
 | 1.0.0 | Launch | Planned |

@@ -319,6 +319,12 @@ class ServiceView:
         return f"{self.machine} {self.protocol.upper()} {self.port}/{self.transport}"
 
 
+def service_id(key: tuple[str, int, str, str]) -> str:
+    """A service's stable id: machine key, port, transport and protocol."""
+    machine, port, transport, protocol = key
+    return f"{machine}|{port}/{transport}/{protocol}"
+
+
 @dataclass(frozen=True, slots=True)
 class Snapshot:
     at: datetime

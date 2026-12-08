@@ -35,7 +35,7 @@ import struct
 from dataclasses import dataclass, field
 
 from twinlock.core.links import Links, Profile, Value
-from twinlock.core.twin import Snapshot
+from twinlock.core.twin import Snapshot, service_id
 
 # Public key and signature sizes in bytes. ECDSA P-256: SEC 1 point and DER
 # signature. ML-DSA: FIPS 204, table 2.
@@ -457,6 +457,7 @@ def what_if(
     links: Links,
     change: Change,
     *,
+    split_hello_dropped: bool = False,
     seed: int = 0,
     trials: int = TRIALS,
 ) -> list[LinkVerdict]:
@@ -476,7 +477,8 @@ def what_if(
                 timeout_kind = kind if kind in links.timeout_s else None
                 cache[key] = compare(
                     links, links.for_twin(twin_profile), change, kind=timeout_kind,
-                    transport=transport, seed=seed, trials=trials,
+                    transport=transport, split_hello_dropped=split_hello_dropped,
+                    seed=seed, trials=trials,
                 )  # fmt: skip
         out.append(
             LinkVerdict(
@@ -490,3 +492,37 @@ def what_if(
             )
         )
     return out
+
+
+@dataclass(frozen=True, slots=True)
+class Case:
+    """Links that behave alike under a change: same kind of link, machine and transport."""
+
+    id: str
+    profile: str
+    kind: str | None
+    transport: str
+    links: int
+    verdict: Verdict
+
+
+def cases(results: list[LinkVerdict]) -> tuple[list[Case], dict[tuple[str, str], str]]:
+    """Group link verdicts into cases; and which case each (client key, service) link is in."""
+    found: dict[str, Case] = {}
+    which: dict[tuple[str, str], str] = {}
+    for r in results:
+        _, _, transport, protocol = r.service_key
+        modelled = MODELLED.get((protocol, transport))
+        carried = modelled or f"{protocol}/{transport}"
+        cid = f"{r.profile}|{r.client_kind or ''}|{carried}"
+        old = found.get(cid)
+        found[cid] = Case(cid, r.profile, r.client_kind, carried, (old.links if old else 0) + 1,
+                          r.verdict)  # fmt: skip
+        which[(r.client_key, service_id(r.service_key))] = cid
+    order = {"breaks": 0, "slower": 1, "unknown": 2, "works": 3}
+    return sorted(found.values(), key=lambda c: (order[c.verdict.result], c.id)), which
+
+
+def describe(change: Change, *, split_hello_dropped: bool = False) -> str:
+    extra = ", ClientHellos split in two are dropped on the way" if split_hello_dropped else ""
+    return change.name + extra
