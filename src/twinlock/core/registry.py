@@ -204,3 +204,30 @@ def signature_algorithm(oid: str) -> tuple[str, Kind | None]:
 def public_key_algorithm(oid: str) -> tuple[str, Kind | None]:
     name, kind = PUBLIC_KEY_ALGORITHMS.get(oid, (oid, None))
     return name, kind
+
+
+# NIST post-quantum security category of each algorithm (0 = broken by a
+# quantum computer). ML-KEM: FIPS 203, section 8; ML-DSA: FIPS 204, section 4;
+# SLH-DSA: FIPS 205, section 11. A hybrid takes the category of its ML-KEM part.
+def quantum_level(name: str) -> int | None:
+    lowered = name.lower()
+    for marker, level in (
+        ("mlkem512", 1), ("mlkem768", 3), ("mlkem1024", 5),
+        ("ml-dsa-44", 2), ("ml-dsa-65", 3), ("ml-dsa-87", 5),
+        ("slh-dsa-sha2-128", 1), ("slh-dsa-shake-128", 1),
+        ("slh-dsa-sha2-192", 3), ("slh-dsa-shake-192", 3),
+        ("slh-dsa-sha2-256", 5), ("slh-dsa-shake-256", 5),
+    ):  # fmt: skip
+        if marker in lowered:
+            return level
+    group = next((g for g in TLS_GROUPS.values() if g.name == name), None)
+    if group is not None and group.kind is Kind.CLASSICAL:
+        return 0
+    if SIGNATURE_ALGORITHMS_BY_NAME.get(name) is Kind.CLASSICAL:
+        return 0
+    if ssh_kex_kind(name) is Kind.CLASSICAL:
+        return 0
+    return None
+
+
+SIGNATURE_ALGORITHMS_BY_NAME = {name: kind for name, kind in SIGNATURE_ALGORITHMS.values()}
